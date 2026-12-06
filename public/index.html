@@ -31,6 +31,7 @@
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
+  <input id="input-floorplan-file" type="file" accept="image/*" class="sr-only">
 
   <!-- Toast -->
   <div id="toast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-medium text-white shadow-lg no-print">
@@ -103,7 +104,8 @@
             <i data-lucide="chevron-down" class="h-3 w-3"></i>
           </button>
           <div id="apt-matched-banner" class="hidden items-center gap-2 text-[11px] text-slate-700">
-            <span id="apt-matched-text" class="truncate max-w-[160px] font-medium text-blue-800"></span>
+            <span id="apt-matched-text" class="truncate max-w-[130px] font-medium text-blue-800"></span>
+            <a id="link-naver-land" href="https://search.naver.com/search.naver?query=아파트+평면도" target="_blank" rel="noopener noreferrer" class="shrink-0 rounded bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 font-bold text-emerald-700 hover:bg-emerald-100">네이버 도면↗</a>
             <button id="btn-open-floorplan-tab" type="button" class="shrink-0 font-semibold text-blue-600 hover:underline">도면 보기</button>
           </div>
         </div>
@@ -121,7 +123,7 @@
           <button type="button" data-qbay="3bay" class="quick-bay-btn rounded-md border border-blue-200 bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-700 hover:bg-blue-100">3Bay 판상형</button>
           <button type="button" data-qbay="4bay" class="quick-bay-btn rounded-md border border-blue-200 bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-700 hover:bg-blue-100">4Bay 확장형</button>
           <button type="button" data-qbay="tower" class="quick-bay-btn rounded-md border border-blue-200 bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-700 hover:bg-blue-100">타워형</button>
-          <button type="button" id="btn-quick-upload-floorplan" class="ml-auto rounded-md bg-emerald-600 px-2 py-0.5 text-[11px] font-bold text-white hover:bg-emerald-700">📷 도면 올리기</button>
+          <label for="input-floorplan-file" id="btn-quick-upload-floorplan" class="ml-auto cursor-pointer rounded-md bg-emerald-600 px-2 py-0.5 text-[11px] font-bold text-white hover:bg-emerald-700">📷 도면 올리기</label>
           <button type="button" id="btn-quick-open-floorplan" class="rounded-md bg-blue-100 px-2 py-0.5 text-[11px] font-bold text-blue-700 hover:bg-blue-200">도면 보기</button>
         </div>
       </div>
@@ -241,11 +243,10 @@
               <div class="text-xs font-bold text-emerald-900">내 집 실제 평면도 올리기 (네이버 부동산·분양 도면 캡처)</div>
               <p class="text-[11px] text-emerald-700">사진을 올리면 AI가 방·욕실·발코니·샷시 개수를 분석해 견적과 실사 이미지에 바로 반영합니다.</p>
             </div>
-            <input id="input-floorplan-file" type="file" accept="image/*" class="hidden">
-            <button id="btn-upload-floorplan" type="button" class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-2 text-xs font-bold text-white shadow-sm hover:bg-emerald-700">
+            <label for="input-floorplan-file" id="btn-upload-floorplan" class="cursor-pointer inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-2 text-xs font-bold text-white shadow-sm hover:bg-emerald-700">
               <i data-lucide="upload" class="h-3.5 w-3.5"></i>
               <span>평면도 사진 선택</span>
-            </button>
+            </label>
           </div>
           <div id="uploaded-floorplan-box" class="hidden space-y-2 rounded-xl border border-emerald-200 bg-white p-3">
             <div class="flex items-center justify-between gap-2">
@@ -2260,16 +2261,21 @@
           return;
         }
         applyApartmentPreset(val, data);
+        const naverQuery = val.replace(/\d+\s*평/g, '').trim() || val;
+        const naverUrl = `https://search.naver.com/search.naver?query=${encodeURIComponent(naverQuery)}`;
+        const naverLink = document.getElementById('link-naver-land');
+        if (naverLink) naverLink.href = naverUrl;
+        try { window.open(naverUrl, '_blank', 'noopener,noreferrer'); } catch (err) {}
         lastUpdatedCats = ['200', '1000', '1100', '1200'];
         messages.push({
           role: 'bot',
-          text: `아파트 평면 조회 완료: **${data.complexName}** (${data.pyeong}평 · ${data.bayType.toUpperCase()}) 도면을 불러와 방 ${data.rooms}개, 욕실 ${data.baths}개, 목문 ${data.rooms + data.baths}조, 샷시 ${data.sashCount}개소로 견적에 반영했습니다.`
+          text: `아파트 평면 조회 완료: **${data.complexName}** (${data.pyeong}평 · ${data.bayType.toUpperCase()}) 기준 견적을 반영했고, **네이버 부동산 검색창**을 새 탭으로 열었습니다. 네이버에서 도면을 저장(또는 복사)한 뒤 위쪽 **📷 도면 올리기**로 올려주세요!`
         });
         renderChat();
         renderQuote();
         renderFloorplan();
         switchRightTab('floorplan');
-        showToast(`${data.complexName} 평면도를 불러왔습니다.`);
+        showToast(`${data.complexName} 조회 · 네이버 도면 창을 열었습니다.`);
       });
 
       document.getElementById('btn-open-floorplan-tab').addEventListener('click', () => switchRightTab('floorplan'));
@@ -2461,23 +2467,17 @@
         });
       }
 
-      document.getElementById('btn-upload-floorplan').addEventListener('click', () => {
-        document.getElementById('input-floorplan-file').click();
-      });
-      document.getElementById('btn-quick-upload-floorplan').addEventListener('click', () => {
-        switchRightTab('floorplan');
-        if (window.innerWidth < 1024) document.getElementById('mob-tab-quote').click();
-        document.getElementById('input-floorplan-file').click();
-      });
+
       document.getElementById('btn-clear-floorplan').addEventListener('click', () => {
         uploadedFloorplanState.base64 = '';
         document.getElementById('uploaded-floorplan-box').classList.add('hidden');
         document.getElementById('floorplan-ai-summary').classList.add('hidden');
         document.getElementById('input-floorplan-file').value = '';
       });
-      document.getElementById('input-floorplan-file').addEventListener('change', async (e) => {
-        const file = e.target.files && e.target.files[0];
+      async function processFloorplanFile(file) {
         if (!file) return;
+        switchRightTab('floorplan');
+        if (window.innerWidth < 1024) document.getElementById('mob-tab-quote').click();
         const box = document.getElementById('uploaded-floorplan-box');
         const imgEl = document.getElementById('uploaded-floorplan-img');
         const statusEl = document.getElementById('floorplan-ai-status');
@@ -2518,6 +2518,22 @@
         } catch (err) {
           statusEl.textContent = '도면 이미지가 등록되었습니다 (수동으로 평형을 확인해 주세요)';
         }
+      }
+
+      document.addEventListener('paste', (e) => {
+        const items = e.clipboardData && e.clipboardData.items;
+        if (!items) return;
+        for (const item of items) {
+          if (item.type && item.type.startsWith('image/')) {
+            const file = item.getAsFile();
+            if (file) { processFloorplanFile(file); break; }
+          }
+        }
+      });
+
+      document.getElementById('input-floorplan-file').addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (file) processFloorplanFile(file);
       });
 
       document.querySelectorAll('.design-tag-btn').forEach(btn => {
