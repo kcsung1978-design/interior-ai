@@ -2298,7 +2298,7 @@
           naverModal.classList.remove('hidden');
           naverModal.classList.add('flex');
         }
-        try { window.open(naverUrl, 'naverFloorplanPopup', 'width=500,height=740,scrollbars=yes,resizable=yes'); } catch (err) {}
+
         lastUpdatedCats = ['200', '1000', '1100', '1200'];
         messages.push({
           role: 'bot',
@@ -2519,13 +2519,16 @@
         if (window.innerWidth < 1024) document.getElementById('mob-tab-quote').click();
         const fpView = document.getElementById('view-floorplan');
         if (fpView) fpView.scrollTop = 0;
+        try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) {}
         const box = document.getElementById('uploaded-floorplan-box');
         const imgEl = document.getElementById('uploaded-floorplan-img');
         const statusEl = document.getElementById('floorplan-ai-status');
         const sumEl = document.getElementById('floorplan-ai-summary');
         box.classList.remove('hidden');
         sumEl.classList.add('hidden');
-        statusEl.textContent = 'AI가 평면도 구조를 분석 중입니다...';
+        try { imgEl.src = URL.createObjectURL(file); } catch (e) {}
+        statusEl.textContent = '도면이 업로드되었습니다! AI가 구조를 분석 중입니다...';
+        showToast('도면 이미지가 화면에 등록되었습니다!');
         try {
           const resized = await resizeImageFileToBase64(file, 1024);
           uploadedFloorplanState.base64 = resized.base64;
@@ -2575,6 +2578,7 @@
       document.getElementById('input-floorplan-file').addEventListener('change', (e) => {
         const file = e.target.files && e.target.files[0];
         if (file) processFloorplanFile(file);
+        e.target.value = '';
       });
 
       document.querySelectorAll('.design-tag-btn').forEach(btn => {
