@@ -31,7 +31,6 @@
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
-  <input id="input-floorplan-file" type="file" accept="image/*" class="sr-only">
 
   <!-- Toast -->
   <div id="toast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-medium text-white shadow-lg no-print">
@@ -119,7 +118,10 @@
           </button>
         </form>
         <div class="mt-1.5 flex items-center justify-end gap-1.5">
-          <label for="input-floorplan-file" id="btn-quick-upload-floorplan" class="cursor-pointer rounded-md bg-emerald-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-emerald-700">📷 도면 올리기</label>
+          <div class="relative inline-block overflow-hidden rounded-md bg-emerald-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-emerald-700">
+            <span>📷 도면 올리기</span>
+            <input type="file" accept="image/*" class="floorplan-file-input absolute inset-0 h-full w-full cursor-pointer opacity-0">
+          </div>
           <button type="button" id="btn-quick-open-floorplan" class="rounded-md bg-blue-100 px-2.5 py-1 text-[11px] font-bold text-blue-700 hover:bg-blue-200">도면 보기</button>
         </div>
       </div>
@@ -239,10 +241,11 @@
               <div class="text-xs font-bold text-emerald-900">내 집 실제 평면도 올리기 (네이버 부동산·분양 도면 캡처)</div>
               <p class="text-[11px] text-emerald-700">사진을 올리면 AI가 방·욕실·발코니·샷시 개수를 분석해 견적과 실사 이미지에 바로 반영합니다.</p>
             </div>
-            <label for="input-floorplan-file" id="btn-upload-floorplan" class="cursor-pointer inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-2 text-xs font-bold text-white shadow-sm hover:bg-emerald-700">
+            <div class="relative inline-flex items-center gap-1.5 overflow-hidden rounded-xl bg-emerald-600 px-3 py-2 text-xs font-bold text-white shadow-sm hover:bg-emerald-700">
               <i data-lucide="upload" class="h-3.5 w-3.5"></i>
               <span>평면도 사진 선택</span>
-            </label>
+              <input type="file" accept="image/*" class="floorplan-file-input absolute inset-0 h-full w-full cursor-pointer opacity-0">
+            </div>
           </div>
           <div id="uploaded-floorplan-box" class="hidden space-y-2 rounded-xl border border-emerald-200 bg-white p-3">
             <div class="flex items-center justify-between gap-2">
@@ -422,7 +425,10 @@
         </div>
         <div class="flex flex-wrap gap-2">
           <button id="btn-open-naver-popup" type="button" class="flex-1 rounded-xl bg-emerald-600 px-3 py-2.5 text-xs font-bold text-white hover:bg-emerald-700">네이버 검색 팝업 열기</button>
-          <label for="input-floorplan-file" class="flex-1 cursor-pointer text-center rounded-xl bg-blue-600 px-3 py-2.5 text-xs font-bold text-white hover:bg-blue-700">📷 도면 올리기</label>
+          <div class="relative flex-1 overflow-hidden rounded-xl bg-blue-600 px-3 py-2.5 text-center text-xs font-bold text-white hover:bg-blue-700">
+            <span>📷 도면 올리기</span>
+            <input type="file" accept="image/*" class="floorplan-file-input absolute inset-0 h-full w-full cursor-pointer opacity-0">
+          </div>
         </div>
         <div id="naver-modal-preview-box" class="hidden space-y-2 rounded-xl border border-blue-200 bg-blue-50/50 p-3">
           <div id="naver-modal-ai-status" class="text-[11px] font-bold text-blue-800">도면이 선택되었습니다. AI가 분석 중입니다...</div>
@@ -2516,7 +2522,7 @@
         uploadedFloorplanState.summary = '';
         document.getElementById('uploaded-floorplan-box').classList.add('hidden');
         document.getElementById('floorplan-ai-summary').classList.add('hidden');
-        document.getElementById('input-floorplan-file').value = '';
+        document.querySelectorAll('.floorplan-file-input').forEach(el => { el.value = ''; });
       });
 
       function pushFloorplanToChat() {
@@ -2540,6 +2546,7 @@
 
       async function processFloorplanFile(file) {
         if (!file) return;
+        showToast('선택한 도면 이미지를 불러오는 중...');
         const naverModal = document.getElementById('modal-naver-guide');
         const isModalOpen = naverModal && !naverModal.classList.contains('hidden');
 
@@ -2624,10 +2631,11 @@
         }
       });
 
-      document.getElementById('input-floorplan-file').addEventListener('change', (e) => {
-        const file = e.target.files && e.target.files[0];
-        if (file) processFloorplanFile(file);
-        e.target.value = '';
+      document.querySelectorAll('.floorplan-file-input').forEach(inp => {
+        inp.addEventListener('change', (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (file) processFloorplanFile(file);
+        });
       });
 
       document.querySelectorAll('.design-tag-btn').forEach(btn => {
