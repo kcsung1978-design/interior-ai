@@ -1735,8 +1735,10 @@
         list.unshift({ ...entry, savedAt: new Date().toLocaleDateString('ko-KR') });
         localStorage.setItem('interior_learned_qa_db', JSON.stringify(list.slice(0, 50)));
         refreshAiModalUi();
+      } catch (e) {}
+    }
 
-      function logAdminAction(msg) {
+    function logAdminAction(msg) {
         const logEl = document.getElementById('admin-agent-log');
         if (logEl.querySelector('.text-slate-400')) logEl.innerHTML = '';
         const div = document.createElement('div');
@@ -1851,8 +1853,6 @@
         renderChat();
         logAdminAction('모든 단가와 추가 항목을 기본값으로 초기화했습니다.');
       });
-      } catch (e) {}
-    }
 
     function refreshAiModalUi() {
       const cfg = loadAiConfig();
