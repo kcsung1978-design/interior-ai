@@ -356,6 +356,10 @@
           <button type="button" data-cmd="목공사에 실링팬 보강 항목 추가해줘" class="admin-sample-cmd rounded-full border border-amber-200 bg-amber-50/70 px-2.5 py-1 text-[11px] font-medium text-amber-900 hover:bg-amber-100">목공 실링팬 보강 추가</button>
           <button type="button" data-cmd="턴키 기업 이윤을 8%로 변경해줘" class="admin-sample-cmd rounded-full border border-amber-200 bg-amber-50/70 px-2.5 py-1 text-[11px] font-medium text-amber-900 hover:bg-amber-100">턴키 이윤 8%</button>
         </div>
+        <div class="flex items-center gap-2">
+          <label class="text-[11px] font-semibold text-slate-600 shrink-0">관리자 비밀번호:</label>
+          <input id="admin-passcode-input" type="password" placeholder="서버 배포 시 설정한 ADMIN_PASSCODE (예: 1234)" class="flex-1 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs focus:border-amber-500 focus:outline-none">
+        </div>
         <form id="admin-agent-form" class="flex items-center gap-2">
           <input id="admin-agent-input" type="text" placeholder="수정할 내용을 입력하세요 (예: 목공사에 실링팬 보강 추가해줘)..." class="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-xs focus:border-amber-500 focus:outline-none">
           <button type="submit" class="rounded-xl bg-amber-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-amber-700">즉시 반영</button>
@@ -1746,6 +1750,42 @@
         if (!t) return;
         let appliedMsg = '';
 
+        if (isServerHosted()) {
+          const passcode = document.getElementById('admin-passcode-input').value.trim();
+          try {
+            const aRes = await fetch('/api/admin-agent', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ command: t, passcode })
+            });
+            const aJson = await aRes.json();
+            if (aRes.ok && aJson) {
+              if (aJson.patch) {
+                const p = aJson.patch;
+                if (p.supervision_daily_rate) adminConfig.supervisionDailyRate = Number(p.supervision_daily_rate);
+                if (p.turnkey_margin_rate) adminConfig.turnkeyMarginRate = Number(p.turnkey_margin_rate);
+                if (p.lino_3t_price) adminConfig.lino3TPrice = Number(p.lino_3t_price);
+                if (p.addWoodItem && p.addWoodItem.name) {
+                  if (!adminConfig.extraWoodItems.some(x => x.name === p.addWoodItem.name)) {
+                    adminConfig.extraWoodItems.push({ name: p.addWoodItem.name, price: Number(p.addWoodItem.price) || 350000 });
+                  }
+                  if (!data.woodItems.includes(p.addWoodItem.name)) data.woodItems.push(p.addWoodItem.name);
+                }
+              }
+              saveAdminConfig();
+              renderQuote();
+              renderChat();
+              logAdminAction(`[서버 DB 반영] ${aJson.summary || t}`);
+              showToast('서버 DB와 실시간 화면에 반영되었습니다.');
+              return;
+            } else if (aRes.status === 401) {
+              logAdminAction('오류: 관리자 비밀번호(ADMIN_PASSCODE)가 일치하지 않습니다.');
+              showToast('관리자 비밀번호를 확인해 주세요.');
+              return;
+            }
+          } catch (e) {}
+        }
+
         const wonMatch = t.match(/(\d[\d,]*)\s*만?\s*원/);
         const numVal = wonMatch ? parseInt(wonMatch[1].replace(/,/g, ''), 10) * (t.includes('만원') ? 10000 : 1) : null;
 
@@ -1817,7 +1857,7 @@
     function refreshAiModalUi() {
       const cfg = loadAiConfig();
       const lbl = document.getElementById('ai-mode-label');
-      if (lbl) lbl.textContent = cfg.apiKey ? 'Gemini + DB' : `로컬 DB (${BUILTIN_QA_DB.length + cfg.learnedDb.length})`;
+      if (lbl) lbl.textContent = isServerHosted() ? `서버 AI + DB (${BUILTIN_QA_DB.length + serverQaDb.length + cfg.learnedDb.length})` : (cfg.apiKey ? 'Gemini + DB' : `로컬 DB (${BUILTIN_QA_DB.length + cfg.learnedDb.length})`);
       const cnt = document.getElementById('db-count-label');
       if (cnt) cnt.textContent = BUILTIN_QA_DB.length + cfg.learnedDb.length;
       const listEl = document.getElementById('learned-db-list');
@@ -1832,9 +1872,46 @@
       }
     }
 
+    let serverQaDb = [];
+
+    function isServerHosted() {
+      try {
+        return window.location.protocol.startsWith('http') &&
+          !window.location.hostname.includes('localhost') &&
+          !window.location.hostname.includes('127.0.0.1') &&
+          window.location.origin !== 'null';
+      } catch (e) {
+        return false;
+      }
+    }
+
+    async function loadSharedDbFromServer() {
+      if (!isServerHosted()) return;
+      try {
+        const res = await fetch('/api/db');
+        if (!res.ok) return;
+        const json = await res.json();
+        if (Array.isArray(json.qaKnowledge)) {
+          serverQaDb = json.qaKnowledge;
+        }
+        if (json.adminConfig) {
+          const c = json.adminConfig;
+          if (c.supervision_daily_rate) adminConfig.supervisionDailyRate = Number(c.supervision_daily_rate);
+          if (c.turnkey_margin_rate) adminConfig.turnkeyMarginRate = Number(c.turnkey_margin_rate);
+          if (c.lino_3t_price) adminConfig.lino3TPrice = Number(c.lino_3t_price);
+          if (Array.isArray(c.extra_wood_items)) adminConfig.extraWoodItems = c.extra_wood_items;
+          const lblSpan = document.querySelector('#chk-supervision + span');
+          if (lblSpan) lblSpan.textContent = `반셀프 현장 감리비(일 ${Math.round(adminConfig.supervisionDailyRate / 10000)}만원)`;
+          renderQuote();
+          renderChat();
+        }
+        refreshAiModalUi();
+      } catch (e) {}
+    }
+
     function searchLocalQaDb(txt) {
       const cfg = loadAiConfig();
-      const all = [...cfg.learnedDb, ...BUILTIN_QA_DB];
+      const all = [...serverQaDb, ...cfg.learnedDb, ...BUILTIN_QA_DB];
       const norm = txt.toLowerCase().replace(/\s+/g, '');
       let best = null;
       let bestScore = 0;
@@ -1890,6 +1967,33 @@
     }
 
     async function handleQuestionAsync(txt, currentQ) {
+      if (isServerHosted()) {
+        messages.push({ role: 'bot', text: '서버 AI가 답변을 생성하고 공용 DB에 저장 중입니다...' });
+        renderChat();
+        try {
+          const sRes = await fetch('/api/chat', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ question: txt, currentStep: currentQ.title, quoteState: data })
+          });
+          if (sRes.ok) {
+            const sJson = await sRes.json();
+            messages.pop();
+            if (sJson && sJson.answer) {
+              if (sJson.dbEntry) serverQaDb.unshift(sJson.dbEntry);
+              messages.push({ role: 'bot', text: sJson.answer, tip: '서버 AI 답변이 Supabase 공용 DB에 자동 저장되었습니다.' });
+              refreshAiModalUi();
+              renderChat();
+              return;
+            }
+          } else {
+            messages.pop();
+          }
+        } catch (e) {
+          messages.pop();
+        }
+      }
+
       const cfg = loadAiConfig();
       if (cfg.apiKey) {
         messages.push({ role: 'bot', text: 'Gemini AI가 답변을 찾고 로컬 지식 DB에 기록하는 중...' });
@@ -2187,6 +2291,7 @@
       });
 
       resetAll();
+      loadSharedDbFromServer();
       if (window.lucide) window.lucide.createIcons();
     });
   </script>
