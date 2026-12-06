@@ -120,7 +120,7 @@
         <div class="mt-1.5 flex items-center justify-end gap-1.5">
           <div class="relative inline-block overflow-hidden rounded-md bg-emerald-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-emerald-700">
             <span>📷 도면 올리기</span>
-            <input type="file" accept="image/*" class="floorplan-file-input absolute inset-0 h-full w-full cursor-pointer opacity-0">
+            <input type="file" accept="image/*" onchange="window.__onFloorplanFileChange && window.__onFloorplanFileChange(this)" class="floorplan-file-input absolute inset-0 h-full w-full cursor-pointer opacity-0">
           </div>
           <button type="button" id="btn-quick-open-floorplan" class="rounded-md bg-blue-100 px-2.5 py-1 text-[11px] font-bold text-blue-700 hover:bg-blue-200">도면 보기</button>
         </div>
@@ -244,7 +244,7 @@
             <div class="relative inline-flex items-center gap-1.5 overflow-hidden rounded-xl bg-emerald-600 px-3 py-2 text-xs font-bold text-white shadow-sm hover:bg-emerald-700">
               <i data-lucide="upload" class="h-3.5 w-3.5"></i>
               <span>평면도 사진 선택</span>
-              <input type="file" accept="image/*" class="floorplan-file-input absolute inset-0 h-full w-full cursor-pointer opacity-0">
+              <input type="file" accept="image/*" onchange="window.__onFloorplanFileChange && window.__onFloorplanFileChange(this)" class="floorplan-file-input absolute inset-0 h-full w-full cursor-pointer opacity-0">
             </div>
           </div>
           <div id="uploaded-floorplan-box" class="hidden space-y-2 rounded-xl border border-emerald-200 bg-white p-3">
@@ -426,9 +426,13 @@
         <div class="flex flex-wrap gap-2">
           <button id="btn-open-naver-popup" type="button" class="flex-1 rounded-xl bg-emerald-600 px-3 py-2.5 text-xs font-bold text-white hover:bg-emerald-700">네이버 검색 팝업 열기</button>
           <div class="relative flex-1 overflow-hidden rounded-xl bg-blue-600 px-3 py-2.5 text-center text-xs font-bold text-white hover:bg-blue-700">
-            <span>📷 도면 올리기</span>
-            <input type="file" accept="image/*" class="floorplan-file-input absolute inset-0 h-full w-full cursor-pointer opacity-0">
+            <span>📷 갤러리에서 올리기</span>
+            <input type="file" accept="image/*" onchange="window.__onFloorplanFileChange && window.__onFloorplanFileChange(this)" class="floorplan-file-input absolute inset-0 h-full w-full cursor-pointer opacity-0">
           </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btn-paste-floorplan" type="button" class="shrink-0 rounded-xl border border-blue-200 bg-blue-50 px-3 py-2 text-[11px] font-bold text-blue-700 hover:bg-blue-100">📋 복사한 도면 붙여넣기</button>
+          <div id="paste-floorplan-zone" contenteditable="true" class="flex-1 rounded-xl border border-dashed border-slate-300 bg-slate-50 px-2.5 py-2 text-[11px] text-slate-500 focus:border-blue-500 focus:outline-none">또는 여기를 길게 눌러 붙여넣기</div>
         </div>
         <div id="naver-modal-preview-box" class="hidden space-y-2 rounded-xl border border-blue-200 bg-blue-50/50 p-3">
           <div id="naver-modal-ai-status" class="text-[11px] font-bold text-blue-800">도면이 선택되었습니다. AI가 분석 중입니다...</div>
@@ -2631,11 +2635,42 @@
         }
       });
 
-      document.querySelectorAll('.floorplan-file-input').forEach(inp => {
-        inp.addEventListener('change', (e) => {
-          const file = e.target.files && e.target.files[0];
-          if (file) processFloorplanFile(file);
-        });
+      window.__onFloorplanFileChange = (inp) => {
+        const file = inp && inp.files && inp.files[0];
+        if (file) processFloorplanFile(file);
+      };
+
+      document.getElementById('btn-paste-floorplan').addEventListener('click', async () => {
+        try {
+          if (navigator.clipboard && navigator.clipboard.read) {
+            const items = await navigator.clipboard.read();
+            for (const item of items) {
+              const imgType = item.types.find(t => t.startsWith('image/'));
+              if (imgType) {
+                const blob = await item.getType(imgType);
+                processFloorplanFile(blob);
+                return;
+              }
+            }
+          }
+          showToast('오른쪽 점선 칸을 길게 눌러 [붙여넣기]를 해주세요.');
+        } catch (err) {
+          showToast('오른쪽 점선 칸을 길게 눌러 [붙여넣기]를 해주세요.');
+        }
+      });
+
+      document.getElementById('paste-floorplan-zone').addEventListener('paste', (e) => {
+        const items = e.clipboardData && e.clipboardData.items;
+        if (!items) return;
+        for (const item of items) {
+          if (item.type && item.type.startsWith('image/')) {
+            e.preventDefault();
+            const file = item.getAsFile();
+            if (file) processFloorplanFile(file);
+            e.target.textContent = '또는 여기를 길게 눌러 붙여넣기';
+            break;
+          }
+        }
       });
 
       document.querySelectorAll('.design-tag-btn').forEach(btn => {
