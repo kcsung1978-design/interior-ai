@@ -1,0 +1,424 @@
+<script>
+(function () {
+  if (window.__parkOpenEstimateV20Ready) return;
+  window.__parkOpenEstimateV20Ready = true;
+
+  // 1. 컨셉별 기본 자재 프리셋
+  const V20_CONCEPT_PRESETS = {
+    modern_white: {
+      conceptId: 'modern_white',
+      conceptLabel: '모던 화이트',
+      materials: {
+        floor: '강마루 화이트오크 (105mm)',
+        wall: '실크벽지 퓨어화이트',
+        lighting: '3인치 다운라이트 + 간접조명',
+        point: '무몰딩 도어 · 화이트 수납'
+      }
+    },
+    natural_wood_white: {
+      conceptId: 'natural_wood_white',
+      conceptLabel: '내추럴 우드&화이트',
+      materials: {
+        floor: '라이트오크 강마루',
+        wall: '화이트 텍스처 실크벽지',
+        lighting: '3인치 다운라이트 + 전구색 간접',
+        point: '우드 수납 · 내추럴 도어 포인트'
+      }
+    },
+    minimal_gray: {
+      conceptId: 'minimal_gray',
+      conceptLabel: '미니멀 그레이',
+      materials: {
+        floor: '라이트그레이 강마루/타일톤',
+        wall: '웜그레이 실크벽지',
+        lighting: '라인조명 + 매립 다운라이트',
+        point: '매트 그레이 하드웨어 · 미니멀 마감'
+      }
+    },
+    warm_beige_hotel: {
+      conceptId: 'warm_beige_hotel',
+      conceptLabel: '웜 베이지 호텔식',
+      materials: {
+        floor: '웜베이지 친환경 강마루',
+        wall: '웜베이지 실크벽지',
+        lighting: '간접 코브조명 + 포인트 조명',
+        point: '브론즈/우드 호텔식 포인트'
+      }
+    }
+  };
+
+  const v20PreviewMap = new Map();
+  let selectedPreviewId = null;
+
+  function escapeHtml(str = '') {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function detectConceptKey(text = '') {
+    const raw = String(text).trim().toLowerCase();
+    if (!raw) return 'natural_wood_white';
+    if (raw.includes('modern') || raw.includes('모던')) return 'modern_white';
+    if (raw.includes('wood') || raw.includes('우드') || raw.includes('내추럴')) return 'natural_wood_white';
+    if (raw.includes('gray') || raw.includes('grey') || raw.includes('그레이') || raw.includes('미니멀')) return 'minimal_gray';
+    if (raw.includes('beige') || raw.includes('hotel') || raw.includes('베이지') || raw.includes('호텔')) return 'warm_beige_hotel';
+    return V20_CONCEPT_PRESETS[raw] ? raw : 'natural_wood_white';
+  }
+
+  function buildPreset(conceptOrLabel) {
+    const key = detectConceptKey(conceptOrLabel);
+    const base = V20_CONCEPT_PRESETS[key] || V20_CONCEPT_PRESETS.natural_wood_white;
+    return {
+      conceptId: base.conceptId,
+      conceptLabel: typeof conceptOrLabel === 'string' && conceptOrLabel.trim()
+        ? conceptOrLabel.trim()
+        : base.conceptLabel,
+      materials: { ...base.materials }
+    };
+  }
+
+  function triggerEstimateRecalc(payload) {
+    const hooks = [
+      'applyConceptMaterialsToEstimate',
+      'applyChatEditToEstimate',
+      'syncConceptToEstimate',
+      'recalculateEstimate',
+      'calculateEstimate',
+      'updateEstimateUI',
+      'renderEstimate',
+      'renderEstimateSummary',
+      'renderEstimateTable'
+    ];
+
+    hooks.forEach((fnName) => {
+      if (typeof window[fnName] === 'function') {
+        try {
+          window[fnName](payload);
+        } catch (err) {
+          console.warn(`[v20] ${fnName} 실행 중 경고:`, err);
+        }
+      }
+    });
+  }
+
+  function updateActiveSummaryBanner(entry) {
+    let banner = document.getElementById('v20-active-estimate-banner');
+    if (!banner) {
+      const host =
+        document.querySelector('[data-estimate-panel]') ||
+        document.querySelector('#estimate-panel, #estimate-section, .estimate-panel, .estimate-box') ||
+        document.body;
+
+      banner = document.createElement('div');
+      banner.id = 'v20-active-estimate-banner';
+      banner.style.cssText = [
+        'margin: 8px 0 12px;',
+        'padding: 10px 12px;',
+        'border-radius: 10px;',
+        'border: 1px solid #d97706;',
+        'background: #fffbeb;',
+        'color: #78350f;',
+        'font-size: 12px;',
+        'line-height: 1.5;'
+      ].join(';');
+
+      if (host === document.body) {
+        banner.style.position = 'fixed';
+        banner.style.right = '16px';
+        banner.style.bottom = '16px';
+        banner.style.zIndex = '9999';
+        banner.style.maxWidth = '320px';
+      }
+      host.prepend(banner);
+    }
+
+    const m = entry.materials;
+    banner.innerHTML = `
+      <div style="font-weight:700; margin-bottom:4px;">
+        견적 반영 중: ${escapeHtml(entry.conceptLabel)}
+      </div>
+      <div>바닥: ${escapeHtml(m.floor)} · 벽지: ${escapeHtml(m.wall)}</div>
+      <div>조명: ${escapeHtml(m.lighting)} · 포인트: ${escapeHtml(m.point)}</div>
+    `;
+  }
+
+  function highlightPreviewCards(activeId) {
+    v20PreviewMap.forEach((item) => {
+      const target = item.container || item.element;
+      if (!target) return;
+      const isSelected = item.id === activeId;
+      target.style.outline = isSelected ? '3px solid #d97706' : '';
+      target.style.outlineOffset = isSelected ? '2px' : '';
+      target.dataset.v20Selected = isSelected ? 'true' : 'false';
+    });
+  }
+
+  function applyPreviewToEstimate(previewId) {
+    const entry = v20PreviewMap.get(previewId);
+    if (!entry) return;
+
+    selectedPreviewId = previewId;
+    highlightPreviewCards(previewId);
+
+    if (typeof window.estimateState === 'object' && window.estimateState !== null) {
+      window.estimateState.selectedConcept = entry.conceptId;
+      window.estimateState.selectedConceptLabel = entry.conceptLabel;
+      window.estimateState.selectedPreviewId = entry.id;
+      window.estimateState.selectedPreviewImage = entry.imageUrl;
+      window.estimateState.conceptMaterials = { ...entry.materials };
+      window.estimateState.materials = {
+        ...(window.estimateState.materials || {}),
+        ...entry.materials
+      };
+    }
+
+    if (typeof window.selectedConcept !== 'undefined') {
+      window.selectedConcept = entry.conceptId;
+    }
+
+    updateActiveSummaryBanner(entry);
+    triggerEstimateRecalc(entry);
+
+    window.dispatchEvent(
+      new CustomEvent('park-preview:selected', {
+        detail: {
+          id: entry.id,
+          conceptId: entry.conceptId,
+          conceptLabel: entry.conceptLabel,
+          imageUrl: entry.imageUrl,
+          materials: { ...entry.materials }
+        }
+      })
+    );
+  }
+
+  function bindPreviewImage(imgEl, override = {}) {
+    if (!imgEl || imgEl.dataset.v20ImgBound === 'true') return;
+
+    const rect = imgEl.getBoundingClientRect();
+    const isPreviewCandidate =
+      Boolean(imgEl.dataset.concept || imgEl.dataset.previewId || imgEl.closest('[data-generated-preview], .generated-preview, .preview-card')) ||
+      (imgEl.src && (imgEl.src.startsWith('data:image') || imgEl.src.startsWith('blob:') || imgEl.src.includes('generativelanguage') || imgEl.src.includes('preview'))) ||
+      (rect.width >= 140 && rect.height >= 90);
+
+    if (!isPreviewCandidate) return;
+
+    const container =
+      imgEl.closest('[data-generated-preview], .preview-item, .preview-card, .image-card, figure') ||
+      imgEl.parentElement ||
+      imgEl;
+
+    const labelHint =
+      override.conceptLabel ||
+      imgEl.dataset.conceptLabel ||
+      imgEl.dataset.concept ||
+      container.dataset.conceptLabel ||
+      container.dataset.concept ||
+      imgEl.alt ||
+      container.innerText ||
+      '';
+
+    const preset = buildPreset(labelHint);
+    const id =
+      override.id ||
+      imgEl.dataset.previewId ||
+      container.dataset.previewId ||
+      `v20_preview_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+
+    const entry = {
+      id,
+      conceptId: override.conceptId || preset.conceptId,
+      conceptLabel: override.conceptLabel || preset.conceptLabel,
+      imageUrl: imgEl.currentSrc || imgEl.src || '',
+      materials: override.materials ? { ...override.materials } : { ...preset.materials },
+      element: imgEl,
+      container
+    };
+
+    v20PreviewMap.set(id, entry);
+    imgEl.dataset.v20ImgBound = 'true';
+    imgEl.dataset.previewId = id;
+    container.dataset.previewId = id;
+
+    imgEl.style.cursor = 'pointer';
+    imgEl.title = `${entry.conceptLabel} 자재로 견적 반영 (클릭)`;
+
+    const onSelect = (e) => {
+      e.stopPropagation();
+      applyPreviewToEstimate(id);
+    };
+
+    imgEl.addEventListener('click', onSelect);
+    if (container !== imgEl) {
+      container.style.cursor = 'pointer';
+      container.addEventListener('click', onSelect);
+    }
+  }
+
+  function inferStepMeta(text = '') {
+    const t = String(text).trim();
+    const stepMatch = t.match(/\[(\d+)\s*\/\s*\d+\]/);
+    if (stepMatch) return { stepIndex: Number(stepMatch[1]), label: `${stepMatch[1]}단계` };
+    if (t.includes('평') || t.includes('주거') || t.includes('자이라피네')) return { stepIndex: 1, label: '1단계(평형·평면)' };
+    if (t.includes('컨셉') || t.includes('화이트') || t.includes('우드') || t.includes('그레이') || t.includes('베이지') || t.includes('호텔')) {
+      return { stepIndex: 2, label: '2단계(컨셉·취향)' };
+    }
+    if (t.includes('붙박이장') || t.includes('싱크대') || t.includes('신발장') || t.includes('가구')) {
+      return { stepIndex: 6, label: '가구 항목' };
+    }
+    return { stepIndex: null, label: '이전 상담 답변' };
+  }
+
+  function jumpToStep(stepIndex, seedValue = '') {
+    const jumpFns = ['goToStep', 'setStep', 'moveToStep', 'selectQuestionStep', 'renderStep', 'renderQuestion'];
+    if (typeof stepIndex === 'number') {
+      for (const fn of jumpFns) {
+        if (typeof window[fn] === 'function') {
+          try {
+            window[fn](stepIndex);
+            break;
+          } catch (err) {
+            console.warn(`[v20] ${fn} 호출 경고:`, err);
+          }
+        }
+      }
+    }
+
+    const inputEl =
+      document.querySelector('input[placeholder*="답변"], input[placeholder*="입력"], textarea[placeholder*="답변"], textarea[placeholder*="입력"]') ||
+      document.querySelector('.chat-input input, .chat-input textarea, #chat-input, #user-input');
+
+    if (inputEl) {
+      if (seedValue && !inputEl.value) {
+        inputEl.value = seedValue;
+        inputEl.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+      inputEl.focus();
+      inputEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  }
+
+  function handleChatBubbleClick(el, event) {
+    if (event.target.closest('button, a, img, input, textarea, select')) return;
+
+    const currentText = (el.dataset.v20EditedValue || el.innerText || '').trim();
+    if (!currentText || currentText.length > 180) return;
+
+    const meta = inferStepMeta(currentText);
+    const stepIndex = el.dataset.stepIndex ? Number(el.dataset.stepIndex) : meta.stepIndex;
+
+    const directEdit = window.confirm(
+      `[${meta.label}] "${currentText}"\n\n` +
+      `[확인]을 누르면 이 답변을 바로 수정해 견적에 반영합니다.\n` +
+      `[취소]를 누르면 해당 상담 단계로 이동합니다.`
+    );
+
+    if (directEdit) {
+      const nextRaw = window.prompt('수정할 내용을 입력해 주세요:', currentText);
+      if (nextRaw !== null && nextRaw.trim() !== '') {
+        const nextText = nextRaw.trim();
+        const textTarget = el.querySelector('.message-text, .bubble-text, p, span') || el;
+        if (textTarget.children.length === 0) {
+          textTarget.textContent = nextText;
+        }
+        el.dataset.v20EditedValue = nextText;
+        el.style.boxShadow = '0 0 0 2px #2563eb';
+
+        if (typeof window.estimateState === 'object' && window.estimateState !== null) {
+          window.estimateState.chatEdits = window.estimateState.chatEdits || [];
+          window.estimateState.chatEdits.push({
+            stepIndex,
+            oldText: currentText,
+            newText: nextText,
+            updatedAt: Date.now()
+          });
+        }
+
+        if (stepIndex === 2) {
+          const matchedPreset = buildPreset(nextText);
+          if (typeof window.estimateState === 'object' && window.estimateState !== null) {
+            window.estimateState.selectedConcept = matchedPreset.conceptId;
+            window.estimateState.selectedConceptLabel = matchedPreset.conceptLabel;
+            window.estimateState.conceptMaterials = { ...matchedPreset.materials };
+            window.estimateState.materials = {
+              ...(window.estimateState.materials || {}),
+              ...matchedPreset.materials
+            };
+          }
+          updateActiveSummaryBanner({
+            conceptLabel: matchedPreset.conceptLabel,
+            materials: matchedPreset.materials
+          });
+        }
+
+        triggerEstimateRecalc({ stepIndex, oldText: currentText, newText: nextText });
+        window.dispatchEvent(
+          new CustomEvent('park-chat:answer-edited', {
+            detail: { stepIndex, oldText: currentText, newText: nextText }
+          })
+        );
+      }
+    } else {
+      jumpToStep(stepIndex, currentText);
+    }
+  }
+
+  function scanAndBindAll() {
+    document.querySelectorAll('img').forEach((img) => bindPreviewImage(img));
+
+    const bubbles = document.querySelectorAll(
+      '[data-role="user"], .user-message, .message-user, .chat-user, .user-bubble, .selected-option, .option-chip--selected'
+    );
+    bubbles.forEach((el) => {
+      if (el.dataset.v20ChatBound === 'true') return;
+      if (!(el.innerText || '').trim()) return;
+      el.dataset.v20ChatBound = 'true';
+      el.style.cursor = 'pointer';
+      el.title = '클릭하여 답변 수정 또는 단계 이동';
+      el.addEventListener('click', (e) => handleChatBubbleClick(el, e));
+    });
+  }
+
+  const observer = new MutationObserver(() => {
+    scanAndBindAll();
+  });
+
+  function boot() {
+    scanAndBindAll();
+    observer.observe(document.body, { childList: true, subtree: true });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', boot);
+  } else {
+    boot();
+  }
+
+  window.ParkOpenEstimateV20 = {
+    registerAndSelectPreview(meta) {
+      const id = meta.id || `v20_preview_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+      const preset = buildPreset(meta.conceptId || meta.conceptLabel);
+      const entry = {
+        id,
+        conceptId: meta.conceptId || preset.conceptId,
+        conceptLabel: meta.conceptLabel || preset.conceptLabel,
+        imageUrl: meta.imageUrl || '',
+        materials: meta.materials ? { ...meta.materials } : { ...preset.materials },
+        element: meta.element || null,
+        container: meta.container || meta.element || null
+      };
+      v20PreviewMap.set(id, entry);
+      if (meta.element) bindPreviewImage(meta.element, entry);
+      applyPreviewToEstimate(id);
+      return entry;
+    },
+    selectPreview: applyPreviewToEstimate,
+    getSelectedPreview() {
+      return selectedPreviewId ? v20PreviewMap.get(selectedPreviewId) : null;
+    }
+  };
+})();
+</script>
