@@ -424,6 +424,11 @@
           <button id="btn-open-naver-popup" type="button" class="flex-1 rounded-xl bg-emerald-600 px-3 py-2.5 text-xs font-bold text-white hover:bg-emerald-700">네이버 검색 팝업 열기</button>
           <label for="input-floorplan-file" class="flex-1 cursor-pointer text-center rounded-xl bg-blue-600 px-3 py-2.5 text-xs font-bold text-white hover:bg-blue-700">📷 도면 올리기</label>
         </div>
+        <div id="naver-modal-preview-box" class="hidden space-y-2 rounded-xl border border-blue-200 bg-blue-50/50 p-3">
+          <div id="naver-modal-ai-status" class="text-[11px] font-bold text-blue-800">도면이 선택되었습니다. AI가 분석 중입니다...</div>
+          <img id="naver-modal-preview-img" src="" alt="선택한 평면도 미리보기" class="mx-auto max-h-48 rounded-lg border border-slate-200 bg-white object-contain" />
+          <button id="btn-confirm-naver-floorplan" type="button" class="w-full rounded-xl bg-emerald-600 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-emerald-700">확인 (창 닫고 화면에 적용)</button>
+        </div>
       </div>
     </div>
   </div>
@@ -1667,6 +1672,7 @@
               <div class="max-w-[85%] space-y-1.5">
                 <div class="rounded-2xl rounded-tl-sm bg-slate-100 px-3.5 py-2.5 text-xs leading-relaxed text-slate-800 sm:text-sm">
                   ${formatMdBold(m.text)}
+                  ${m.imageUrl ? `<img src="${m.imageUrl}" alt="업로드된 평면도" class="mt-2 max-h-60 w-full rounded-xl border border-slate-200 bg-white object-contain p-1">` : ''}
                 </div>
                 ${m.tip ? `<div class="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] text-amber-800">${m.tip}</div>` : ''}
                 ${m.actionPreview ? `<button type="button" class="btn-chat-open-preview inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3 py-2 text-xs font-semibold text-white shadow-sm hover:bg-indigo-700">공사 후 예상 이미지 보기</button>` : ''}
@@ -2475,7 +2481,7 @@
       });
 
       document.getElementById('btn-restart').addEventListener('click', () => {
-        const uploadedFloorplanState = { base64: '', mimeType: 'image/jpeg' };
+        const uploadedFloorplanState = { base64: '', mimeType: 'image/jpeg', dataUrl: '', summary: '' };
 
       function resizeImageFileToBase64(file, maxDim = 1024) {
         return new Promise((resolve, reject) => {
@@ -2504,36 +2510,71 @@
         });
       }
 
-
       document.getElementById('btn-clear-floorplan').addEventListener('click', () => {
         uploadedFloorplanState.base64 = '';
+        uploadedFloorplanState.dataUrl = '';
+        uploadedFloorplanState.summary = '';
         document.getElementById('uploaded-floorplan-box').classList.add('hidden');
         document.getElementById('floorplan-ai-summary').classList.add('hidden');
         document.getElementById('input-floorplan-file').value = '';
       });
+
+      function pushFloorplanToChat() {
+        if (!uploadedFloorplanState.dataUrl) return;
+        const sumText = uploadedFloorplanState.summary || `${data.bayType.toUpperCase()} · ${data.pyeong}평 · 방${data.rooms}·욕실${data.baths}`;
+        messages.push({
+          role: 'bot',
+          text: `올려주신 **평면도 이미지**를 적용했습니다!
+(${sumText})`,
+          imageUrl: uploadedFloorplanState.dataUrl
+        });
+        renderChat();
+      }
+
+      document.getElementById('btn-confirm-naver-floorplan').addEventListener('click', () => {
+        const naverModal = document.getElementById('modal-naver-guide');
+        if (naverModal) { naverModal.classList.add('hidden'); naverModal.classList.remove('flex'); }
+        pushFloorplanToChat();
+        showToast('평면도 이미지가 화면에 적용되었습니다!');
+      });
+
       async function processFloorplanFile(file) {
         if (!file) return;
         const naverModal = document.getElementById('modal-naver-guide');
-        if (naverModal) { naverModal.classList.add('hidden'); naverModal.classList.remove('flex'); }
-        switchRightTab('floorplan');
-        if (window.innerWidth < 1024) document.getElementById('mob-tab-quote').click();
-        const fpView = document.getElementById('view-floorplan');
-        if (fpView) fpView.scrollTop = 0;
-        try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) {}
+        const isModalOpen = naverModal && !naverModal.classList.contains('hidden');
+
         const box = document.getElementById('uploaded-floorplan-box');
         const imgEl = document.getElementById('uploaded-floorplan-img');
         const statusEl = document.getElementById('floorplan-ai-status');
         const sumEl = document.getElementById('floorplan-ai-summary');
         box.classList.remove('hidden');
         sumEl.classList.add('hidden');
-        try { imgEl.src = URL.createObjectURL(file); } catch (e) {}
+
+        const modalPreviewBox = document.getElementById('naver-modal-preview-box');
+        const modalPreviewImg = document.getElementById('naver-modal-preview-img');
+        const modalStatus = document.getElementById('naver-modal-ai-status');
+
+        let previewUrl = '';
+        try { previewUrl = URL.createObjectURL(file); } catch (e) {}
+        if (previewUrl) {
+          imgEl.src = previewUrl;
+          uploadedFloorplanState.dataUrl = previewUrl;
+        }
         statusEl.textContent = '도면이 업로드되었습니다! AI가 구조를 분석 중입니다...';
-        showToast('도면 이미지가 화면에 등록되었습니다!');
+
+        if (isModalOpen && modalPreviewBox) {
+          modalPreviewBox.classList.remove('hidden');
+          if (previewUrl) modalPreviewImg.src = previewUrl;
+          modalStatus.textContent = '도면 선택 완료! AI가 분석 중입니다... (바로 확인을 누르셔도 됩니다)';
+        }
+
         try {
           const resized = await resizeImageFileToBase64(file, 1024);
           uploadedFloorplanState.base64 = resized.base64;
           uploadedFloorplanState.mimeType = resized.mimeType;
+          uploadedFloorplanState.dataUrl = resized.dataUrl;
           imgEl.src = resized.dataUrl;
+          if (isModalOpen && modalPreviewImg) modalPreviewImg.src = resized.dataUrl;
 
           const res = await fetch('/api/analyze-floorplan', {
             method: 'POST',
@@ -2550,17 +2591,25 @@
             if (Array.isArray(j.balconyZones) && j.balconyZones.length > 0) {
               data.sashZones = j.balconyZones;
             }
+            const summary = j.summary || `${data.bayType.toUpperCase()} · ${data.pyeong}평 · 방${data.rooms}·욕실${data.baths}`;
+            uploadedFloorplanState.summary = summary;
             statusEl.textContent = 'AI 도면 분석 완료 · 견적 자동 반영됨';
-            sumEl.textContent = j.summary || `${data.bayType.toUpperCase()} · ${data.pyeong}평 · 방${data.rooms}·욕실${data.baths}`;
+            sumEl.textContent = summary;
             sumEl.classList.remove('hidden');
+            if (isModalOpen && modalStatus) modalStatus.textContent = `AI 분석 완료: ${summary}`;
             renderFloorplan();
             renderQuote();
+            if (!isModalOpen) pushFloorplanToChat();
             showToast('업로드한 평면도를 분석해 견적에 반영했습니다!');
           } else {
-            statusEl.textContent = '도면 이미지가 등록되었습니다 (자동 분석은 잠시 후 재시도)';
+            statusEl.textContent = '도면 이미지가 등록되었습니다';
+            if (isModalOpen && modalStatus) modalStatus.textContent = '도면 이미지가 준비되었습니다. 확인을 눌러주세요.';
+            if (!isModalOpen) pushFloorplanToChat();
           }
         } catch (err) {
-          statusEl.textContent = '도면 이미지가 등록되었습니다 (수동으로 평형을 확인해 주세요)';
+          statusEl.textContent = '도면 이미지가 등록되었습니다';
+          if (isModalOpen && modalStatus) modalStatus.textContent = '도면 이미지가 준비되었습니다. 확인을 눌러주세요.';
+          if (!isModalOpen) pushFloorplanToChat();
         }
       }
 
