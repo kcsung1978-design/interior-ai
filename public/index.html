@@ -618,9 +618,53 @@
       elecMode: 'full',
       grade: 'standard',
       includeVat: true,
+      designConcept: 'modern_white',
       designTags: [],
       customDesignText: ''
     };
+
+    const CONCEPT_PRESETS = {
+      modern_white: {
+        label: '모던 화이트',
+        floorType: 'gangmaru', floorLabel: '친환경 강마루',
+        wallType: 'premium_silk', wallLabel: '프리미엄 실크',
+        elecMode: 'full', elecLabel: '매입등·간접조명',
+        designTags: ['무몰딩', '라인조명']
+      },
+      natural_wood: {
+        label: '내추럴 우드&화이트',
+        floorType: 'hardwood', floorLabel: '원목마루',
+        wallType: 'silk', wallLabel: '친환경 실크',
+        elecMode: 'full', elecLabel: '매입등·간접조명',
+        designTags: ['실링팬', '아일랜드주방']
+      },
+      minimal_gray: {
+        label: '미니멀 그레이',
+        floorType: 'porcelain', floorLabel: '포세린 타일',
+        wallType: 'premium_silk', wallLabel: '프리미엄 실크',
+        elecMode: 'full', elecLabel: '매입등·간접조명',
+        designTags: ['무몰딩', '히든도어']
+      },
+      warm_beige: {
+        label: '웜 베이지 호텔식',
+        floorType: 'gangmaru', floorLabel: '친환경 강마루',
+        wallType: 'premium_silk', wallLabel: '프리미엄 실크',
+        elecMode: 'full', elecLabel: '매입등·간접조명',
+        designTags: ['포세린아트월', '라인조명']
+      }
+    };
+
+    function applyConceptPreset(styleKey, d) {
+      const p = CONCEPT_PRESETS[styleKey] || CONCEPT_PRESETS.modern_white;
+      d.designConcept = styleKey;
+      d.floorType = p.floorType;
+      d.wallType = p.wallType;
+      d.elecMode = p.elecMode;
+      d.designTags = [...p.designTags];
+      const prevStyleEl = document.getElementById('prev-style');
+      if (prevStyleEl) prevStyleEl.value = styleKey;
+      if (typeof syncFpConceptButtons === 'function') syncFpConceptButtons(styleKey);
+    }
 
     const QUESTIONS = [
       {
@@ -663,6 +707,38 @@
           ? `평면도 조회 완료: **${d.complexName}** (${d.pyeong}평 · ${d.bayType.toUpperCase()}) 기준 방 ${d.rooms}개, 욕실 ${d.baths}개, 목문 ${d.rooms + d.baths}조, 샷시 ${d.sashCount}개소로 세팅했습니다.`
           : null,
         cats: ['1000', '1100', '200', '1200']
+      },
+      {
+        id: 'q_concept',
+        title: '디자인 컨셉 · 취향 파악',
+        botText: '고객님의 **취향(디자인 컨셉)**을 먼저 선택해 주세요. 올리신 평면도를 바탕으로 컨셉별 **예상 이미지**를 바로 만들어 보고, 그에 맞는 자재를 견적에 세팅해 드립니다.',
+        groups: [
+          {
+            label: '디자인 컨셉',
+            options: [
+              { label: '모던 화이트', isSelected: (d) => d.designConcept === 'modern_white', apply: (d) => applyConceptPreset('modern_white', d) },
+              { label: '내추럴 우드&화이트', isSelected: (d) => d.designConcept === 'natural_wood', apply: (d) => applyConceptPreset('natural_wood', d) },
+              { label: '미니멀 그레이', isSelected: (d) => d.designConcept === 'minimal_gray', apply: (d) => applyConceptPreset('minimal_gray', d) },
+              { label: '웜 베이지 호텔식', isSelected: (d) => d.designConcept === 'warm_beige', apply: (d) => applyConceptPreset('warm_beige', d) }
+            ]
+          }
+        ],
+        summaryText: (d) => {
+          const p = CONCEPT_PRESETS[d.designConcept] || CONCEPT_PRESETS.modern_white;
+          return `${p.label} (${p.floorLabel} · ${p.wallLabel})`;
+        },
+        parseText: (txt, d) => {
+          if (txt.includes('우드') || txt.includes('내추럴')) applyConceptPreset('natural_wood', d);
+          else if (txt.includes('그레이') || txt.includes('미니멀')) applyConceptPreset('minimal_gray', d);
+          else if (txt.includes('베이지') || txt.includes('호텔')) applyConceptPreset('warm_beige', d);
+          else applyConceptPreset('modern_white', d);
+          return true;
+        },
+        tipByChoice: (d) => {
+          const p = CONCEPT_PRESETS[d.designConcept] || CONCEPT_PRESETS.modern_white;
+          return `취향 반영 완료: **${p.label}** 기준으로 바닥(${p.floorLabel}) · 벽지(${p.wallLabel}) · 포인트(${p.designTags.join(', ')}) 자재를 기본 세팅했습니다.`;
+        },
+        cats: ['500', '600', '800', '1100', '1200']
       },
       {
         id: 'q2',
@@ -1773,6 +1849,20 @@
                   </div>
                 </div>
               `).join('')}
+              ${q.id === 'q_concept' ? (() => {
+                const cp = CONCEPT_PRESETS[data.designConcept] || CONCEPT_PRESETS.modern_white;
+                return `
+                  <div class="rounded-xl border border-indigo-200 bg-indigo-50/70 px-3 py-2 text-[11px] text-indigo-950 flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <span class="font-bold">추천 자재(${cp.label}):</span>
+                      <span>${cp.floorLabel} · ${cp.wallLabel} · ${cp.elecLabel} · ${cp.designTags.join(', ')}</span>
+                    </div>
+                    <button type="button" id="btn-q2-concept-preview" class="inline-flex items-center gap-1 rounded-lg bg-indigo-600 px-2.5 py-1.5 text-[11px] font-bold text-white shadow-sm hover:bg-indigo-700">
+                      <span>✨ 올린 평면도로 예상 이미지 만들기</span>
+                    </button>
+                  </div>
+                `;
+              })() : ''}
               <div class="pt-1 flex justify-end">
                 <button type="button" id="btn-confirm-groups" class="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-3.5 py-1.5 text-xs font-bold text-white shadow-sm hover:bg-blue-700">
                   <span>선택 완료 · 다음 질문</span>
@@ -1796,6 +1886,10 @@
             });
           });
           document.getElementById('btn-confirm-groups').addEventListener('click', () => handleGroupConfirm());
+          const q2PreviewBtn = document.getElementById('btn-q2-concept-preview');
+          if (q2PreviewBtn) {
+            q2PreviewBtn.addEventListener('click', () => generateQ2ConceptPreview(q2PreviewBtn));
+          }
         } else {
           chipsBox.innerHTML = q.chips.map((c, idx) =>
             `<button type="button" data-chip-idx="${idx}" class="chip-choice rounded-full border border-blue-200 bg-white px-3 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-50 transition">${c.label}</button>`
@@ -2723,73 +2817,104 @@
         }
       });
 
-      const fpConceptPresets = {
-        modern_white: {
-          label: '모던 화이트',
-          floorType: 'gangmaru', floorLabel: '친환경 강마루',
-          wallType: 'premium_silk', wallLabel: '프리미엄 실크',
-          elecMode: 'full', elecLabel: '매입등·간접조명',
-          designTags: ['무몰딩', '라인조명']
-        },
-        natural_wood: {
-          label: '내추럴 우드&화이트',
-          floorType: 'hardwood', floorLabel: '원목마루',
-          wallType: 'silk', wallLabel: '친환경 실크',
-          elecMode: 'full', elecLabel: '매입등·간접조명',
-          designTags: ['실링팬', '아일랜드주방']
-        },
-        minimal_gray: {
-          label: '미니멀 그레이',
-          floorType: 'porcelain', floorLabel: '포세린 타일',
-          wallType: 'premium_silk', wallLabel: '프리미엄 실크',
-          elecMode: 'full', elecLabel: '매입등·간접조명',
-          designTags: ['무몰딩', '히든도어']
-        },
-        warm_beige: {
-          label: '웜 베이지 호텔식',
-          floorType: 'gangmaru', floorLabel: '친환경 강마루',
-          wallType: 'premium_silk', wallLabel: '프리미엄 실크',
-          elecMode: 'full', elecLabel: '매입등·간접조명',
-          designTags: ['포세린아트월', '라인조명']
-        }
-      };
-
       let fpSelectedStyle = 'modern_white';
       function updateFpConceptSummary() {
-        const p = fpConceptPresets[fpSelectedStyle] || fpConceptPresets.modern_white;
+        const p = CONCEPT_PRESETS[fpSelectedStyle] || CONCEPT_PRESETS.modern_white;
         const summaryEl = document.getElementById('fp-concept-material-summary');
         if (summaryEl) {
           summaryEl.innerHTML = `<span class="font-bold text-indigo-900">추천 자재 구성 (${p.label}):</span> 바닥(${p.floorLabel}) · 벽지(${p.wallLabel}) · 조명(${p.elecLabel}) · 포인트(${p.designTags.join(', ')})`;
         }
       }
-      updateFpConceptSummary();
+      function syncFpConceptButtons(styleKey) {
+        fpSelectedStyle = styleKey || 'modern_white';
+        document.querySelectorAll('.fp-concept-btn').forEach(b => {
+          const active = b.dataset.fpstyle === fpSelectedStyle;
+          b.classList.toggle('bg-indigo-600', active);
+          b.classList.toggle('text-white', active);
+          b.classList.toggle('border-indigo-600', active);
+          b.classList.toggle('bg-white', !active);
+          b.classList.toggle('text-slate-700', !active);
+          b.classList.toggle('border-slate-200', !active);
+        });
+        updateFpConceptSummary();
+      }
+      syncFpConceptButtons(fpSelectedStyle);
+
+      async function generateQ2ConceptPreview(triggerBtn) {
+        const styleKey = data.designConcept || fpSelectedStyle || 'modern_white';
+        const preset = CONCEPT_PRESETS[styleKey] || CONCEPT_PRESETS.modern_white;
+        const origText = triggerBtn ? triggerBtn.innerHTML : '';
+        if (triggerBtn) {
+          triggerBtn.disabled = true;
+          triggerBtn.classList.add('opacity-60');
+          triggerBtn.textContent = '⏳ 예상 이미지 생성 중...';
+        }
+        try {
+          const res = await fetch('/api/preview-image', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              room: 'living',
+              style: styleKey,
+              pyeong: data.pyeong,
+              bayType: data.bayType,
+              floorName: preset.floorLabel,
+              wallName: preset.wallLabel,
+              woodSpecs: data.woodItems.join(', '),
+              lighting: preset.elecLabel,
+              designTags: preset.designTags,
+              customDesign: data.customDesignText,
+              floorplanBase64: uploadedFloorplanState.base64,
+              floorplanMimeType: uploadedFloorplanState.mimeType
+            })
+          });
+          const j = await res.json();
+          if (res.ok && j.imageDataUrl) {
+            const fpNote = uploadedFloorplanState.base64 ? '올리신 평면도 구조' : `${data.pyeong}평(${data.bayType.toUpperCase()}) 기준`;
+            messages.push({
+              role: 'bot',
+              text: `${fpNote}에 **${preset.label}** 컨셉을 적용한 예상 이미지입니다! (추천 자재: ${preset.floorLabel} · ${preset.wallLabel} · ${preset.designTags.join(', ')})`,
+              imageUrl: j.imageDataUrl
+            });
+            document.getElementById('fp-preview-img').src = j.imageDataUrl;
+            document.getElementById('fp-preview-img').classList.remove('hidden');
+            document.getElementById('fp-preview-result-box').classList.remove('hidden');
+            document.getElementById('fp-preview-status').textContent = `✅ 생성 완료 (${j.modelUsed || 'Gemini AI'})`;
+            document.getElementById('ai-real-preview-img').src = j.imageDataUrl;
+            document.getElementById('ai-real-preview-box').classList.remove('hidden');
+            renderChat();
+            showToast(`${preset.label} 예상 이미지가 채팅창에 표시되었습니다!`);
+          } else {
+            showToast(`예상 이미지 생성 실패: ${j.detail || j.error || '잠시 후 다시 시도해 주세요.'}`);
+          }
+        } catch (err) {
+          showToast('네트워크 오류로 이미지 생성에 실패했습니다.');
+        } finally {
+          if (triggerBtn) {
+            triggerBtn.disabled = false;
+            triggerBtn.classList.remove('opacity-60');
+            triggerBtn.innerHTML = origText;
+          }
+        }
+      }
 
       document.querySelectorAll('.fp-concept-btn').forEach(btn => {
         btn.addEventListener('click', () => {
-          fpSelectedStyle = btn.dataset.fpstyle;
-          document.getElementById('prev-style').value = fpSelectedStyle;
-          document.querySelectorAll('.fp-concept-btn').forEach(b => {
-            const active = b.dataset.fpstyle === fpSelectedStyle;
-            b.classList.toggle('bg-indigo-600', active);
-            b.classList.toggle('text-white', active);
-            b.classList.toggle('border-indigo-600', active);
-            b.classList.toggle('bg-white', !active);
-            b.classList.toggle('text-slate-700', !active);
-            b.classList.toggle('border-slate-200', !active);
-          });
-          updateFpConceptSummary();
+          const styleKey = btn.dataset.fpstyle;
+          applyConceptPreset(styleKey, data);
+          renderChat();
+          renderQuote();
           renderPreviewCanvas(false);
         });
       });
 
       document.getElementById('btn-fp-apply-materials').addEventListener('click', () => {
-        const p = fpConceptPresets[fpSelectedStyle] || fpConceptPresets.modern_white;
-        data.floorType = p.floorType;
-        data.wallType = p.wallType;
-        data.elecMode = p.elecMode;
-        data.designTags = [...p.designTags];
-        updateAll();
-        renderQuestionUI();
+        const p = CONCEPT_PRESETS[fpSelectedStyle] || CONCEPT_PRESETS.modern_white;
+        applyConceptPreset(fpSelectedStyle, data);
+        renderChat();
+        renderQuote();
+        renderFloorplan();
+        renderPreviewCanvas(false);
         showToast(`${p.label} 취향에 맞는 자재를 실시간 견적서에 반영했습니다!`);
       });
 
@@ -2804,7 +2929,7 @@
         btn.disabled = true;
         btn.classList.add('opacity-60');
         try {
-          const preset = fpConceptPresets[fpSelectedStyle] || fpConceptPresets.modern_white;
+          const preset = CONCEPT_PRESETS[fpSelectedStyle] || CONCEPT_PRESETS.modern_white;
           const res = await fetch('/api/preview-image', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -2865,7 +2990,7 @@
       document.getElementById('chk-supervision').addEventListener('change', (e) => {
         data.includeSupervision = e.target.checked;
         renderQuote();
-        if (stepIdx === 3) renderChat();
+        if (QUESTIONS[stepIdx]?.id === 'q4') renderChat();
       });
       document.getElementById('btn-copy-quote').addEventListener('click', copyQuoteSummary);
       document.getElementById('btn-print-quote').addEventListener('click', () => {
