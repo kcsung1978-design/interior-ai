@@ -12,7 +12,11 @@ export default async function handler(req, res) {
     floorName = '친환경 강마루',
     wallName = '친환경 실크',
     woodSpecs = '',
-    lighting = 'LED 매입등·간접조명'
+    lighting = 'LED 매입등·간접조명',
+    designTags = [],
+    customDesign = '',
+    floorplanBase64 = '',
+    floorplanMimeType = 'image/jpeg'
   } = req.body || {};
 
   const roomMap = {
@@ -28,7 +32,17 @@ export default async function handler(req, res) {
     warm_beige: 'warm beige hotel-style luxury apartment interior, soft recessed lighting'
   };
 
-  const prompt = `Photorealistic interior architecture photograph of a newly remodeled ${pyeong}-pyeong (${bayType}) South Korean apartment ${roomMap[room] || roomMap.living}. Style: ${styleMap[style] || styleMap.modern_white}. Flooring: ${floorName}. Walls: ${wallName}. Lighting: ${lighting}. ${woodSpecs ? `Woodwork details: ${woodSpecs}.` : ''} Shot on 24mm wide-angle architectural lens, natural daylight, crisp 8k interior magazine photography, no text or watermarks.`;
+  const designDetails = [
+    ...(Array.isArray(designTags) ? designTags : []),
+    customDesign
+  ].filter(Boolean).join(', ');
+
+  const prompt = `Photorealistic interior architecture photograph of a newly remodeled ${pyeong}-pyeong (${bayType}) South Korean apartment ${roomMap[room] || roomMap.living}. Style: ${styleMap[style] || styleMap.modern_white}. Flooring: ${floorName}. Walls: ${wallName}. Lighting: ${lighting}. ${woodSpecs ? `Woodwork: ${woodSpecs}.` : ''} ${designDetails ? `Requested design features: ${designDetails}.` : ''} ${floorplanBase64 ? 'Match the spatial proportions, window orientation, and room flow shown in the attached floorplan reference.' : ''} Shot on 24mm wide-angle architectural lens, natural daylight, crisp 8k interior magazine photography, no text or watermarks.`;
+
+  const parts = [{ text: prompt }];
+  if (floorplanBase64) {
+    parts.push({ inlineData: { mimeType: floorplanMimeType, data: floorplanBase64 } });
+  }
 
   const models = ['gemini-3.1-flash-image-preview', 'gemini-2.5-flash-image'];
   let lastErr = null;
@@ -44,7 +58,7 @@ export default async function handler(req, res) {
             'x-goog-api-key': apiKey
           },
           body: JSON.stringify({
-            contents: [{ parts: [{ text: prompt }] }],
+            contents: [{ parts }],
             generationConfig: { responseModalities: ['IMAGE', 'TEXT'] }
           })
         }
@@ -56,8 +70,8 @@ export default async function handler(req, res) {
         continue;
       }
 
-      const parts = gJson?.candidates?.[0]?.content?.parts || [];
-      const imgPart = parts.find(p => p.inlineData && p.inlineData.data);
+      const resParts = gJson?.candidates?.[0]?.content?.parts || [];
+      const imgPart = resParts.find(p => p.inlineData && p.inlineData.data);
       if (imgPart) {
         const mime = imgPart.inlineData.mimeType || 'image/png';
         return res.status(200).json({
