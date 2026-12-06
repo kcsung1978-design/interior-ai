@@ -623,6 +623,9 @@
       customDesignText: ''
     };
 
+    const uploadedFloorplanState = { base64: '', mimeType: 'image/jpeg', dataUrl: '', summary: '' };
+    let fpSelectedStyle = 'modern_white';
+
     const CONCEPT_PRESETS = {
       modern_white: {
         label: '모던 화이트',
@@ -653,6 +656,102 @@
         designTags: ['포세린아트월', '라인조명']
       }
     };
+
+    function updateFpConceptSummary() {
+      const p = CONCEPT_PRESETS[fpSelectedStyle] || CONCEPT_PRESETS.modern_white;
+      const summaryEl = document.getElementById('fp-concept-material-summary');
+      if (summaryEl) {
+        summaryEl.innerHTML = `<span class="font-bold text-indigo-900">추천 자재 구성 (${p.label}):</span> 바닥(${p.floorLabel}) · 벽지(${p.wallLabel}) · 조명(${p.elecLabel}) · 포인트(${p.designTags.join(', ')})`;
+      }
+    }
+
+    function syncFpConceptButtons(styleKey) {
+      fpSelectedStyle = styleKey || 'modern_white';
+      document.querySelectorAll('.fp-concept-btn').forEach(b => {
+        const active = b.dataset.fpstyle === fpSelectedStyle;
+        b.classList.toggle('bg-indigo-600', active);
+        b.classList.toggle('text-white', active);
+        b.classList.toggle('border-indigo-600', active);
+        b.classList.toggle('bg-white', !active);
+        b.classList.toggle('text-slate-700', !active);
+        b.classList.toggle('border-slate-200', !active);
+      });
+      updateFpConceptSummary();
+    }
+
+    async function generateQ2ConceptPreview(triggerBtn) {
+      const styleKey = data.designConcept || fpSelectedStyle || 'modern_white';
+      const preset = CONCEPT_PRESETS[styleKey] || CONCEPT_PRESETS.modern_white;
+      const origText = triggerBtn ? triggerBtn.innerHTML : '';
+      if (triggerBtn) {
+        triggerBtn.disabled = true;
+        triggerBtn.classList.add('opacity-60');
+        triggerBtn.textContent = '⏳ 예상 이미지 생성 중... (약 10초)';
+      }
+      try {
+        const res = await fetch('/api/preview-image', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            room: 'living',
+            style: styleKey,
+            pyeong: data.pyeong,
+            bayType: data.bayType,
+            floorName: preset.floorLabel,
+            wallName: preset.wallLabel,
+            woodSpecs: data.woodItems.join(', '),
+            lighting: preset.elecLabel,
+            designTags: preset.designTags,
+            customDesign: data.customDesignText,
+            floorplanBase64: uploadedFloorplanState.base64,
+            floorplanMimeType: uploadedFloorplanState.mimeType
+          })
+        });
+        const j = await res.json().catch(() => ({}));
+        if (res.ok && j.imageDataUrl) {
+          const fpNote = uploadedFloorplanState.base64 ? '올리신 평면도 구조' : `${data.pyeong}평(${data.bayType.toUpperCase()}) 기준`;
+          messages.push({
+            role: 'bot',
+            text: `${fpNote}에 **${preset.label}** 컨셉을 적용한 예상 이미지입니다! (추천 자재: ${preset.floorLabel} · ${preset.wallLabel} · ${preset.designTags.join(', ')})`,
+            imageUrl: j.imageDataUrl
+          });
+          const fpImg = document.getElementById('fp-preview-img');
+          const fpBox = document.getElementById('fp-preview-result-box');
+          const fpStatus = document.getElementById('fp-preview-status');
+          const aiImg = document.getElementById('ai-real-preview-img');
+          const aiBox = document.getElementById('ai-real-preview-box');
+          if (fpImg) { fpImg.src = j.imageDataUrl; fpImg.classList.remove('hidden'); }
+          if (fpBox) fpBox.classList.remove('hidden');
+          if (fpStatus) fpStatus.textContent = `✅ 생성 완료 (${j.modelUsed || 'Gemini AI'})`;
+          if (aiImg) aiImg.src = j.imageDataUrl;
+          if (aiBox) aiBox.classList.remove('hidden');
+          renderChat();
+          showToast(`${preset.label} 예상 이미지가 채팅창에 표시되었습니다!`);
+        } else {
+          const errMsg = j.detail || j.error || `HTTP ${res.status}`;
+          messages.push({
+            role: 'bot',
+            text: `⚠️ **${preset.label}** 예상 이미지 생성에 실패했습니다. (${errMsg})
+잠시 후 다시 눌러주시거나, Vercel 환경변수(GEMINI_API_KEY) 및 \`api/preview-image.js\` 배포 상태를 확인해 주세요.`
+          });
+          renderChat();
+          showToast(`예상 이미지 생성 실패: ${errMsg}`);
+        }
+      } catch (err) {
+        messages.push({
+          role: 'bot',
+          text: `⚠️ 네트워크 오류로 예상 이미지를 생성하지 못했습니다. (${err?.message || err})`
+        });
+        renderChat();
+        showToast('네트워크 오류로 이미지 생성에 실패했습니다.');
+      } finally {
+        if (triggerBtn) {
+          triggerBtn.disabled = false;
+          triggerBtn.classList.remove('opacity-60');
+          triggerBtn.innerHTML = origText;
+        }
+      }
+    }
 
     function applyConceptPreset(styleKey, d) {
       const p = CONCEPT_PRESETS[styleKey] || CONCEPT_PRESETS.modern_white;
@@ -2622,7 +2721,6 @@
         showToast('새로운 상담을 시작합니다.');
       });
 
-        const uploadedFloorplanState = { base64: '', mimeType: 'image/jpeg', dataUrl: '', summary: '' };
 
       function resizeImageFileToBase64(file, maxDim = 1024) {
         return new Promise((resolve, reject) => {
@@ -2817,86 +2915,7 @@
         }
       });
 
-      let fpSelectedStyle = 'modern_white';
-      function updateFpConceptSummary() {
-        const p = CONCEPT_PRESETS[fpSelectedStyle] || CONCEPT_PRESETS.modern_white;
-        const summaryEl = document.getElementById('fp-concept-material-summary');
-        if (summaryEl) {
-          summaryEl.innerHTML = `<span class="font-bold text-indigo-900">추천 자재 구성 (${p.label}):</span> 바닥(${p.floorLabel}) · 벽지(${p.wallLabel}) · 조명(${p.elecLabel}) · 포인트(${p.designTags.join(', ')})`;
-        }
-      }
-      function syncFpConceptButtons(styleKey) {
-        fpSelectedStyle = styleKey || 'modern_white';
-        document.querySelectorAll('.fp-concept-btn').forEach(b => {
-          const active = b.dataset.fpstyle === fpSelectedStyle;
-          b.classList.toggle('bg-indigo-600', active);
-          b.classList.toggle('text-white', active);
-          b.classList.toggle('border-indigo-600', active);
-          b.classList.toggle('bg-white', !active);
-          b.classList.toggle('text-slate-700', !active);
-          b.classList.toggle('border-slate-200', !active);
-        });
-        updateFpConceptSummary();
-      }
       syncFpConceptButtons(fpSelectedStyle);
-
-      async function generateQ2ConceptPreview(triggerBtn) {
-        const styleKey = data.designConcept || fpSelectedStyle || 'modern_white';
-        const preset = CONCEPT_PRESETS[styleKey] || CONCEPT_PRESETS.modern_white;
-        const origText = triggerBtn ? triggerBtn.innerHTML : '';
-        if (triggerBtn) {
-          triggerBtn.disabled = true;
-          triggerBtn.classList.add('opacity-60');
-          triggerBtn.textContent = '⏳ 예상 이미지 생성 중...';
-        }
-        try {
-          const res = await fetch('/api/preview-image', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              room: 'living',
-              style: styleKey,
-              pyeong: data.pyeong,
-              bayType: data.bayType,
-              floorName: preset.floorLabel,
-              wallName: preset.wallLabel,
-              woodSpecs: data.woodItems.join(', '),
-              lighting: preset.elecLabel,
-              designTags: preset.designTags,
-              customDesign: data.customDesignText,
-              floorplanBase64: uploadedFloorplanState.base64,
-              floorplanMimeType: uploadedFloorplanState.mimeType
-            })
-          });
-          const j = await res.json();
-          if (res.ok && j.imageDataUrl) {
-            const fpNote = uploadedFloorplanState.base64 ? '올리신 평면도 구조' : `${data.pyeong}평(${data.bayType.toUpperCase()}) 기준`;
-            messages.push({
-              role: 'bot',
-              text: `${fpNote}에 **${preset.label}** 컨셉을 적용한 예상 이미지입니다! (추천 자재: ${preset.floorLabel} · ${preset.wallLabel} · ${preset.designTags.join(', ')})`,
-              imageUrl: j.imageDataUrl
-            });
-            document.getElementById('fp-preview-img').src = j.imageDataUrl;
-            document.getElementById('fp-preview-img').classList.remove('hidden');
-            document.getElementById('fp-preview-result-box').classList.remove('hidden');
-            document.getElementById('fp-preview-status').textContent = `✅ 생성 완료 (${j.modelUsed || 'Gemini AI'})`;
-            document.getElementById('ai-real-preview-img').src = j.imageDataUrl;
-            document.getElementById('ai-real-preview-box').classList.remove('hidden');
-            renderChat();
-            showToast(`${preset.label} 예상 이미지가 채팅창에 표시되었습니다!`);
-          } else {
-            showToast(`예상 이미지 생성 실패: ${j.detail || j.error || '잠시 후 다시 시도해 주세요.'}`);
-          }
-        } catch (err) {
-          showToast('네트워크 오류로 이미지 생성에 실패했습니다.');
-        } finally {
-          if (triggerBtn) {
-            triggerBtn.disabled = false;
-            triggerBtn.classList.remove('opacity-60');
-            triggerBtn.innerHTML = origText;
-          }
-        }
-      }
 
       document.querySelectorAll('.fp-concept-btn').forEach(btn => {
         btn.addEventListener('click', () => {
