@@ -1879,6 +1879,84 @@
       return text.replace(/\*\*(.+?)\*\*/g, '<strong class="font-semibold text-slate-900">$1</strong>').replace(/\n/g, '<br>');
     }
 
+    function generateConceptBoardDataUrl(styleKey, room = 'living') {
+      return new Promise((resolve) => {
+        const previewCanvas = document.getElementById('preview-canvas');
+        const prevRoomEl = document.getElementById('prev-room');
+        const prevStyleEl = document.getElementById('prev-style');
+        const sliderEl = document.getElementById('before-after-slider');
+        if (!previewCanvas || !prevRoomEl || !prevStyleEl || !sliderEl) {
+          resolve('');
+          return;
+        }
+        const savedRoom = prevRoomEl.value;
+        const savedStyle = prevStyleEl.value;
+        const savedSlider = sliderEl.value;
+
+        prevRoomEl.value = room;
+        prevStyleEl.value = styleKey || 'modern_white';
+        sliderEl.value = '100';
+        drawInteriorScene();
+
+        const W = 960, H = 580;
+        const off = document.createElement('canvas');
+        off.width = W;
+        off.height = H;
+        const ctx = off.getContext('2d');
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(0, 0, W, H);
+        ctx.drawImage(previewCanvas, 0, 0, W, 520);
+
+        // Restore UI controls
+        prevRoomEl.value = savedRoom;
+        prevStyleEl.value = savedStyle;
+        sliderEl.value = savedSlider;
+        drawInteriorScene();
+
+        const preset = CONCEPT_PRESETS[styleKey] || CONCEPT_PRESETS.modern_white;
+        // Bottom material bar
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(0, 520, W, 60);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 20px sans-serif';
+        ctx.fillText(`${preset.label} 컨셉 시안 (${data.pyeong}평 · ${data.bayType.toUpperCase()})`, 24, 548);
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '14px sans-serif';
+        ctx.fillText(`추천 자재: ${preset.floorLabel} · ${preset.wallLabel} · ${preset.elecLabel} · ${preset.designTags.join(', ')}`, 24, 570);
+
+        // Top-left concept badge
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+        ctx.fillRect(18, 16, 250, 34);
+        ctx.fillStyle = '#e0e7ff';
+        ctx.font = 'bold 14px sans-serif';
+        ctx.fillText(`✨ ${preset.label} · 취향 프리뷰`, 30, 38);
+
+        const finish = () => resolve(off.toDataURL('image/png'));
+
+        if (uploadedFloorplanState && uploadedFloorplanState.dataUrl) {
+          const img = new Image();
+          img.onload = () => {
+            const boxW = 190, boxH = 140;
+            const x = W - boxW - 18, y = 16;
+            ctx.fillStyle = 'rgba(255,255,255,0.96)';
+            ctx.fillRect(x - 6, y - 6, boxW + 12, boxH + 30);
+            ctx.strokeStyle = '#6366f1';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(x - 6, y - 6, boxW + 12, boxH + 30);
+            ctx.drawImage(img, x, y, boxW, boxH);
+            ctx.fillStyle = '#1e293b';
+            ctx.font = 'bold 12px sans-serif';
+            ctx.fillText('적용 평면도 기준', x + 42, y + boxH + 17);
+            finish();
+          };
+          img.onerror = finish;
+          img.src = uploadedFloorplanState.dataUrl;
+        } else {
+          finish();
+        }
+      });
+    }
+
     function renderChat() {
       const box = document.getElementById('chat-messages');
       box.innerHTML = messages.map(m => {
@@ -2667,7 +2745,15 @@
             boxEl.classList.remove('hidden');
             showToast('AI 실사 예상 이미지를 생성했습니다!');
           } else {
-            showToast(`실사 생성 실패: ${j.detail || j.error || '잠시 후 다시 시도해 주세요.'}`);
+            const fallbackUrl = await generateConceptBoardDataUrl(document.getElementById('prev-style').value, document.getElementById('prev-room').value);
+            if (fallbackUrl) {
+              imgEl.src = fallbackUrl;
+              badgeEl.textContent = '내장 컨셉 투시도 (AI 무료 한도 대체)';
+              boxEl.classList.remove('hidden');
+              showToast('내장 컨셉 투시도로 이미지를 생성했습니다!');
+            } else {
+              showToast(`실사 생성 실패: ${j.detail || j.error || '잠시 후 다시 시도해 주세요.'}`);
+            }
           }
         } catch (err) {
           showToast('실사 이미지 서버 연결에 실패했습니다.');
@@ -2976,7 +3062,15 @@
             document.getElementById('ai-real-preview-box').classList.remove('hidden');
             showToast('평면도 기반 예상 이미지를 생성했습니다!');
           } else {
-            statusEl.textContent = `생성 실패: ${j.detail || j.error || '잠시 후 다시 시도해 주세요.'}`;
+            const fallbackUrl = await generateConceptBoardDataUrl(fpSelectedStyle, 'living');
+            if (fallbackUrl) {
+              imgEl.src = fallbackUrl;
+              imgEl.classList.remove('hidden');
+              statusEl.textContent = '✅ 내장 컨셉 투시도 생성 완료 (AI 무료 한도 대체)';
+              showToast('내장 컨셉 투시도로 이미지를 생성했습니다!');
+            } else {
+              statusEl.textContent = `생성 실패: ${j.detail || j.error || '잠시 후 다시 시도해 주세요.'}`;
+            }
           }
         } catch (err) {
           statusEl.textContent = '서버 연결에 실패했습니다. (배포된 사이트에서 이용해 주세요)';
