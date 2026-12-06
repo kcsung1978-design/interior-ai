@@ -403,9 +403,9 @@
   </main>
 
   <!-- Naver Floorplan Search Guide Popup -->
-  <div id="modal-naver-guide" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm no-print">
-    <div class="w-full max-w-md rounded-2xl border border-slate-200 bg-white shadow-xl overflow-hidden">
-      <div class="flex items-center justify-between border-b border-emerald-100 bg-emerald-50 px-4 py-3">
+  <div id="modal-naver-guide" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-3 backdrop-blur-sm no-print">
+    <div class="flex max-h-[88vh] w-full max-w-md flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl">
+      <div class="flex shrink-0 items-center justify-between border-b border-emerald-100 bg-emerald-50 px-4 py-2.5">
         <div class="flex items-center gap-2">
           <i data-lucide="search" class="h-4 w-4 text-emerald-700"></i>
           <h3 class="text-sm font-bold text-slate-900">네이버 부동산 평면도 안내</h3>
@@ -414,31 +414,32 @@
           <i data-lucide="x" class="h-4 w-4"></i>
         </button>
       </div>
-      <div class="space-y-3 p-4 text-xs text-slate-700">
-        <div class="rounded-xl border border-emerald-200 bg-emerald-50/60 p-3 leading-relaxed">
+      <div class="flex-1 space-y-2.5 overflow-y-auto p-3.5 text-xs text-slate-700">
+        <div class="rounded-xl border border-emerald-200 bg-emerald-50/60 p-2.5 leading-relaxed">
           <p class="font-bold text-emerald-900" id="naver-guide-title">아파트 평면도 가져오는 방법</p>
-          <ol class="mt-1.5 list-decimal pl-4 space-y-1 text-slate-700">
-            <li>아래 <strong>네이버 검색 팝업 열기</strong>를 눌러 우리 집 타입 평면도를 찾으세요.</li>
-            <li>평면도 이미지를 길게 눌러 <strong>이미지 저장 또는 복사</strong>를 해주세요.</li>
-            <li>아래 <strong>📷 도면 올리기</strong> 버튼을 눌러 이미지를 올리면 AI가 즉시 분석해 견적에 반영합니다!</li>
+          <ol class="mt-1 list-decimal pl-4 space-y-0.5 text-[11px] text-slate-700">
+            <li><strong>네이버 검색 팝업 열기</strong>에서 도면을 찾아 <strong>저장 또는 복사</strong>하세요.</li>
+            <li>아래 버튼으로 도면을 올린 뒤 맨 아래 <strong>확인</strong>을 눌러주세요.</li>
           </ol>
         </div>
         <div class="flex flex-wrap gap-2">
-          <button id="btn-open-naver-popup" type="button" class="flex-1 rounded-xl bg-emerald-600 px-3 py-2.5 text-xs font-bold text-white hover:bg-emerald-700">네이버 검색 팝업 열기</button>
-          <div class="relative flex-1 overflow-hidden rounded-xl bg-blue-600 px-3 py-2.5 text-center text-xs font-bold text-white hover:bg-blue-700">
+          <button id="btn-open-naver-popup" type="button" class="flex-1 rounded-xl bg-emerald-600 px-3 py-2 text-xs font-bold text-white hover:bg-emerald-700">네이버 검색 팝업 열기</button>
+          <div class="relative flex-1 overflow-hidden rounded-xl bg-blue-600 px-3 py-2 text-center text-xs font-bold text-white hover:bg-blue-700">
             <span>📷 갤러리에서 올리기</span>
             <input type="file" accept="image/*" onchange="window.__onFloorplanFileChange && window.__onFloorplanFileChange(this)" class="floorplan-file-input absolute inset-0 h-full w-full cursor-pointer opacity-0">
           </div>
         </div>
         <div class="flex items-center gap-2">
-          <button id="btn-paste-floorplan" type="button" class="shrink-0 rounded-xl border border-blue-200 bg-blue-50 px-3 py-2 text-[11px] font-bold text-blue-700 hover:bg-blue-100">📋 복사한 도면 붙여넣기</button>
-          <div id="paste-floorplan-zone" contenteditable="true" class="flex-1 rounded-xl border border-dashed border-slate-300 bg-slate-50 px-2.5 py-2 text-[11px] text-slate-500 focus:border-blue-500 focus:outline-none">또는 여기를 길게 눌러 붙여넣기</div>
+          <button id="btn-paste-floorplan" type="button" class="shrink-0 rounded-xl border border-blue-200 bg-blue-50 px-2.5 py-2 text-[11px] font-bold text-blue-700 hover:bg-blue-100">📋 복사한 도면 붙여넣기</button>
+          <div id="paste-floorplan-zone" contenteditable="true" class="flex-1 rounded-xl border border-dashed border-slate-300 bg-slate-50 px-2.5 py-2 text-[11px] text-slate-500 focus:border-blue-500 focus:outline-none">또는 길게 눌러 붙여넣기</div>
         </div>
-        <div id="naver-modal-preview-box" class="hidden space-y-2 rounded-xl border border-blue-200 bg-blue-50/50 p-3">
-          <div id="naver-modal-ai-status" class="text-[11px] font-bold text-blue-800">도면이 선택되었습니다. AI가 분석 중입니다...</div>
-          <img id="naver-modal-preview-img" src="" alt="선택한 평면도 미리보기" class="mx-auto max-h-48 rounded-lg border border-slate-200 bg-white object-contain" />
-          <button id="btn-confirm-naver-floorplan" type="button" class="w-full rounded-xl bg-emerald-600 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-emerald-700">확인 (창 닫고 화면에 적용)</button>
+        <div id="naver-modal-preview-box" class="hidden space-y-1.5 rounded-xl border border-blue-200 bg-blue-50/50 p-2.5">
+          <div id="naver-modal-ai-status" class="text-[11px] font-bold text-blue-800">도면이 선택되었습니다. 확인을 눌러 적용하세요.</div>
+          <img id="naver-modal-preview-img" src="" alt="선택한 평면도 미리보기" class="mx-auto max-h-32 rounded-lg border border-slate-200 bg-white object-contain" />
         </div>
+      </div>
+      <div class="shrink-0 border-t border-slate-100 bg-slate-50 px-3.5 py-2.5">
+        <button id="btn-confirm-naver-floorplan" type="button" class="w-full rounded-xl bg-emerald-600 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-emerald-700">확인 (창 닫고 화면에 적용)</button>
       </div>
     </div>
   </div>
@@ -2491,6 +2492,11 @@
       });
 
       document.getElementById('btn-restart').addEventListener('click', () => {
+        resetAll();
+        switchRightTab('quote');
+        showToast('새로운 상담을 시작합니다.');
+      });
+
         const uploadedFloorplanState = { base64: '', mimeType: 'image/jpeg', dataUrl: '', summary: '' };
 
       function resizeImageFileToBase64(file, maxDim = 1024) {
@@ -2691,10 +2697,7 @@
         data.customDesignText = e.target.value.trim();
       });
 
-      resetAll();
-        switchRightTab('quote');
-        showToast('새로운 상담을 시작합니다.');
-      });
+
 
       document.getElementById('chk-supervision').addEventListener('change', (e) => {
         data.includeSupervision = e.target.checked;
