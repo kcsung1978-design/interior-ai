@@ -118,13 +118,9 @@
             <span>평면 조회</span>
           </button>
         </form>
-        <div class="mt-1.5 flex flex-wrap items-center gap-1">
-          <span class="text-[10px] font-bold text-blue-800 mr-0.5">평면도 바로 선택:</span>
-          <button type="button" data-qbay="3bay" class="quick-bay-btn rounded-md border border-blue-200 bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-700 hover:bg-blue-100">3Bay 판상형</button>
-          <button type="button" data-qbay="4bay" class="quick-bay-btn rounded-md border border-blue-200 bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-700 hover:bg-blue-100">4Bay 확장형</button>
-          <button type="button" data-qbay="tower" class="quick-bay-btn rounded-md border border-blue-200 bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-700 hover:bg-blue-100">타워형</button>
-          <label for="input-floorplan-file" id="btn-quick-upload-floorplan" class="ml-auto cursor-pointer rounded-md bg-emerald-600 px-2 py-0.5 text-[11px] font-bold text-white hover:bg-emerald-700">📷 도면 올리기</label>
-          <button type="button" id="btn-quick-open-floorplan" class="rounded-md bg-blue-100 px-2 py-0.5 text-[11px] font-bold text-blue-700 hover:bg-blue-200">도면 보기</button>
+        <div class="mt-1.5 flex items-center justify-end gap-1.5">
+          <label for="input-floorplan-file" id="btn-quick-upload-floorplan" class="cursor-pointer rounded-md bg-emerald-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-emerald-700">📷 도면 올리기</label>
+          <button type="button" id="btn-quick-open-floorplan" class="rounded-md bg-blue-100 px-2.5 py-1 text-[11px] font-bold text-blue-700 hover:bg-blue-200">도면 보기</button>
         </div>
       </div>
 
@@ -402,6 +398,35 @@
     </section>
 
   </main>
+
+  <!-- Naver Floorplan Search Guide Popup -->
+  <div id="modal-naver-guide" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm no-print">
+    <div class="w-full max-w-md rounded-2xl border border-slate-200 bg-white shadow-xl overflow-hidden">
+      <div class="flex items-center justify-between border-b border-emerald-100 bg-emerald-50 px-4 py-3">
+        <div class="flex items-center gap-2">
+          <i data-lucide="search" class="h-4 w-4 text-emerald-700"></i>
+          <h3 class="text-sm font-bold text-slate-900">네이버 부동산 평면도 안내</h3>
+        </div>
+        <button id="btn-close-naver-modal" type="button" class="rounded-lg p-1 text-slate-400 hover:bg-emerald-100 hover:text-slate-700">
+          <i data-lucide="x" class="h-4 w-4"></i>
+        </button>
+      </div>
+      <div class="space-y-3 p-4 text-xs text-slate-700">
+        <div class="rounded-xl border border-emerald-200 bg-emerald-50/60 p-3 leading-relaxed">
+          <p class="font-bold text-emerald-900" id="naver-guide-title">아파트 평면도 가져오는 방법</p>
+          <ol class="mt-1.5 list-decimal pl-4 space-y-1 text-slate-700">
+            <li>아래 <strong>네이버 검색 팝업 열기</strong>를 눌러 우리 집 타입 평면도를 찾으세요.</li>
+            <li>평면도 이미지를 길게 눌러 <strong>이미지 저장 또는 복사</strong>를 해주세요.</li>
+            <li>아래 <strong>📷 도면 올리기</strong> 버튼을 눌러 이미지를 올리면 AI가 즉시 분석해 견적에 반영합니다!</li>
+          </ol>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button id="btn-open-naver-popup" type="button" class="flex-1 rounded-xl bg-emerald-600 px-3 py-2.5 text-xs font-bold text-white hover:bg-emerald-700">네이버 검색 팝업 열기</button>
+          <label for="input-floorplan-file" class="flex-1 cursor-pointer text-center rounded-xl bg-blue-600 px-3 py-2.5 text-xs font-bold text-white hover:bg-blue-700">📷 도면 올리기</label>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- Admin AI Agent Modal (Live Modification) -->
   <div id="modal-admin-agent" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm no-print">
@@ -2265,17 +2290,24 @@
         const naverUrl = `https://search.naver.com/search.naver?query=${encodeURIComponent(naverQuery)}`;
         const naverLink = document.getElementById('link-naver-land');
         if (naverLink) naverLink.href = naverUrl;
-        try { window.open(naverUrl, '_blank', 'noopener,noreferrer'); } catch (err) {}
+        window.__currentNaverUrl = naverUrl;
+        const titleEl = document.getElementById('naver-guide-title');
+        if (titleEl) titleEl.textContent = `'${naverQuery}' 평면도 복사·업로드 안내`;
+        const naverModal = document.getElementById('modal-naver-guide');
+        if (naverModal) {
+          naverModal.classList.remove('hidden');
+          naverModal.classList.add('flex');
+        }
+        try { window.open(naverUrl, 'naverFloorplanPopup', 'width=500,height=740,scrollbars=yes,resizable=yes'); } catch (err) {}
         lastUpdatedCats = ['200', '1000', '1100', '1200'];
         messages.push({
           role: 'bot',
-          text: `아파트 평면 조회 완료: **${data.complexName}** (${data.pyeong}평 · ${data.bayType.toUpperCase()}) 기준 견적을 반영했고, **네이버 부동산 검색창**을 새 탭으로 열었습니다. 네이버에서 도면을 저장(또는 복사)한 뒤 위쪽 **📷 도면 올리기**로 올려주세요!`
+          text: `**${data.complexName}** 조회 안내: 네이버 검색 팝업에서 평면도 이미지를 **복사(또는 저장)**하신 뒤 **📷 도면 올리기**에 올려주세요!`
         });
         renderChat();
         renderQuote();
         renderFloorplan();
-        switchRightTab('floorplan');
-        showToast(`${data.complexName} 조회 · 네이버 도면 창을 열었습니다.`);
+        showToast('네이버 검색에서 도면을 복사해 도면 올리기에 올려주세요.');
       });
 
       document.getElementById('btn-open-floorplan-tab').addEventListener('click', () => switchRightTab('floorplan'));
@@ -2332,8 +2364,13 @@
         if (window.innerWidth < 1024) document.getElementById('mob-tab-quote').click();
         showToast(`${bay.toUpperCase()} 평면도로 변경했습니다.`);
       }
-      document.querySelectorAll('.quick-bay-btn').forEach(btn => {
-        btn.addEventListener('click', () => selectQuickBay(btn.dataset.qbay));
+      document.getElementById('btn-close-naver-modal').addEventListener('click', () => {
+        const m = document.getElementById('modal-naver-guide');
+        m.classList.add('hidden'); m.classList.remove('flex');
+      });
+      document.getElementById('btn-open-naver-popup').addEventListener('click', () => {
+        const url = window.__currentNaverUrl || 'https://search.naver.com/search.naver?query=아파트+평면도';
+        window.open(url, 'naverFloorplanPopup', 'width=500,height=740,scrollbars=yes,resizable=yes');
       });
       document.getElementById('btn-quick-open-floorplan').addEventListener('click', () => {
         switchRightTab('floorplan');
@@ -2476,8 +2513,12 @@
       });
       async function processFloorplanFile(file) {
         if (!file) return;
+        const naverModal = document.getElementById('modal-naver-guide');
+        if (naverModal) { naverModal.classList.add('hidden'); naverModal.classList.remove('flex'); }
         switchRightTab('floorplan');
         if (window.innerWidth < 1024) document.getElementById('mob-tab-quote').click();
+        const fpView = document.getElementById('view-floorplan');
+        if (fpView) fpView.scrollTop = 0;
         const box = document.getElementById('uploaded-floorplan-box');
         const imgEl = document.getElementById('uploaded-floorplan-img');
         const statusEl = document.getElementById('floorplan-ai-status');
