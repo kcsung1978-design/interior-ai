@@ -2571,6 +2571,13 @@
         const modalPreviewImg = document.getElementById('naver-modal-preview-img');
         const modalStatus = document.getElementById('naver-modal-ai-status');
 
+        uploadedFloorplanState.summary = '';
+        const confirmBtn = document.getElementById('btn-confirm-naver-floorplan');
+        if (confirmBtn && isModalOpen) {
+          confirmBtn.disabled = true;
+          confirmBtn.classList.add('opacity-60', 'cursor-not-allowed');
+          confirmBtn.textContent = '⏳ AI가 도면을 분석 중입니다... (2~3초)';
+        }
         let previewUrl = '';
         try { previewUrl = URL.createObjectURL(file); } catch (e) {}
         if (previewUrl) {
@@ -2582,7 +2589,7 @@
         if (isModalOpen && modalPreviewBox) {
           modalPreviewBox.classList.remove('hidden');
           if (previewUrl) modalPreviewImg.src = previewUrl;
-          modalStatus.textContent = '도면 선택 완료! AI가 분석 중입니다... (바로 확인을 누르셔도 됩니다)';
+          modalStatus.textContent = 'AI가 도면의 방·욕실·구조를 분석 중입니다...';
         }
 
         try {
@@ -2627,6 +2634,12 @@
           statusEl.textContent = '도면 이미지가 등록되었습니다';
           if (isModalOpen && modalStatus) modalStatus.textContent = '도면 이미지가 준비되었습니다. 확인을 눌러주세요.';
           if (!isModalOpen) pushFloorplanToChat();
+        } finally {
+          if (confirmBtn) {
+            confirmBtn.disabled = false;
+            confirmBtn.classList.remove('opacity-60', 'cursor-not-allowed');
+            confirmBtn.textContent = '✅ 분석 완료! 확인 (창 닫고 화면에 적용)';
+          }
         }
       }
 
