@@ -116,6 +116,13 @@
             <span>평면 조회</span>
           </button>
         </form>
+        <div class="mt-1.5 flex flex-wrap items-center gap-1">
+          <span class="text-[10px] font-bold text-blue-800 mr-0.5">평면도 바로 선택:</span>
+          <button type="button" data-qbay="3bay" class="quick-bay-btn rounded-md border border-blue-200 bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-700 hover:bg-blue-100">3Bay 판상형</button>
+          <button type="button" data-qbay="4bay" class="quick-bay-btn rounded-md border border-blue-200 bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-700 hover:bg-blue-100">4Bay 확장형</button>
+          <button type="button" data-qbay="tower" class="quick-bay-btn rounded-md border border-blue-200 bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-700 hover:bg-blue-100">타워형</button>
+          <button type="button" id="btn-quick-open-floorplan" class="ml-auto rounded-md bg-blue-100 px-2 py-0.5 text-[11px] font-bold text-blue-700 hover:bg-blue-200">도면 보기</button>
+        </div>
       </div>
 
       <!-- Messages -->
@@ -297,16 +304,35 @@
             </select>
           </div>
 
-          <div class="flex items-center gap-2">
-            <button id="btn-regen-preview" type="button" class="inline-flex items-center gap-1 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button id="btn-ai-real-image" type="button" class="inline-flex items-center gap-1 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-bold text-white shadow-sm hover:bg-indigo-700">
+              <i data-lucide="sparkles" class="h-3.5 w-3.5"></i>
+              <span>AI 실사 이미지 생성</span>
+            </button>
+            <button id="btn-regen-preview" type="button" class="inline-flex items-center gap-1 rounded-lg bg-blue-600 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-blue-700">
               <i data-lucide="wand-2" class="h-3.5 w-3.5"></i>
-              <span>예상 이미지 생성</span>
+              <span>비교 도면</span>
             </button>
             <button id="btn-download-preview" type="button" class="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100">
               <i data-lucide="download" class="h-3.5 w-3.5"></i>
               <span>PNG 저장</span>
             </button>
           </div>
+        </div>
+
+        <!-- AI Photorealistic Render Output -->
+        <div id="ai-real-preview-box" class="hidden rounded-2xl border border-indigo-200 bg-indigo-50/40 p-3 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-800">
+              <i data-lucide="sparkles" class="h-3.5 w-3.5"></i>
+              <span id="ai-real-model-badge">Gemini AI 실사 렌더링 결과</span>
+            </span>
+            <button id="btn-download-ai-real" type="button" class="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-indigo-700 hover:bg-indigo-50">
+              <i data-lucide="download" class="h-3 w-3"></i>
+              <span>실사 PNG 저장</span>
+            </button>
+          </div>
+          <img id="ai-real-preview-img" src="" alt="AI 인테리어 실사 예상 이미지" class="w-full rounded-xl border border-slate-200 object-cover shadow-sm" />
         </div>
 
         <!-- Before / After Canvas Preview -->
@@ -456,6 +482,7 @@
       rooms: 3,
       baths: 2,
       mode: '턴키(올수리)',
+      halfSelfCats: ['100','200','300','400','500','600','700','800','900','1000','1100','1200','1300','1400','1500'],
       includeSupervision: true,
       supervisionDailyRate: 130000,
       sash: 'full',
@@ -610,9 +637,23 @@
               { label: '현장 감리비 포함 (일 13만원)', isSelected: (d) => d.includeSupervision, apply: (d) => { d.includeSupervision = true; } },
               { label: '본인 직접 감리 (0원)', isSelected: (d) => !d.includeSupervision, apply: (d) => { d.includeSupervision = false; } }
             ]
+          },
+          {
+            label: '반셀프 시공 공정',
+            multi: true,
+            when: (d) => d.mode === '반셀프(직영)',
+            options: [
+              ['100','확장'],['200','창호'],['300','도기'],['400','수전'],['500','타일'],
+              ['600','가구'],['700','전기'],['800','조명'],['900','도장'],['1000','바닥'],
+              ['1100','도배'],['1200','목공'],['1300','철거'],['1400','시트'],['1500','기타']
+            ].map(([code, nm]) => ({
+              label: `${code} ${nm}`,
+              isSelected: (d) => d.halfSelfCats.includes(code),
+              apply: (d) => toggleArr(d.halfSelfCats, code)
+            }))
           }
         ],
-        summaryText: (d) => `${d.mode} · ${d.includeSupervision ? '현장 감리비 포함' : '본인 직접 감리'}`,
+        summaryText: (d) => `${d.mode}${d.mode === '반셀프(직영)' ? ` (선택 ${d.halfSelfCats.length}공정)` : ''} · ${d.includeSupervision ? '현장 감리비 포함' : '본인 직접 감리'}`, 
         parseText: (txt, d) => {
           if (txt.includes('반셀프') || txt.includes('직영')) d.mode = '반셀프(직영)';
           else if (txt.includes('부분')) { d.mode = '부분수리'; d.sash = 'none'; d.sashZones = []; d.expand = 'none'; d.expandZones = []; }
@@ -979,9 +1020,10 @@
       const rows = [];
 
       const addRow = (code, name, spec, turnkeyBase) => {
+        const excluded = data.mode === '반셀프(직영)' && !data.halfSelfCats.includes(code);
         const selfFactor = (code === '200' || code === '1300') ? 0.96 : 0.92;
-        const halfSelf = Math.round(turnkeyBase * selfFactor);
-        rows.push({ code, name, spec, halfSelf, turnkeyBase });
+        const halfSelf = excluded ? 0 : Math.round(turnkeyBase * selfFactor);
+        rows.push({ code, name, spec: excluded ? `${spec} (반셀프 제외)` : spec, halfSelf, turnkeyBase, excluded });
       };
 
       const expandPriceMap = { '거실': 3310000, '안방': 2100000, '작은방1': 1650000, '작은방2': 1650000 };
@@ -1589,7 +1631,7 @@
         if (q.groups) {
           chipsBox.innerHTML = `
             <div class="w-full space-y-2">
-              ${q.groups.map((g, gIdx) => `
+              ${q.groups.map((g, gIdx) => (g.when && !g.when(data)) ? '' : `
                 <div class="flex flex-wrap items-center gap-1.5">
                   <span class="w-28 shrink-0 text-[11px] font-bold text-slate-600">${g.label}${g.multi ? ` <span class="text-[10px] font-medium text-blue-600">(복수)</span>` : ''}</span>
                   <div class="flex flex-wrap gap-1">
@@ -2066,6 +2108,16 @@
         return;
       }
 
+      if (['도면 보여', '도면보여', '평면도 보여', '평면도보여', '평면도 선택'].some(k => trimmed.includes(k))) {
+        messages.push({ role: 'user', text: trimmed });
+        switchRightTab('floorplan');
+        const mobQuoteBtn = document.getElementById('mob-tab-quote');
+        if (mobQuoteBtn && window.innerWidth < 1024) mobQuoteBtn.click();
+        messages.push({ role: 'bot', text: `**${data.bayType.toUpperCase()} 평면도** 화면을 열었습니다! 상단 [평면도 바로 선택] 버튼으로 구조를 즉시 바꾸실 수 있습니다.` });
+        renderChat();
+        return;
+      }
+
       if (isUserQuestion(trimmed)) {
         messages.push({ role: 'user', text: trimmed });
         handleQuestionAsync(trimmed, q);
@@ -2203,13 +2255,33 @@
       });
       refreshAiModalUi();
 
-      document.querySelectorAll('.bay-preset-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          data.bayType = btn.dataset.bay;
-          data.sashCount = data.bayType === '4bay' ? 7 : data.bayType === 'tower' ? 8 : 6;
-          renderFloorplan();
-          renderQuote();
+      function selectQuickBay(bay) {
+        data.bayType = bay;
+        data.sashCount = bay === '4bay' ? 7 : bay === 'tower' ? 8 : 6;
+        document.querySelectorAll('.quick-bay-btn').forEach(b => {
+          const active = b.dataset.qbay === bay;
+          b.classList.toggle('bg-blue-600', active);
+          b.classList.toggle('text-white', active);
+          b.classList.toggle('border-blue-600', active);
+          b.classList.toggle('bg-white', !active);
+          b.classList.toggle('text-slate-700', !active);
         });
+        renderFloorplan();
+        renderQuote();
+        switchRightTab('floorplan');
+        if (window.innerWidth < 1024) document.getElementById('mob-tab-quote').click();
+        showToast(`${bay.toUpperCase()} 평면도로 변경했습니다.`);
+      }
+      document.querySelectorAll('.quick-bay-btn').forEach(btn => {
+        btn.addEventListener('click', () => selectQuickBay(btn.dataset.qbay));
+      });
+      document.getElementById('btn-quick-open-floorplan').addEventListener('click', () => {
+        switchRightTab('floorplan');
+        if (window.innerWidth < 1024) document.getElementById('mob-tab-quote').click();
+      });
+
+      document.querySelectorAll('.bay-preset-btn').forEach(btn => {
+        btn.addEventListener('click', () => selectQuickBay(btn.dataset.bay));
       });
 
       document.getElementById('rtab-quote').addEventListener('click', () => switchRightTab('quote'));
@@ -2220,6 +2292,57 @@
       document.getElementById('prev-style').addEventListener('change', () => renderPreviewCanvas(false));
       document.getElementById('before-after-slider').addEventListener('input', () => drawInteriorScene());
       document.getElementById('btn-regen-preview').addEventListener('click', () => renderPreviewCanvas(true));
+      document.getElementById('btn-ai-real-image').addEventListener('click', async () => {
+        const loadingEl = document.getElementById('preview-loading');
+        const boxEl = document.getElementById('ai-real-preview-box');
+        const imgEl = document.getElementById('ai-real-preview-img');
+        const badgeEl = document.getElementById('ai-real-model-badge');
+        loadingEl.classList.remove('hidden');
+        loadingEl.classList.add('flex');
+        try {
+          const room = document.getElementById('prev-room').value;
+          const style = document.getElementById('prev-style').value;
+          const floorMap = { linoleum: `장판 ${data.floorThickness || '2.2T'}`, ganghwa: '강화마루', porcelain: '포세린 타일', hardwood: '원목마루', gangmaru: '친환경 강마루' };
+          const wallMap = { hapji: '광폭 합지', premium_silk: '프리미엄 실크', silk: '친환경 실크' };
+          const res = await fetch('/api/preview-image', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              room,
+              style,
+              pyeong: data.pyeong,
+              bayType: data.bayType,
+              floorName: floorMap[data.floorType] || '친환경 강마루',
+              wallName: wallMap[data.wallType] || '친환경 실크',
+              woodSpecs: data.woodItems.join(', '),
+              lighting: data.elecMode === 'full' ? 'LED 매입등·간접조명' : '기본 LED 면조명'
+            })
+          });
+          const j = await res.json();
+          if (res.ok && j.imageDataUrl) {
+            imgEl.src = j.imageDataUrl;
+            badgeEl.textContent = `Gemini AI 실사 렌더링 (${j.modelUsed || 'image'})`;
+            boxEl.classList.remove('hidden');
+            showToast('AI 실사 예상 이미지를 생성했습니다!');
+          } else {
+            showToast(`실사 생성 실패: ${j.detail || j.error || '잠시 후 다시 시도해 주세요.'}`);
+          }
+        } catch (err) {
+          showToast('실사 이미지 서버 연결에 실패했습니다.');
+        } finally {
+          loadingEl.classList.add('hidden');
+          loadingEl.classList.remove('flex');
+        }
+      });
+      document.getElementById('btn-download-ai-real').addEventListener('click', () => {
+        const src = document.getElementById('ai-real-preview-img').src;
+        if (!src) return;
+        const a = document.createElement('a');
+        a.download = `ai_interior_${data.pyeong}py.png`;
+        a.href = src;
+        a.click();
+        showToast('AI 실사 이미지를 PNG로 저장했습니다.');
+      });
       document.getElementById('btn-download-preview').addEventListener('click', () => {
         const canvas = document.getElementById('preview-canvas');
         const link = document.createElement('a');
