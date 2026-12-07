@@ -47,7 +47,7 @@
         </div>
         <div>
           <h1 class="text-base font-bold text-slate-900 sm:text-lg">인테리어 AI 상담 &amp; 실시간 견적서</h1>
-          <p class="text-xs text-slate-500">단지·평면도 조회 · 11단계 상담 · 반셀프 vs 턴키 · 예상 이미지 (v20)</p>
+          <p class="text-xs text-slate-500">단지·평면도 조회 · 11단계 상담 · 반셀프 vs 턴키 · 예상 이미지 (v21)</p>
         </div>
       </div>
 
@@ -127,6 +127,10 @@
       </div>
 
       <!-- Messages -->
+      <div id="active-concept-badge" class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 bg-indigo-50/60 px-3.5 py-1.5 text-[11px] text-indigo-950">
+        <div class="truncate"><span class="font-bold">🎨 적용 컨셉:</span> <span id="active-concept-text">모던 화이트 · 친환경 강마루 · 프리미엄 실크</span></div>
+        <div id="daily-ai-quota-pill" class="shrink-0 rounded-full bg-white px-2 py-0.5 text-[10px] font-bold text-indigo-700 border border-indigo-200">AI 실사 잔여 4/4회</div>
+      </div>
       <div id="chat-messages" class="chat-scroll flex-1 min-h-[220px] space-y-3 overflow-y-auto p-3.5"></div>
 
       <!-- Pinned Confirmation Bar + Quick Reply Chips + Input -->
@@ -625,6 +629,40 @@
 
     const uploadedFloorplanState = { base64: '', mimeType: 'image/jpeg', dataUrl: '', summary: '' };
     let fpSelectedStyle = 'modern_white';
+    let selectedConceptMsgIdx = null;
+    let editReturnState = null;
+    const previewImageCache = {};
+    const DAILY_AI_IMG_LIMIT = 4;
+
+    function getTodayKey() {
+      const d = new Date();
+      return `interior_ai_img_quota_${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+    }
+    function getDailyAiCount() {
+      try { return parseInt(localStorage.getItem(getTodayKey()) || '0', 10) || 0; } catch (_) { return 0; }
+    }
+    function incDailyAiCount() {
+      try { localStorage.setItem(getTodayKey(), String(getDailyAiCount() + 1)); } catch (_) {}
+      updateActiveConceptBadge();
+    }
+    function updateActiveConceptBadge() {
+      const p = CONCEPT_PRESETS[data.designConcept] || CONCEPT_PRESETS.modern_white;
+      const txtEl = document.getElementById('active-concept-text');
+      const quotaEl = document.getElementById('daily-ai-quota-pill');
+      if (txtEl) {
+        const floorMap = { linoleum: `장판 ${data.floorThickness || '2.2T'}`, ganghwa: '강화마루', porcelain: '포세린 타일', hardwood: '원목마루', gangmaru: '친환경 강마루' };
+        const wallMap = { hapji: '광폭 합지', premium_silk: '프리미엄 실크', silk: '친환경 실크' };
+        txtEl.textContent = `${p.label} · ${floorMap[data.floorType] || p.floorLabel} · ${wallMap[data.wallType] || p.wallLabel}${data.designTags.length ? ' · ' + data.designTags.join(', ') : ''}`;
+      }
+      if (quotaEl) {
+        const rem = Math.max(0, DAILY_AI_IMG_LIMIT - getDailyAiCount());
+        quotaEl.textContent = `AI 실사 잔여 ${rem}/${DAILY_AI_IMG_LIMIT}회`;
+      }
+    }
+    function buildPreviewCacheKey(styleKey, room, preset) {
+      const fpSig = uploadedFloorplanState.base64 ? `${uploadedFloorplanState.base64.slice(0, 48)}_${uploadedFloorplanState.base64.length}` : 'nofp';
+      return `${styleKey}|${room}|${data.pyeong}|${data.bayType}|${preset.floorLabel}|${preset.wallLabel}|${(preset.designTags || []).join(',')}|${data.customDesignText || ''}|${fpSig}`;
+    }
 
     const CONCEPT_PRESETS = {
       modern_white: {
@@ -679,9 +717,74 @@
       updateFpConceptSummary();
     }
 
+    function selectConceptFromImage(styleKey, msgIdx = null) {
+      if (!styleKey || !CONCEPT_PRESETS[styleKey]) return;
+      selectedConceptMsgIdx = msgIdx;
+      applyConceptPreset(styleKey, data);
+      const p = CONCEPT_PRESETS[styleKey];
+      const qConceptIdx = QUESTIONS.findIndex(q => q.id === 'q_concept');
+      if (qConceptIdx >= 0) {
+        messages.forEach(m => {
+          if (m.role === 'user' && m.editStepIdx === qConceptIdx) {
+            m.text = `${p.label} (${p.floorLabel} · ${p.wallLabel})`;
+          }
+        });
+      }
+      lastUpdatedCats = ['500', '600', '800', '1100', '1200'];
+      renderChat();
+      renderQuote();
+      if (activeRightTab === 'floorplan') renderFloorplan();
+      if (activeRightTab === 'preview') renderPreviewCanvas(false);
+      showToast(`✅ ${p.label} 컨셉과 추천 자재가 견적서에 반영되었습니다!`);
+    }
+
+    function jumpToEditStep(targetStepIdx, msgIdx) {
+      if (typeof targetStepIdx !== 'number' || targetStepIdx < 0 || targetStepIdx >= QUESTIONS.length) return;
+      pendingConfirm = null;
+      const returnStep = editReturnState ? editReturnState.returnStepIdx : stepIdx;
+      editReturnState = { returnStepIdx: returnStep, msgIdx, targetStepIdx };
+      stepIdx = targetStepIdx;
+      renderChat();
+      const chipsBox = document.getElementById('quick-chips');
+      if (chipsBox) chipsBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      showToast(`✏️ [${QUESTIONS[targetStepIdx].title}] 수정 모드로 이동했습니다.`);
+    }
+
     async function generateQ2ConceptPreview(triggerBtn) {
       const styleKey = data.designConcept || fpSelectedStyle || 'modern_white';
       const preset = CONCEPT_PRESETS[styleKey] || CONCEPT_PRESETS.modern_white;
+      const cacheKey = buildPreviewCacheKey(styleKey, 'living', preset);
+      const fpNote = uploadedFloorplanState.base64 ? '올리신 평면도 구조' : `${data.pyeong}평(${data.bayType.toUpperCase()}) 기준`;
+
+      if (previewImageCache[cacheKey]) {
+        const cached = previewImageCache[cacheKey];
+        messages.push({
+          role: 'bot',
+          text: `${fpNote}에 **${preset.label}** 컨셉을 적용한 시안입니다! (동일 조건 캐시 사용 · 추가 비용 없음)`,
+          imageUrl: cached.url,
+          conceptStyle: styleKey
+        });
+        selectedConceptMsgIdx = messages.length - 1;
+        renderChat();
+        showToast(`♻️ 이미 생성된 ${preset.label} 시안을 불러왔습니다! (추가 비용 0원)`);
+        return;
+      }
+
+      if (getDailyAiCount() >= DAILY_AI_IMG_LIMIT) {
+        const fallbackUrl = await generateConceptBoardDataUrl(styleKey, 'living');
+        previewImageCache[cacheKey] = { url: fallbackUrl, isAi: false };
+        messages.push({
+          role: 'bot',
+          text: `${fpNote}에 **${preset.label}** 컨셉을 적용한 시뮬레이션 이미지입니다! (추천 자재: ${preset.floorLabel} · ${preset.wallLabel} · ${preset.designTags.join(', ')})\n💡 오늘의 AI 실사 생성 한도(${DAILY_AI_IMG_LIMIT}회)를 모두 사용해 무료 내장 컨셉 투시도로 생성했습니다.`,
+          imageUrl: fallbackUrl,
+          conceptStyle: styleKey
+        });
+        selectedConceptMsgIdx = messages.length - 1;
+        renderChat();
+        showToast(`${preset.label} 무료 컨셉 투시도를 생성했습니다!`);
+        return;
+      }
+
       const origText = triggerBtn ? triggerBtn.innerHTML : '';
       if (triggerBtn) {
         triggerBtn.disabled = true;
@@ -709,12 +812,15 @@
         });
         const j = await res.json().catch(() => ({}));
         if (res.ok && j.imageDataUrl) {
-          const fpNote = uploadedFloorplanState.base64 ? '올리신 평면도 구조' : `${data.pyeong}평(${data.bayType.toUpperCase()}) 기준`;
+          incDailyAiCount();
+          previewImageCache[cacheKey] = { url: j.imageDataUrl, isAi: true };
           messages.push({
             role: 'bot',
-            text: `${fpNote}에 **${preset.label}** 컨셉을 적용한 예상 이미지입니다! (추천 자재: ${preset.floorLabel} · ${preset.wallLabel} · ${preset.designTags.join(', ')})`,
-            imageUrl: j.imageDataUrl
+            text: `${fpNote}에 **${preset.label}** 컨셉을 적용한 AI 예상 이미지입니다! (추천 자재: ${preset.floorLabel} · ${preset.wallLabel} · ${preset.designTags.join(', ')})`,
+            imageUrl: j.imageDataUrl,
+            conceptStyle: styleKey
           });
+          selectedConceptMsgIdx = messages.length - 1;
           const fpImg = document.getElementById('fp-preview-img');
           const fpBox = document.getElementById('fp-preview-result-box');
           const fpStatus = document.getElementById('fp-preview-status');
@@ -728,22 +834,36 @@
           renderChat();
           showToast(`${preset.label} 예상 이미지가 채팅창에 표시되었습니다!`);
         } else {
-          const errMsg = j.detail || j.error || `HTTP ${res.status}`;
+          const fallbackUrl = await generateConceptBoardDataUrl(styleKey, 'living');
+          previewImageCache[cacheKey] = { url: fallbackUrl, isAi: false };
           messages.push({
             role: 'bot',
-            text: `⚠️ **${preset.label}** 예상 이미지 생성에 실패했습니다. (${errMsg})
-잠시 후 다시 눌러주시거나, Vercel 환경변수(GEMINI_API_KEY) 및 \`api/preview-image.js\` 배포 상태를 확인해 주세요.`
+            text: `${fpNote}에 **${preset.label}** 컨셉을 적용한 시뮬레이션 이미지입니다! (추천 자재: ${preset.floorLabel} · ${preset.wallLabel} · ${preset.designTags.join(', ')})\n💡 AI 실사 무료 한도 제한으로 내장 컨셉 투시도로 자동 생성했습니다.`,
+            imageUrl: fallbackUrl,
+            conceptStyle: styleKey
           });
+          selectedConceptMsgIdx = messages.length - 1;
+          const fpImg = document.getElementById('fp-preview-img');
+          const fpBox = document.getElementById('fp-preview-result-box');
+          const fpStatus = document.getElementById('fp-preview-status');
+          if (fpImg && fallbackUrl) { fpImg.src = fallbackUrl; fpImg.classList.remove('hidden'); }
+          if (fpBox) fpBox.classList.remove('hidden');
+          if (fpStatus) fpStatus.textContent = '✅ 내장 컨셉 투시도 생성 완료 (무료 모드)';
           renderChat();
-          showToast(`예상 이미지 생성 실패: ${errMsg}`);
+          showToast(`${preset.label} 컨셉 시뮬레이션 이미지를 생성했습니다!`);
         }
       } catch (err) {
+        const fallbackUrl = await generateConceptBoardDataUrl(styleKey, 'living');
+        previewImageCache[cacheKey] = { url: fallbackUrl, isAi: false };
         messages.push({
           role: 'bot',
-          text: `⚠️ 네트워크 오류로 예상 이미지를 생성하지 못했습니다. (${err?.message || err})`
+          text: `**${preset.label}** 컨셉 시뮬레이션 이미지입니다! (추천 자재: ${preset.floorLabel} · ${preset.wallLabel})`,
+          imageUrl: fallbackUrl,
+          conceptStyle: styleKey
         });
+        selectedConceptMsgIdx = messages.length - 1;
         renderChat();
-        showToast('네트워크 오류로 이미지 생성에 실패했습니다.');
+        showToast(`${preset.label} 컨셉 시뮬레이션 이미지를 생성했습니다!`);
       } finally {
         if (triggerBtn) {
           triggerBtn.disabled = false;
@@ -763,6 +883,7 @@
       const prevStyleEl = document.getElementById('prev-style');
       if (prevStyleEl) prevStyleEl.value = styleKey;
       if (typeof syncFpConceptButtons === 'function') syncFpConceptButtons(styleKey);
+      if (typeof updateActiveConceptBadge === 'function') updateActiveConceptBadge();
     }
 
     const QUESTIONS = [
@@ -1959,23 +2080,51 @@
 
     function renderChat() {
       const box = document.getElementById('chat-messages');
-      box.innerHTML = messages.map(m => {
+      updateActiveConceptBadge();
+      box.innerHTML = messages.map((m, mIdx) => {
         if (m.role === 'bot') {
+          let imgHtml = '';
+          if (m.imageUrl) {
+            if (m.conceptStyle && CONCEPT_PRESETS[m.conceptStyle]) {
+              const cp = CONCEPT_PRESETS[m.conceptStyle];
+              const isSelected = data.designConcept === m.conceptStyle && (selectedConceptMsgIdx === null || selectedConceptMsgIdx === mIdx);
+              imgHtml = `
+                <button type="button" data-concept="${m.conceptStyle}" data-msg-idx="${mIdx}" class="chat-concept-img-card mt-2 w-full text-left rounded-xl border-2 ${isSelected ? 'border-emerald-500 ring-2 ring-emerald-200 bg-emerald-50/40' : 'border-slate-200 bg-white hover:border-indigo-400'} p-1.5 transition">
+                  <img src="${m.imageUrl}" alt="${cp.label} 예상 이미지" class="max-h-64 w-full rounded-lg object-cover bg-white">
+                  <div class="mt-1.5 flex items-center justify-between gap-2 px-1 text-[11px] font-bold ${isSelected ? 'text-emerald-700' : 'text-indigo-700'}">
+                    <span>${isSelected ? `✅ 현재 견적에 반영됨 (${cp.label})` : `👆 클릭하여 [${cp.label}] 자재로 견적 반영`}</span>
+                    <span class="text-[10px] font-medium text-slate-500">${cp.floorLabel} · ${cp.wallLabel}</span>
+                  </div>
+                </button>
+              `;
+            } else {
+              imgHtml = `<img src="${m.imageUrl}" alt="업로드된 평면도" class="mt-2 max-h-60 w-full rounded-xl border border-slate-200 bg-white object-contain p-1">`;
+            }
+          }
           return `
             <div class="flex items-start gap-2.5">
               <div class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-blue-600 text-white text-xs font-bold">AI</div>
               <div class="max-w-[85%] space-y-1.5">
                 <div class="rounded-2xl rounded-tl-sm bg-slate-100 px-3.5 py-2.5 text-xs leading-relaxed text-slate-800 sm:text-sm">
                   ${formatMdBold(m.text)}
-                  ${m.imageUrl ? `<img src="${m.imageUrl}" alt="업로드된 평면도" class="mt-2 max-h-60 w-full rounded-xl border border-slate-200 bg-white object-contain p-1">` : ''}
+                  ${imgHtml}
                 </div>
                 ${m.tip ? `<div class="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] text-amber-800">${m.tip}</div>` : ''}
                 ${m.actionPreview ? `<button type="button" class="btn-chat-open-preview inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3 py-2 text-xs font-semibold text-white shadow-sm hover:bg-indigo-700">공사 후 예상 이미지 보기</button>` : ''}
-
               </div>
             </div>
           `;
         } else {
+          if (typeof m.editStepIdx === 'number') {
+            return `
+              <div class="flex justify-end">
+                <button type="button" data-msg-idx="${mIdx}" data-step-idx="${m.editStepIdx}" title="클릭하여 이 답변 수정하기" class="user-edit-bubble group max-w-[80%] rounded-2xl rounded-tr-sm bg-blue-600 px-3.5 py-2 text-left text-xs font-medium text-white sm:text-sm hover:bg-blue-700 transition">
+                  <span>${m.text}</span>
+                  <span class="ml-1.5 inline-block rounded bg-blue-500/80 px-1.5 py-0.5 text-[10px] font-bold text-blue-50 group-hover:bg-white group-hover:text-blue-700">✏️ 수정</span>
+                </button>
+              </div>
+            `;
+          }
           return `
             <div class="flex justify-end">
               <div class="max-w-[80%] rounded-2xl rounded-tr-sm bg-blue-600 px-3.5 py-2 text-xs font-medium text-white sm:text-sm">
@@ -1986,6 +2135,18 @@
         }
       }).join('');
       box.scrollTop = box.scrollHeight;
+
+      box.querySelectorAll('.chat-concept-img-card').forEach(card => {
+        card.addEventListener('click', () => {
+          selectConceptFromImage(card.dataset.concept, parseInt(card.dataset.msgIdx, 10));
+        });
+      });
+
+      box.querySelectorAll('.user-edit-bubble').forEach(btn => {
+        btn.addEventListener('click', () => {
+          jumpToEditStep(parseInt(btn.dataset.stepIdx, 10), parseInt(btn.dataset.msgIdx, 10));
+        });
+      });
 
       box.querySelectorAll('.btn-chat-open-preview').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -2009,9 +2170,16 @@
       if (stepIdx < QUESTIONS.length) {
         pill.textContent = `진행률 ${stepIdx + 1} / ${QUESTIONS.length}`;
         const q = QUESTIONS[stepIdx];
+        const editBanner = editReturnState ? `
+          <div class="w-full flex items-center justify-between gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-1.5 text-[11px] font-bold text-amber-900">
+            <span>✏️ [${q.title}] 답변 수정 중 (선택 후 완료를 누르면 원래 단계로 돌아갑니다)</span>
+            <button type="button" id="btn-cancel-edit" class="rounded-lg border border-amber-300 bg-white px-2 py-0.5 text-[10px] font-bold text-amber-800 hover:bg-amber-100">수정 취소</button>
+          </div>
+        ` : '';
         if (q.groups) {
           chipsBox.innerHTML = `
             <div class="w-full space-y-2">
+              ${editBanner}
               ${q.groups.map((g, gIdx) => (g.when && !g.when(data)) ? '' : `
                 <div class="flex flex-wrap items-center gap-1.5">
                   <span class="w-28 shrink-0 text-[11px] font-bold text-slate-600">${g.label}${g.multi ? ` <span class="text-[10px] font-medium text-blue-600">(복수)</span>` : ''}</span>
@@ -2042,7 +2210,7 @@
               })() : ''}
               <div class="pt-1 flex justify-end">
                 <button type="button" id="btn-confirm-groups" class="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-3.5 py-1.5 text-xs font-bold text-white shadow-sm hover:bg-blue-700">
-                  <span>선택 완료 · 다음 질문</span>
+                  <span>${editReturnState ? '✅ 수정 완료 · 원래 단계로' : '선택 완료 · 다음 질문'}</span>
                 </button>
               </div>
             </div>
@@ -2063,12 +2231,22 @@
             });
           });
           document.getElementById('btn-confirm-groups').addEventListener('click', () => handleGroupConfirm());
+          const cancelEditBtn = document.getElementById('btn-cancel-edit');
+          if (cancelEditBtn) {
+            cancelEditBtn.addEventListener('click', () => {
+              if (editReturnState) {
+                stepIdx = editReturnState.returnStepIdx;
+                editReturnState = null;
+                renderChat();
+              }
+            });
+          }
           const q2PreviewBtn = document.getElementById('btn-q2-concept-preview');
           if (q2PreviewBtn) {
             q2PreviewBtn.addEventListener('click', () => generateQ2ConceptPreview(q2PreviewBtn));
           }
         } else {
-          chipsBox.innerHTML = q.chips.map((c, idx) =>
+          chipsBox.innerHTML = editBanner + q.chips.map((c, idx) =>
             `<button type="button" data-chip-idx="${idx}" class="chip-choice rounded-full border border-blue-200 bg-white px-3 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-50 transition">${c.label}</button>`
           ).join('');
           chipsBox.querySelectorAll('.chip-choice').forEach(btn => {
@@ -2076,7 +2254,7 @@
           });
         }
       } else {
-        pill.textContent = '상담 완료 (10/10)';
+        pill.textContent = `상담 완료 (${QUESTIONS.length}/${QUESTIONS.length})`;
         chipsBox.innerHTML = `<span class="text-xs font-medium text-emerald-700">상담 완료! 우측 [공사 후 예상 이미지] 탭에서 시뮬레이션을 확인하거나 인쇄할 수 있습니다.</span>`;
       }
     }
@@ -2084,12 +2262,12 @@
     function pushQuestion(idx) {
       if (idx < QUESTIONS.length) {
         const q = QUESTIONS[idx];
-        messages.push({ role: 'bot', text: `[${idx + 1}/10] ${q.botText}`, tip: q.tip || null });
+        messages.push({ role: 'bot', text: `[${idx + 1}/${QUESTIONS.length}] ${q.botText}`, tip: q.tip || null });
       } else {
         const res = computeComparison();
         messages.push({
           role: 'bot',
-          text: `10단계 상담이 모두 끝났습니다!\n현재 조건 기준 **턴키 예상 총액은 ${fmtWon(res.finalTurnkey)}**, **반셀프(직영) 예상은 ${fmtWon(res.finalHalfSelf)}**(약 ${fmtWon(res.savings)} 절감)입니다.\n아래 버튼을 눌러 **공사 후 예상 이미지**도 확인해 보세요!`,
+          text: `${QUESTIONS.length}단계 상담이 모두 끝났습니다!\n현재 조건 기준 **턴키 예상 총액은 ${fmtWon(res.finalTurnkey)}**, **반셀프(직영) 예상은 ${fmtWon(res.finalHalfSelf)}**(약 ${fmtWon(res.savings)} 절감)입니다.\n아래 버튼을 눌러 **공사 후 예상 이미지**도 확인해 보세요!`,
           actionPreview: true
         });
       }
@@ -2099,11 +2277,26 @@
       if (stepIdx >= QUESTIONS.length) return;
       pendingConfirm = null;
       const q = QUESTIONS[stepIdx];
-      historyStack.push({ stepIdx, data: cloneData(data), msgLen: messages.length });
-
       const userSummary = q.summaryText ? q.summaryText(data) : '선택 완료';
-      messages.push({ role: 'user', text: userSummary });
       lastUpdatedCats = q.cats;
+
+      if (editReturnState && editReturnState.targetStepIdx === stepIdx) {
+        if (messages[editReturnState.msgIdx]) {
+          messages[editReturnState.msgIdx].text = userSummary;
+        }
+        if (q.id === 'q_concept') selectedConceptMsgIdx = null;
+        messages.push({ role: 'bot', text: `✏️ **[${q.title}]** 답변을 **${userSummary}**로 수정해 견적에 반영했습니다.` });
+        stepIdx = editReturnState.returnStepIdx;
+        editReturnState = null;
+        renderChat();
+        renderQuote();
+        if (activeRightTab === 'floorplan') renderFloorplan();
+        if (activeRightTab === 'preview') renderPreviewCanvas(false);
+        return;
+      }
+
+      historyStack.push({ stepIdx, data: cloneData(data), msgLen: messages.length });
+      messages.push({ role: 'user', text: userSummary, editStepIdx: stepIdx, editStepTitle: q.title });
 
       if (q.tipByChoice) {
         const dynTip = q.tipByChoice(data);
@@ -2123,11 +2316,25 @@
       pendingConfirm = null;
       const q = QUESTIONS[stepIdx];
       const chip = q.chips[chipIdx];
-      historyStack.push({ stepIdx, data: cloneData(data), msgLen: messages.length });
-
-      messages.push({ role: 'user', text: chip.label });
       chip.apply(data);
       lastUpdatedCats = q.cats;
+
+      if (editReturnState && editReturnState.targetStepIdx === stepIdx) {
+        if (messages[editReturnState.msgIdx]) {
+          messages[editReturnState.msgIdx].text = chip.label;
+        }
+        messages.push({ role: 'bot', text: `✏️ **[${q.title}]** 답변을 **${chip.label}**로 수정해 견적에 반영했습니다.` });
+        stepIdx = editReturnState.returnStepIdx;
+        editReturnState = null;
+        renderChat();
+        renderQuote();
+        if (activeRightTab === 'floorplan') renderFloorplan();
+        if (activeRightTab === 'preview') renderPreviewCanvas(false);
+        return;
+      }
+
+      historyStack.push({ stepIdx, data: cloneData(data), msgLen: messages.length });
+      messages.push({ role: 'user', text: chip.label, editStepIdx: stepIdx, editStepTitle: q.title });
 
       if (q.tipByChoice) {
         const dynTip = q.tipByChoice(data);
@@ -2528,7 +2735,7 @@
         pendingConfirm = { prevData: cloneData(data) };
       }
 
-      messages.push({ role: 'user', text: trimmed });
+      messages.push({ role: 'user', text: trimmed, editStepIdx: stepIdx, editStepTitle: q.title });
       const parseMeta = q.parseText(trimmed, data);
       lastUpdatedCats = q.cats;
 
