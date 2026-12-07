@@ -47,7 +47,7 @@
         </div>
         <div>
           <h1 class="text-base font-bold text-slate-900 sm:text-lg">인테리어 AI 상담 &amp; 실시간 견적서</h1>
-          <p class="text-xs text-slate-500">단지·평면도 조회 · 11단계 상담 · 반셀프 vs 턴키 · 예상 이미지 (v33)</p>
+          <p class="text-xs text-slate-500">단지·평면도 조회 · 11단계 상담 · 반셀프 vs 턴키 · 예상 이미지 (v34)</p>
         </div>
       </div>
 
@@ -697,7 +697,7 @@
       d.baths = cnt;
       if (!Array.isArray(d.bathScopes)) d.bathScopes = ['full', 'full', 'none'];
       for (let i = 0; i < cnt; i++) {
-        if (!d.bathScopes[i]) d.bathScopes[i] = d.bathMode || 'full';
+        if (!d.bathScopes[i] || d.bathScopes[i] === 'none') d.bathScopes[i] = d.bathMode || 'full';
       }
     }
     function getActiveBathScopes(d) {
@@ -1841,6 +1841,8 @@
       const workBathCnt = fullBathCnt + fixBathCnt;
       const activeRoomCnt = getActiveRoomCount(data);
       const doorCount = activeRoomCnt + workBathCnt;
+      const roomScale = 0.55 + 0.15 * activeRoomCnt; // 방 3개 = 1.00, 방 4개 = 1.15, 방 2개 = 0.85
+      const roomDelta = activeRoomCnt - 3;
 
       const dogiCost = workBathCnt === 0 ? 0 : Math.round(workBathCnt * 810000 * gf);
       addRow('300', '도기공사', workBathCnt === 0 ? '미진행' : `양변기·세면기 ${workBathCnt}조`, dogiCost);
@@ -1877,10 +1879,10 @@
       }
       addRow('600', '가구공사', gaguSpecs.length ? gaguSpecs.join(' + ') : '미진행', gaguCost);
 
-      const elecCost = Math.round((data.elecMode === 'full' ? (1200000 + p * 21000) : 750000) * gf);
+      const elecCost = Math.max(400000, Math.round(((data.elecMode === 'full' ? (1200000 + p * 21000) : 750000) + roomDelta * 180000) * gf));
       addRow('700', '전기공사', data.elecMode === 'full' ? '스위치·콘센트·배선 증설' : '기구 단순 교체', elecCost);
 
-      let lightCost = Math.round((data.elecMode === 'full' ? (1050000 + p * 25000) : 820000) * gf);
+      let lightCost = Math.max(450000, Math.round(((data.elecMode === 'full' ? (1050000 + p * 25000) : 820000) + roomDelta * 160000) * gf));
       const lightSpecs = [data.elecMode === 'full' ? 'LED 매입등·간접조명' : '기본 LED 면조명'];
       if (data.designTags.includes('라인조명')) { lightCost += Math.round(950000 * gf); lightSpecs.push('라인조명'); }
       if (data.designTags.includes('실링팬')) { lightCost += Math.round(450000 * gf); lightSpecs.push('실링팬'); }
@@ -1901,11 +1903,13 @@
         : data.floorType === 'porcelain' ? '포세린 타일'
         : data.floorType === 'hardwood' ? '원목마루'
         : '친환경 강마루';
-      addRow('1000', '바닥공사', floorName, Math.round(p * floorUnit));
+      const floorScopeLabel = activeRoomCnt !== 3 ? `${floorName} (방 ${activeRoomCnt}개 기준)` : floorName;
+      addRow('1000', '바닥공사', floorScopeLabel, Math.round(p * floorUnit * roomScale));
 
       const wallUnit = data.wallType === 'hapji' ? 48000 : data.wallType === 'premium_silk' ? 165000 : 111000;
       const wallName = data.wallType === 'hapji' ? '광폭 합지' : data.wallType === 'premium_silk' ? '프리미엄 실크' : '친환경 실크';
-      addRow('1100', '도배공사', wallName, Math.round(p * wallUnit));
+      const wallScopeLabel = activeRoomCnt !== 3 ? `${wallName} (방 ${activeRoomCnt}개 기준)` : wallName;
+      addRow('1100', '도배공사', wallScopeLabel, Math.round(p * wallUnit * roomScale));
 
       let woodCost = 0;
       const woodSpecs = [];
@@ -1914,7 +1918,7 @@
         woodSpecs.push(`목문(도어·문틀) ${doorCount}조`);
       }
       if (data.woodItems.includes('몰딩')) {
-        woodCost += Math.round((1400000 + p * 31000) * gf);
+        woodCost += Math.round((1400000 + p * 31000) * roomScale * gf);
         woodSpecs.push('몰딩·걸레받이');
       }
       if (data.woodItems.includes('아트월')) {
@@ -1942,7 +1946,7 @@
       const demoCost = Math.round(1200000 + p * 26000) + (data.pipeReplace ? p * 170000 : 0);
       addRow('1300', '철거·설비', data.pipeReplace ? '철거 + 구축 난방배관 교체' : '기본 철거·보양', demoCost);
 
-      const filmCost = data.film ? Math.round((650000 + p * 28000) * gf) : 0;
+      const filmCost = data.film ? Math.max(350000, Math.round((650000 + p * 28000 + roomDelta * 150000) * gf)) : 0;
       addRow('1400', '시트공사', data.film ? (data.woodDoors ? '방염 필름(현관·샷시틀)' : '방염 필름(문틀 리폼 포함)') : '미진행', filmCost);
 
       const etcCost = 1200000 + p * 15000 + fullBathCnt * 320000;
