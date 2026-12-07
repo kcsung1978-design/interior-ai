@@ -47,7 +47,7 @@
         </div>
         <div>
           <h1 class="text-base font-bold text-slate-900 sm:text-lg">인테리어 AI 상담 &amp; 실시간 견적서</h1>
-          <p class="text-xs text-slate-500">단지·평면도 조회 · 11단계 상담 · 반셀프 vs 턴키 · 예상 이미지 (v23)</p>
+          <p class="text-xs text-slate-500">단지·평면도 조회 · 11단계 상담 · 반셀프 vs 턴키 · 예상 이미지 (v24)</p>
         </div>
       </div>
 
@@ -131,24 +131,28 @@
         <div class="truncate"><span class="font-bold">🎨 적용 컨셉:</span> <span id="active-concept-text">모던 화이트 · 친환경 강마루 · 프리미엄 실크</span></div>
         <div id="daily-ai-quota-pill" class="shrink-0 rounded-full bg-white px-2 py-0.5 text-[10px] font-bold text-indigo-700 border border-indigo-200">AI 실사 잔여 4/4회</div>
       </div>
-      <div id="chat-messages" class="chat-scroll flex-1 min-h-[220px] space-y-3 overflow-y-auto p-3.5"></div>
+      <div id="chat-messages" class="chat-scroll flex-1 min-h-[300px] space-y-3 overflow-y-auto p-3.5 sm:p-4"></div>
 
-      <!-- Pinned Confirmation Bar + Quick Reply Chips + Input -->
-      <div class="border-t border-slate-200 bg-slate-50/80 p-2.5 sm:p-3">
-        <div id="pinned-confirm-bar" class="hidden mb-2 items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2">
+      <!-- Input First + Collapsible Quick Reply Chips Below -->
+      <div class="border-t border-slate-200 bg-slate-50/90 p-2.5 sm:p-3 space-y-2">
+        <div id="pinned-confirm-bar" class="hidden items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2">
           <span class="text-[11px] font-semibold text-emerald-900">반영된 조건이 맞나요?</span>
           <div class="flex items-center gap-1.5">
             <button id="btn-pinned-yes" type="button" class="rounded-lg bg-emerald-600 px-2.5 py-1 text-xs font-bold text-white hover:bg-emerald-700">네, 다음으로</button>
             <button id="btn-pinned-edit" type="button" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50">수정</button>
           </div>
         </div>
-        <div id="quick-chips" class="chat-scroll mb-2 flex max-h-36 flex-wrap gap-1.5 overflow-y-auto"></div>
         <form id="chat-form" class="flex items-center gap-2">
-          <input id="chat-input" type="text" placeholder="답변을 선택하거나 직접 입력하세요 (예: 잠실 엘스 33평, 강마루)..." class="flex-1 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20">
+          <input id="chat-input" type="text" placeholder="대화로 편하게 말씀해 주세요 (예: 안방 욕실만 올수리할래요)..." class="flex-1 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20">
           <button type="submit" class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white shadow-sm hover:bg-blue-700" aria-label="전송">
             <i data-lucide="send" class="h-4 w-4"></i>
           </button>
         </form>
+        <div class="flex items-center justify-between px-0.5">
+          <span class="text-[11px] font-semibold text-slate-500">빠른 선택 버튼 (필요할 때만 펼쳐서 사용)</span>
+          <button type="button" id="btn-toggle-quick-chips" class="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-700 hover:bg-slate-100">선택지 접기 ▲</button>
+        </div>
+        <div id="quick-chips" class="chat-scroll flex max-h-40 flex-wrap gap-1.5 overflow-y-auto"></div>
       </div>
     </section>
 
@@ -608,6 +612,8 @@
       expandZones: ['거실'],
       middleDoor: true,
       bathMode: 'full',
+      bathScopes: ['full', 'full', 'none'],
+      selectedRooms: ['안방', '작은방1', '작은방2'],
       kitchen: true,
       shoeCabinet: true,
       wardrobeJa: 12,
@@ -633,6 +639,31 @@
     let editReturnState = null;
     const previewImageCache = {};
     const DAILY_AI_IMG_LIMIT = 4;
+
+    function getRoomLabels(cnt) {
+      const all = ['안방', '작은방1', '작은방2', '작은방3'];
+      return all.slice(0, Math.max(1, Math.min(4, cnt || 3)));
+    }
+    function setRoomsCount(d, cnt) {
+      d.rooms = cnt;
+      d.selectedRooms = getRoomLabels(cnt);
+    }
+    function setBathsCount(d, cnt) {
+      d.baths = cnt;
+      if (!Array.isArray(d.bathScopes)) d.bathScopes = ['full', 'full', 'none'];
+      for (let i = 0; i < cnt; i++) {
+        if (!d.bathScopes[i]) d.bathScopes[i] = d.bathMode || 'full';
+      }
+    }
+    function getActiveBathScopes(d) {
+      const scopes = Array.isArray(d.bathScopes) ? d.bathScopes : [d.bathMode || 'full', d.bathMode || 'full', 'none'];
+      return scopes.slice(0, Math.max(1, d.baths || 1));
+    }
+    function getActiveRoomCount(d) {
+      const valid = getRoomLabels(d.rooms);
+      if (!Array.isArray(d.selectedRooms)) return d.rooms;
+      return d.selectedRooms.filter(r => valid.includes(r)).length;
+    }
 
     function getTodayKey() {
       const d = new Date();
@@ -1007,36 +1038,53 @@
       },
       {
         id: 'q3',
-        title: '방·욕실 개수',
-        botText: '집 구조에 맞게 **방 개수**와 **시공할 욕실 개수**를 확인해 주세요. (방문·목문 수량과 욕실 공사비에 바로 반영됩니다.)',
+        title: '방·욕실 개수 및 구분',
+        botText: '집 구조에 맞게 **방 개수**와 **욕실 개수**를 확인하고, 방이 여러 개라면 **실제 시공할 방**을 따로 골라주세요.',
         groups: [
           {
             label: '방 개수',
             options: [
-              { label: '방 1개', isSelected: (d) => d.rooms === 1, apply: (d) => { d.rooms = 1; } },
-              { label: '방 2개', isSelected: (d) => d.rooms === 2, apply: (d) => { d.rooms = 2; } },
-              { label: '방 3개', isSelected: (d) => d.rooms === 3, apply: (d) => { d.rooms = 3; } },
-              { label: '방 4개', isSelected: (d) => d.rooms === 4, apply: (d) => { d.rooms = 4; } }
+              { label: '방 1개', isSelected: (d) => d.rooms === 1, apply: (d) => setRoomsCount(d, 1) },
+              { label: '방 2개', isSelected: (d) => d.rooms === 2, apply: (d) => setRoomsCount(d, 2) },
+              { label: '방 3개', isSelected: (d) => d.rooms === 3, apply: (d) => setRoomsCount(d, 3) },
+              { label: '방 4개', isSelected: (d) => d.rooms === 4, apply: (d) => setRoomsCount(d, 4) }
+            ]
+          },
+          {
+            label: '시공할 방 구분',
+            multi: true,
+            when: (d) => d.rooms >= 2,
+            setAll: (d, flag) => { d.selectedRooms = flag ? getRoomLabels(d.rooms) : []; },
+            options: [
+              { label: '안방', isSelected: (d) => d.selectedRooms.includes('안방'), apply: (d) => toggleArr(d.selectedRooms, '안방') },
+              { label: '작은방1', isSelected: (d) => d.selectedRooms.includes('작은방1'), apply: (d) => toggleArr(d.selectedRooms, '작은방1') },
+              { label: '작은방2', whenOpt: (d) => d.rooms >= 3, isSelected: (d) => d.selectedRooms.includes('작은방2'), apply: (d) => toggleArr(d.selectedRooms, '작은방2') },
+              { label: '작은방3', whenOpt: (d) => d.rooms >= 4, isSelected: (d) => d.selectedRooms.includes('작은방3'), apply: (d) => toggleArr(d.selectedRooms, '작은방3') }
             ]
           },
           {
             label: '욕실 개수',
             options: [
-              { label: '욕실 1개', isSelected: (d) => d.baths === 1, apply: (d) => { d.baths = 1; } },
-              { label: '욕실 2개', isSelected: (d) => d.baths === 2, apply: (d) => { d.baths = 2; } },
-              { label: '욕실 3개', isSelected: (d) => d.baths === 3, apply: (d) => { d.baths = 3; } }
+              { label: '욕실 1개', isSelected: (d) => d.baths === 1, apply: (d) => setBathsCount(d, 1) },
+              { label: '욕실 2개', isSelected: (d) => d.baths === 2, apply: (d) => setBathsCount(d, 2) },
+              { label: '욕실 3개', isSelected: (d) => d.baths === 3, apply: (d) => setBathsCount(d, 3) }
             ]
           }
         ],
-        summaryText: (d) => `방 ${d.rooms}개 · 욕실 ${d.baths}개`,
+        summaryText: (d) => {
+          const validRooms = getRoomLabels(d.rooms);
+          const sel = d.selectedRooms.filter(r => validRooms.includes(r));
+          const roomTxt = d.rooms >= 2 && sel.length < d.rooms ? `방 ${d.rooms}개 중 ${sel.length}개(${sel.join('·') || '없음'})` : `방 ${d.rooms}개`;
+          return `${roomTxt} · 욕실 ${d.baths}개`;
+        },
         parseText: (txt, d) => {
           const rm = txt.match(/방\s*(\d)/);
           const bm = txt.match(/욕실\s*(\d)|화장실\s*(\d)/);
-          if (rm) d.rooms = Math.min(5, Math.max(1, parseInt(rm[1], 10)));
-          if (bm) d.baths = Math.min(3, Math.max(1, parseInt(bm[1] || bm[2], 10)));
+          if (rm) setRoomsCount(d, Math.min(4, Math.max(1, parseInt(rm[1], 10))));
+          if (bm) setBathsCount(d, Math.min(3, Math.max(1, parseInt(bm[1] || bm[2], 10))));
           return true;
         },
-        cats: ['300', '400', '1200']
+        cats: ['300', '400', '500', '1000', '1100', '1200']
       },
       {
         id: 'q4',
@@ -1149,18 +1197,45 @@
       },
       {
         id: 'q6',
-        title: '욕실 공사 범위',
-        botText: '욕실은 사용감에 따라 예산 차이가 큰 공간이에요. **도기·수전·타일·방수**를 어느 범위까지 진행할까요?',
-        chips: [
-          { label: '욕실 전체 올수리 (타일·방수 포함)', isSelected: (d) => d.bathMode === 'full', apply: (d) => { d.bathMode = 'full'; } },
-          { label: '도기·수전·장만 교체', isSelected: (d) => d.bathMode === 'fixture', apply: (d) => { d.bathMode = 'fixture'; } },
-          { label: '욕실 시공 안 함', isSelected: (d) => d.bathMode === 'none', apply: (d) => { d.bathMode = 'none'; } }
+        title: '욕실별 공사 범위',
+        botText: '욕실은 사용감에 따라 예산 차이가 큰 공간이에요. **욕실별로(거실·안방)** 공사 범위를 따로 선택해 보세요.',
+        groups: [
+          {
+            label: '욕실 1 (거실 공용)',
+            options: [
+              { label: '전체 올수리', isSelected: (d) => d.bathScopes[0] === 'full', apply: (d) => { d.bathScopes[0] = 'full'; } },
+              { label: '도기·수전만 교체', isSelected: (d) => d.bathScopes[0] === 'fixture', apply: (d) => { d.bathScopes[0] = 'fixture'; } },
+              { label: '시공 안 함', isSelected: (d) => d.bathScopes[0] === 'none', apply: (d) => { d.bathScopes[0] = 'none'; } }
+            ]
+          },
+          {
+            label: '욕실 2 (안방)',
+            when: (d) => d.baths >= 2,
+            options: [
+              { label: '전체 올수리', isSelected: (d) => d.bathScopes[1] === 'full', apply: (d) => { d.bathScopes[1] = 'full'; } },
+              { label: '도기·수전만 교체', isSelected: (d) => d.bathScopes[1] === 'fixture', apply: (d) => { d.bathScopes[1] = 'fixture'; } },
+              { label: '시공 안 함', isSelected: (d) => d.bathScopes[1] === 'none', apply: (d) => { d.bathScopes[1] = 'none'; } }
+            ]
+          },
+          {
+            label: '욕실 3 (보조)',
+            when: (d) => d.baths >= 3,
+            options: [
+              { label: '전체 올수리', isSelected: (d) => d.bathScopes[2] === 'full', apply: (d) => { d.bathScopes[2] = 'full'; } },
+              { label: '도기·수전만 교체', isSelected: (d) => d.bathScopes[2] === 'fixture', apply: (d) => { d.bathScopes[2] = 'fixture'; } },
+              { label: '시공 안 함', isSelected: (d) => d.bathScopes[2] === 'none', apply: (d) => { d.bathScopes[2] = 'none'; } }
+            ]
+          }
         ],
-        summaryText: (d) => d.bathMode === 'none' ? '욕실 시공 안 함' : (d.bathMode === 'fixture' ? '도기·수전·장만 교체' : '욕실 전체 올수리(타일·방수 포함)'),
+        summaryText: (d) => {
+          const names = ['거실욕실', '안방욕실', '보조욕실'];
+          const lbl = { full: '올수리', fixture: '도기·수전만', none: '제외' };
+          return getActiveBathScopes(d).map((s, i) => `${names[i]}:${lbl[s] || '올수리'}`).join(' · ');
+        },
         parseText: (txt, d) => {
-          if (txt.includes('안') || txt.includes('제외')) d.bathMode = 'none';
-          else if (txt.includes('도기') || txt.includes('수전만')) d.bathMode = 'fixture';
-          else d.bathMode = 'full';
+          const val = (txt.includes('안') || txt.includes('제외')) ? 'none' : (txt.includes('도기') || txt.includes('수전만')) ? 'fixture' : 'full';
+          d.bathMode = val;
+          d.bathScopes = [val, val, val];
           return true;
         },
         cats: ['300', '400', '500', '1500']
@@ -1436,7 +1511,7 @@
     function computeComparison() {
       const p = data.pyeong;
       const gf = data.grade === 'basic' ? 0.78 : data.grade === 'premium' ? 1.38 : 1.0;
-      const doorCount = data.rooms + data.baths;
+      const doorCount = activeRoomCnt + workBathCnt;
       const rows = [];
 
       const addRow = (code, name, spec, turnkeyBase) => {
@@ -1464,18 +1539,25 @@
       }
       addRow('200', '창호공사', sashSpecs.length ? sashSpecs.join(' + ') : '미진행', sashCost);
 
-      const dogiCost = data.bathMode === 'none' ? 0 : Math.round(data.baths * 810000 * gf);
-      addRow('300', '도기공사', data.bathMode === 'none' ? '미진행' : `양변기·세면기 ${data.baths}조`, dogiCost);
+      const activeBaths = getActiveBathScopes(data);
+      const fullBathCnt = activeBaths.filter(s => s === 'full').length;
+      const fixBathCnt = activeBaths.filter(s => s === 'fixture').length;
+      const workBathCnt = fullBathCnt + fixBathCnt;
+      const activeRoomCnt = getActiveRoomCount(data);
 
-      const sujeonCost = data.bathMode === 'none' ? 0 : Math.round(data.baths * (data.bathMode === 'full' ? 1520000 : 850000) * gf);
-      addRow('400', '수전공사', data.bathMode === 'none' ? '미진행' : (data.bathMode === 'full' ? `수전·장·SMC천정·파티션(${data.baths}개)` : `수전·장 교체(${data.baths}개)`), sujeonCost);
+      const dogiCost = workBathCnt === 0 ? 0 : Math.round(workBathCnt * 810000 * gf);
+      addRow('300', '도기공사', workBathCnt === 0 ? '미진행' : `양변기·세면기 ${workBathCnt}조`, dogiCost);
 
-      let tileCost = data.bathMode === 'full'
-        ? Math.round((data.baths * 1850000 + 1465000) * gf)
+      const sujeonCost = workBathCnt === 0 ? 0 : Math.round((fullBathCnt * 1520000 + fixBathCnt * 850000) * gf);
+      const sujeonLabel = workBathCnt === 0 ? '미진행' : [fullBathCnt ? `올수리 ${fullBathCnt}개` : '', fixBathCnt ? `도기·수전만 ${fixBathCnt}개` : ''].filter(Boolean).join(' + ');
+      addRow('400', '수전공사', sujeonLabel, sujeonCost);
+
+      let tileCost = fullBathCnt > 0
+        ? Math.round((fullBathCnt * 1850000 + 1465000) * gf)
         : (data.mode === '부분수리' ? Math.round(850000 * gf) : 0);
       const tileExtras = [];
       if (data.designTags.includes('포세린아트월')) { tileCost += Math.round(1200000 * gf); tileExtras.push('포세린 아트월'); }
-      const tileBaseSpec = tileCost > 0 ? (data.bathMode === 'full' ? `욕실(${data.baths})+주방·현관·발코니` : '현관·주방 부분타일') : '미진행';
+      const tileBaseSpec = tileCost > 0 ? (fullBathCnt > 0 ? `욕실올수리(${fullBathCnt})+주방·현관·발코니` : '현관·주방 부분타일') : '미진행';
       addRow('500', '타일공사', tileExtras.length ? `${tileBaseSpec} + ${tileExtras.join('·')}` : tileBaseSpec, tileCost);
 
       let gaguCost = 0;
@@ -1566,7 +1648,7 @@
       const filmCost = data.film ? Math.round((650000 + p * 28000) * gf) : 0;
       addRow('1400', '시트공사', data.film ? (data.woodDoors ? '방염 필름(현관·샷시틀)' : '방염 필름(문틀 리폼 포함)') : '미진행', filmCost);
 
-      const etcCost = 1200000 + p * 15000 + (data.bathMode === 'full' ? data.baths * 320000 : 0);
+      const etcCost = 1200000 + p * 15000 + fullBathCnt * 320000;
       addRow('1500', '기타공사', '폐기물·방수·준공청소', etcCost);
 
       // 선택 공종 기반 예상 공기(일) 산출
@@ -1578,8 +1660,8 @@
       if (data.woodItems.length > 0) estDays += Math.min(4, 1 + Math.ceil(data.woodItems.length / 2));
       if (data.elecMode === 'full') estDays += 2;
       else estDays += 1;
-      if (data.bathMode === 'full') estDays += 4;
-      else if (data.bathMode === 'fixture') estDays += 1;
+      if (fullBathCnt > 0) estDays += 4;
+      else if (fixBathCnt > 0) estDays += 1;
       if (data.paint || data.film) estDays += 2;
       estDays += 3; // 바닥 + 도배
       if (data.kitchen || data.shoeCabinet || data.wardrobeJa > 0) estDays += 2;
@@ -1697,7 +1779,7 @@
 
     function renderFloorplan() {
       const bay = data.bayType || '3bay';
-      const doorCount = data.rooms + data.baths;
+      const doorCount = activeRoomCnt + workBathCnt;
       const exclusiveSqm = Math.round(data.pyeong * 2.58);
       const bayNames = { '3bay': '3Bay 판상형', '4bay': '4Bay 판상형', 'tower': '타워형·혼합형' };
 
@@ -2198,9 +2280,18 @@
               ${editBanner}
               ${q.groups.map((g, gIdx) => (g.when && !g.when(data)) ? '' : `
                 <div class="flex flex-wrap items-center gap-1.5">
-                  <span class="w-28 shrink-0 text-[11px] font-bold text-slate-600">${g.label}${g.multi ? ` <span class="text-[10px] font-medium text-blue-600">(복수)</span>` : ''}</span>
-                  <div class="flex flex-wrap gap-1">
+                  <div class="w-28 shrink-0 space-y-1">
+                    <div class="text-[11px] font-bold text-slate-600">${g.label}${g.multi ? ` <span class="text-[10px] font-medium text-blue-600">(복수)</span>` : ''}</div>
+                    ${g.multi && g.setAll ? `
+                      <div class="flex gap-1">
+                        <button type="button" data-g="${gIdx}" data-all="1" class="group-all-btn rounded border border-indigo-200 bg-indigo-50 px-1.5 py-0.5 text-[10px] font-bold text-indigo-700 hover:bg-indigo-100">전체선택</button>
+                        <button type="button" data-g="${gIdx}" data-all="0" class="group-all-btn rounded border border-slate-200 bg-white px-1.5 py-0.5 text-[10px] font-bold text-slate-600 hover:bg-slate-100">전체해제</button>
+                      </div>
+                    ` : ''}
+                  </div>
+                  <div class="flex flex-wrap gap-1 flex-1">
                     ${(q.id === 'q9' && gIdx === 0 ? [...g.options, ...adminConfig.extraWoodItems.map(it => ({ label: it.name, isSelected: (d) => d.woodItems.includes(it.name), apply: (d) => toggleArr(d.woodItems, it.name) }))] : g.options).map((opt, oIdx) => {
+                      if (opt.whenOpt && !opt.whenOpt(data)) return '';
                       const sel = opt.isSelected(data);
                       const cls = sel
                         ? 'border-blue-600 bg-blue-600 text-white shadow-sm'
@@ -2244,6 +2335,21 @@
               renderQuote();
               if (activeRightTab === 'floorplan') renderFloorplan();
               if (activeRightTab === 'preview') renderPreviewCanvas(false);
+            });
+          });
+          chipsBox.querySelectorAll('.group-all-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const gIdx = parseInt(btn.dataset.g, 10);
+              const flag = btn.dataset.all === '1';
+              const grp = q.groups[gIdx];
+              if (grp && grp.setAll) {
+                grp.setAll(data, flag);
+                lastUpdatedCats = q.cats;
+                renderChat();
+                renderQuote();
+                if (activeRightTab === 'floorplan') renderFloorplan();
+                if (activeRightTab === 'preview') renderPreviewCanvas(false);
+              }
             });
           });
           document.getElementById('btn-confirm-groups').addEventListener('click', () => handleGroupConfirm());
@@ -3377,6 +3483,14 @@
         renderQuote();
         if (QUESTIONS[stepIdx]?.id === 'q4') renderChat();
       });
+      const toggleChipsBtn = document.getElementById('btn-toggle-quick-chips');
+      const quickChipsEl = document.getElementById('quick-chips');
+      if (toggleChipsBtn && quickChipsEl) {
+        toggleChipsBtn.addEventListener('click', () => {
+          const isHidden = quickChipsEl.classList.toggle('hidden');
+          toggleChipsBtn.textContent = isHidden ? '선택지 펼치기 ▼' : '선택지 접기 ▲';
+        });
+      }
       document.getElementById('btn-copy-quote').addEventListener('click', copyQuoteSummary);
       document.getElementById('btn-print-quote').addEventListener('click', () => {
         switchRightTab('quote');
