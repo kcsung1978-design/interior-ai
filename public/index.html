@@ -47,7 +47,7 @@
         </div>
         <div>
           <h1 class="text-base font-bold text-slate-900 sm:text-lg">인테리어 AI 상담 &amp; 실시간 견적서</h1>
-          <p class="text-xs text-slate-500">단지·평면도 조회 · 11단계 상담 · 반셀프 vs 턴키 · 예상 이미지 (v24)</p>
+          <p class="text-xs text-slate-500">단지·평면도 조회 · 11단계 상담 · 반셀프 vs 턴키 · 예상 이미지 (v27)</p>
         </div>
       </div>
 
@@ -142,6 +142,13 @@
             <button id="btn-pinned-edit" type="button" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50">수정</button>
           </div>
         </div>
+        <div id="prompt-examples-bar" class="chat-scroll flex items-center gap-1.5 overflow-x-auto pb-0.5">
+          <span class="shrink-0 text-[10px] font-bold text-slate-400">예시:</span>
+          <button type="button" data-prompt="거실은 화사하게, 안방은 아늑하게, 욕실은 호텔처럼 하고 싶어요" class="prompt-ex-btn shrink-0 rounded-full border border-indigo-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-indigo-700 hover:bg-indigo-50">💬 거실 화사·안방 아늑</button>
+          <button type="button" data-prompt="예산 3,500만원에 맞춰주세요" class="prompt-ex-btn shrink-0 rounded-full border border-emerald-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-emerald-700 hover:bg-emerald-50">💰 예산 3,500만원 맞춤</button>
+          <button type="button" data-prompt="아이 키우는 집이라 튼튼하고 따뜻하게 추천해 주세요" class="prompt-ex-btn shrink-0 rounded-full border border-amber-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-amber-800 hover:bg-amber-50">👶 아이 키우는 집 추천</button>
+          <button type="button" data-prompt="청소 쉽고 관리 편한 자재로 추천해 주세요" class="prompt-ex-btn shrink-0 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100">✨ 청소·관리 편한 자재</button>
+        </div>
         <form id="chat-form" class="flex items-center gap-2">
           <input id="chat-input" type="text" placeholder="대화로 편하게 말씀해 주세요 (예: 안방 욕실만 올수리할래요)..." class="flex-1 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20">
           <button type="submit" class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white shadow-sm hover:bg-blue-700" aria-label="전송">
@@ -176,6 +183,9 @@
         </div>
 
         <div class="flex items-center gap-2">
+          <button id="btn-open-consult-summary" type="button" class="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1.5 text-xs font-bold text-indigo-700 hover:bg-indigo-100">
+            <span>📋 고객 요약서</span>
+          </button>
           <button id="btn-copy-quote" type="button" class="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100">
             <i data-lucide="copy" class="h-3.5 w-3.5"></i>
             <span>요약 복사</span>
@@ -442,6 +452,29 @@
   </main>
 
   <!-- Naver Floorplan Search Guide Popup -->
+  <div id="modal-consult-summary" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-3 backdrop-blur-sm no-print">
+    <div class="w-full max-w-lg max-h-[90vh] flex flex-col rounded-2xl border border-slate-200 bg-white shadow-2xl overflow-hidden">
+      <div class="flex items-center justify-between border-b border-slate-100 bg-indigo-50/70 px-4 py-3">
+        <div class="flex items-center gap-2">
+          <span class="text-sm font-bold text-indigo-950">📋 고객 맞춤 컨셉 &amp; 예상 견적 요약서</span>
+        </div>
+        <button id="btn-close-consult-summary" type="button" class="rounded-lg p-1 text-slate-500 hover:bg-white">✕</button>
+      </div>
+      <div id="consult-summary-body" class="chat-scroll flex-1 overflow-y-auto p-4 space-y-3 text-xs text-slate-700"></div>
+      <div class="border-t border-slate-100 bg-slate-50 p-3 space-y-2">
+        <div class="grid grid-cols-1 gap-2 sm:grid-cols-3">
+          <input id="cs-cust-name" type="text" placeholder="고객 성함 (선택)" class="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs">
+          <input id="cs-cust-phone" type="text" placeholder="연락처 (선택)" class="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs">
+          <input id="cs-cust-date" type="text" placeholder="희망 시공월 (예: 내년 3월)" class="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs">
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="btn-cs-copy-kakao" type="button" class="rounded-xl bg-emerald-600 py-2.5 text-xs font-bold text-white hover:bg-emerald-700">📱 카톡·문자용 복사</button>
+          <button id="btn-cs-print" type="button" class="rounded-xl bg-blue-600 py-2.5 text-xs font-bold text-white hover:bg-blue-700">🖨️ 인쇄 / PDF 저장</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div id="modal-naver-guide" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-3 backdrop-blur-sm no-print">
     <div class="flex max-h-[88vh] w-full max-w-md flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl">
       <div class="flex shrink-0 items-center justify-between border-b border-emerald-100 bg-emerald-50 px-4 py-2.5">
@@ -629,6 +662,7 @@
       grade: 'standard',
       includeVat: true,
       designConcept: 'modern_white',
+      spaceConcepts: { common: '', master: '', smallRooms: '', bath: '' },
       designTags: [],
       customDesignText: ''
     };
@@ -683,7 +717,15 @@
       if (txtEl) {
         const floorMap = { linoleum: `장판 ${data.floorThickness || '2.2T'}`, ganghwa: '강화마루', porcelain: '포세린 타일', hardwood: '원목마루', gangmaru: '친환경 강마루' };
         const wallMap = { hapji: '광폭 합지', premium_silk: '프리미엄 실크', silk: '친환경 실크' };
-        txtEl.textContent = `${p.label} · ${floorMap[data.floorType] || p.floorLabel} · ${wallMap[data.wallType] || p.wallLabel}${data.designTags.length ? ' · ' + data.designTags.join(', ') : ''}`;
+        const sc = data.spaceConcepts || {};
+        const scParts = [];
+        if (sc.common) scParts.push(`공용:${CONCEPT_PRESETS[sc.common]?.label}`);
+        if (sc.master) scParts.push(`안방:${CONCEPT_PRESETS[sc.master]?.label}`);
+        if (sc.smallRooms) scParts.push(`작은방:${CONCEPT_PRESETS[sc.smallRooms]?.label}`);
+        if (sc.bath) scParts.push(`욕실:${CONCEPT_PRESETS[sc.bath]?.label}`);
+        txtEl.textContent = scParts.length >= 2
+          ? `공간별 믹스 (${scParts.join(' · ')})`
+          : `${p.label} · ${floorMap[data.floorType] || p.floorLabel} · ${wallMap[data.wallType] || p.wallLabel}${data.designTags.length ? ' · ' + data.designTags.join(', ') : ''}`;
       }
       if (quotaEl) {
         const rem = Math.max(0, DAILY_AI_IMG_LIMIT - getDailyAiCount());
@@ -904,6 +946,139 @@
       }
     }
 
+    function mapMoodToConcept(txt) {
+      if (/(시크|어두|다크|그레이|차콜|미니멀|모던그레이)/.test(txt)) return 'minimal_gray';
+      if (/(호텔|베이지|라운지|고급|럭셔리)/.test(txt)) return 'warm_beige';
+      if (/(우드|내추럴|원목|카페|포근|따뜻)/.test(txt)) return 'natural_wood';
+      if (/(화사|밝|화이트|깔끔|넓어|모던)/.test(txt)) return 'modern_white';
+      return '';
+    }
+
+    function parseBudgetManwon(txt) {
+      // Matches e.g. "3,500만", "3500만원", "3천5백만", "3천만원", "4천만"
+      const mNum = txt.replace(/,/g, '').match(/(\d{3,5})\s*만/);
+      if (mNum) return parseInt(mNum[1], 10);
+      const mKor = txt.match(/(\d)\s*천(?:\s*(\d)\s*백)?\s*만?/);
+      if (mKor) {
+        return parseInt(mKor[1], 10) * 1000 + (mKor[2] ? parseInt(mKor[2], 10) * 100 : 0);
+      }
+      return 0;
+    }
+
+    function applyBudgetTarget(budgetManwon, d) {
+      const targetWon = budgetManwon * 10000;
+      const candidates = [
+        { name: '실속 장판형', grade: 'basic', floorType: 'linoleum', floorThickness: '2.2T', wallType: 'hapji', elecMode: 'basic', designTags: [] },
+        { name: '실속 마루형', grade: 'basic', floorType: 'ganghwa', floorThickness: '2.2T', wallType: 'silk', elecMode: 'basic', designTags: [] },
+        { name: '표준 강마루·실크형', grade: 'standard', floorType: 'gangmaru', floorThickness: '2.2T', wallType: 'silk', elecMode: 'full', designTags: [] },
+        { name: '프리미엄 디자인형', grade: 'premium', floorType: 'gangmaru', floorThickness: '2.2T', wallType: 'premium_silk', elecMode: 'full', designTags: ['무몰딩', '라인조명'] }
+      ];
+      let best = candidates[2];
+      let bestDiff = Infinity;
+      let bestRes = null;
+      const backup = {
+        grade: d.grade, floorType: d.floorType, floorThickness: d.floorThickness,
+        wallType: d.wallType, elecMode: d.elecMode, designTags: [...d.designTags]
+      };
+      for (const c of candidates) {
+        d.grade = c.grade;
+        d.floorType = c.floorType;
+        d.floorThickness = c.floorThickness;
+        d.wallType = c.wallType;
+        d.elecMode = c.elecMode;
+        d.designTags = [...c.designTags];
+        const res = computeComparison();
+        const diff = Math.abs(res.finalTurnkey - targetWon);
+        if (diff < bestDiff) {
+          bestDiff = diff;
+          best = c;
+          bestRes = res;
+        }
+      }
+      d.grade = best.grade;
+      d.floorType = best.floorType;
+      d.floorThickness = best.floorThickness;
+      d.wallType = best.wallType;
+      d.elecMode = best.elecMode;
+      d.designTags = [...best.designTags];
+      return { preset: best, res: bestRes || computeComparison() };
+    }
+
+    function openConsultSummaryModal() {
+      const modal = document.getElementById('modal-consult-summary');
+      const body = document.getElementById('consult-summary-body');
+      if (!modal || !body) return;
+      const res = computeComparison();
+      const cp = CONCEPT_PRESETS[data.designConcept] || CONCEPT_PRESETS.modern_white;
+      const sc = data.spaceConcepts || {};
+      const scList = [];
+      if (sc.common) scList.push(`공용부위: ${CONCEPT_PRESETS[sc.common]?.label}`);
+      if (sc.master) scList.push(`안방: ${CONCEPT_PRESETS[sc.master]?.label}`);
+      if (sc.smallRooms) scList.push(`작은방: ${CONCEPT_PRESETS[sc.smallRooms]?.label}`);
+      if (sc.bath) scList.push(`욕실: ${CONCEPT_PRESETS[sc.bath]?.label}`);
+      const conceptSummary = scList.length >= 2 ? scList.join(' / ') : cp.label;
+      const floorMap = { linoleum: `장판 ${data.floorThickness || '2.2T'}`, ganghwa: '강화마루', porcelain: '포세린 타일', hardwood: '원목마루', gangmaru: '친환경 강마루' };
+      const wallMap = { hapji: '광폭 합지', premium_silk: '프리미엄 실크', silk: '친환경 실크' };
+      body.innerHTML = `
+        ${uploadedFloorplanState.dataUrl ? `
+          <div class="rounded-xl border border-slate-200 bg-slate-50 p-2 text-center">
+            <img src="${uploadedFloorplanState.dataUrl}" alt="고객 평면도" class="mx-auto max-h-40 rounded-lg object-contain">
+            <div class="mt-1 text-[10px] font-semibold text-slate-500">적용 평면도 (${data.complexName || data.housingType} · ${data.pyeong}평)</div>
+          </div>
+        ` : ''}
+        <div class="rounded-xl border border-indigo-200 bg-indigo-50/50 p-3 space-y-1">
+          <div class="font-bold text-indigo-950">1. 고객 공간 &amp; 디자인 컨셉</div>
+          <div>• <strong>대상 주택:</strong> ${data.complexName || data.housingType} ${data.pyeong}평 (${data.bayType.toUpperCase()} · 방 ${data.rooms}개 · 욕실 ${data.baths}개)</div>
+          <div>• <strong>선호 컨셉:</strong> ${conceptSummary}</div>
+          <div>• <strong>핵심 자재:</strong> 바닥(${floorMap[data.floorType] || '친환경 강마루'}) · 벽지(${wallMap[data.wallType] || '친환경 실크'}) · 조명(${data.elecMode === 'full' ? '매입·간접등' : '기본 LED'})</div>
+          ${data.customDesignText ? `<div>• <strong>세부 요청:</strong> ${data.customDesignText}</div>` : ''}
+        </div>
+        <div class="rounded-xl border border-emerald-200 bg-emerald-50/50 p-3 space-y-1">
+          <div class="font-bold text-emerald-950">2. 실시간 예상 견적 요약 (${res.estDays}일 예상)</div>
+          <div class="flex justify-between"><span>전체 턴키(올수리) 예상:</span><strong class="text-blue-700">${fmtWon(res.finalTurnkey)}</strong></div>
+          <div class="flex justify-between"><span>반셀프(직영) 예상:</span><strong class="text-emerald-700">${fmtWon(res.finalHalfSelf)}</strong></div>
+          <div class="text-[11px] text-slate-600">• 반셀프 진행 시 약 <strong>${fmtWon(res.savings)}</strong> 절감 예상</div>
+        </div>
+      `;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function parseMultiSpaceConcept(txt, d) {
+      const spacePatterns = [
+        { key: 'common', re: /(?:공용(?:부위|공간)?|거실|주방)/ },
+        { key: 'master', re: /(?:안방|주침실)/ },
+        { key: 'smallRooms', re: /(?:작은방|아이방|서재|방들)/ },
+        { key: 'bath', re: /(?:욕실|화장실)/ }
+      ];
+      const hits = [];
+      for (const sp of spacePatterns) {
+        const m = sp.re.exec(txt);
+        if (m) hits.push({ key: sp.key, idx: m.index });
+      }
+      if (hits.length === 0) return false;
+
+      hits.sort((a, b) => a.idx - b.idx);
+      const sc = { common: '', master: '', smallRooms: '', bath: '' };
+      for (let i = 0; i < hits.length; i++) {
+        const start = hits[i].idx;
+        const end = i + 1 < hits.length ? hits[i + 1].idx : txt.length;
+        const segment = txt.slice(start, end);
+        const mapped = mapMoodToConcept(segment);
+        if (mapped) sc[hits[i].key] = mapped;
+      }
+      const hasAny = Object.values(sc).some(Boolean);
+      if (!hasAny) return false;
+
+      d.spaceConcepts = sc;
+      const baseConcept = sc.common || sc.master || sc.smallRooms || sc.bath || 'modern_white';
+      applyConceptPreset(baseConcept, d);
+      d.customDesignText = txt;
+      const customInp = document.getElementById('input-custom-design');
+      if (customInp) customInp.value = txt;
+      return true;
+    }
+
     function applyConceptPreset(styleKey, d) {
       const p = CONCEPT_PRESETS[styleKey] || CONCEPT_PRESETS.modern_white;
       d.designConcept = styleKey;
@@ -965,33 +1140,31 @@
         botText: '집의 전체적인 첫인상을 정해볼까요? 😊 평소 **"어떤 분위기에서 쉴 때 가장 편안한지"** 골라주시면, 딱 맞는 **디자인 컨셉과 자재 조합**을 추천해 드릴게요. (채팅창에 *"아이 키우는 집인데 추천해 줘"*처럼 편하게 물어보셔도 됩니다!)',
         groups: [
           {
-            label: '선호 분위기',
+            label: '디자인 컨셉',
             options: [
-              { label: '☀️ 넓고 화사한 집', isSelected: (d) => d.designConcept === 'modern_white', apply: (d) => applyConceptPreset('modern_white', d) },
-              { label: '🌿 따뜻한 카페·우드', isSelected: (d) => d.designConcept === 'natural_wood', apply: (d) => applyConceptPreset('natural_wood', d) },
-              { label: '🖤 깔끔·시크 모던', isSelected: (d) => d.designConcept === 'minimal_gray', apply: (d) => applyConceptPreset('minimal_gray', d) },
-              { label: '🏨 호텔·라운지 무드', isSelected: (d) => d.designConcept === 'warm_beige', apply: (d) => applyConceptPreset('warm_beige', d) }
-            ]
-          },
-          {
-            label: '추천 컨셉',
-            options: [
-              { label: '모던 화이트', isSelected: (d) => d.designConcept === 'modern_white', apply: (d) => applyConceptPreset('modern_white', d) },
-              { label: '내추럴 우드&화이트', isSelected: (d) => d.designConcept === 'natural_wood', apply: (d) => applyConceptPreset('natural_wood', d) },
-              { label: '미니멀 그레이', isSelected: (d) => d.designConcept === 'minimal_gray', apply: (d) => applyConceptPreset('minimal_gray', d) },
-              { label: '웜 베이지 호텔식', isSelected: (d) => d.designConcept === 'warm_beige', apply: (d) => applyConceptPreset('warm_beige', d) }
+              { label: '☀️ 화사한 모던 화이트', isSelected: (d) => d.designConcept === 'modern_white', apply: (d) => { d.spaceConcepts = { common: '', master: '', smallRooms: '', bath: '' }; applyConceptPreset('modern_white', d); } },
+              { label: '🌿 따뜻한 내추럴 우드&화이트', isSelected: (d) => d.designConcept === 'natural_wood', apply: (d) => { d.spaceConcepts = { common: '', master: '', smallRooms: '', bath: '' }; applyConceptPreset('natural_wood', d); } },
+              { label: '🖤 시크한 미니멀 그레이', isSelected: (d) => d.designConcept === 'minimal_gray', apply: (d) => { d.spaceConcepts = { common: '', master: '', smallRooms: '', bath: '' }; applyConceptPreset('minimal_gray', d); } },
+              { label: '🏨 아늑한 웜 베이지 호텔식', isSelected: (d) => d.designConcept === 'warm_beige', apply: (d) => { d.spaceConcepts = { common: '', master: '', smallRooms: '', bath: '' }; applyConceptPreset('warm_beige', d); } }
             ]
           }
         ],
         summaryText: (d) => {
+          const sc = d.spaceConcepts || {};
+          const parts = [];
+          if (sc.common) parts.push(`공용:${CONCEPT_PRESETS[sc.common]?.label}`);
+          if (sc.master) parts.push(`안방:${CONCEPT_PRESETS[sc.master]?.label}`);
+          if (sc.smallRooms) parts.push(`작은방:${CONCEPT_PRESETS[sc.smallRooms]?.label}`);
+          if (sc.bath) parts.push(`욕실:${CONCEPT_PRESETS[sc.bath]?.label}`);
+          if (parts.length >= 2) return `공간별 맞춤 (${parts.join(' · ')})`;
           const p = CONCEPT_PRESETS[d.designConcept] || CONCEPT_PRESETS.modern_white;
           return `${p.label} (${p.floorLabel} · ${p.wallLabel})`;
         },
         parseText: (txt, d) => {
-          if (txt.includes('우드') || txt.includes('내추럴')) applyConceptPreset('natural_wood', d);
-          else if (txt.includes('그레이') || txt.includes('미니멀')) applyConceptPreset('minimal_gray', d);
-          else if (txt.includes('베이지') || txt.includes('호텔')) applyConceptPreset('warm_beige', d);
-          else applyConceptPreset('modern_white', d);
+          if (parseMultiSpaceConcept(txt, d)) return true;
+          d.spaceConcepts = { common: '', master: '', smallRooms: '', bath: '' };
+          const mapped = mapMoodToConcept(txt) || 'modern_white';
+          applyConceptPreset(mapped, d);
           return true;
         },
         tipByChoice: (d) => {
@@ -1353,7 +1526,7 @@
               { label: '목문(도어·문틀) 교체', isSelected: (d) => d.woodItems.includes('목문'), apply: (d) => { toggleArr(d.woodItems, '목문'); d.woodDoors = d.woodItems.includes('목문'); } },
               { label: '기본 몰딩·걸레받이', isSelected: (d) => d.woodItems.includes('몰딩'), apply: (d) => toggleArr(d.woodItems, '몰딩') },
               { label: '평탄화·아트월', isSelected: (d) => d.woodItems.includes('아트월'), apply: (d) => { toggleArr(d.woodItems, '아트월'); d.woodMode = d.woodItems.includes('아트월') ? 'design' : 'basic'; } },
-              { label: '간접등박스', isSelected: (d) => d.woodItems.includes('간접등박스'), apply: (d) => toggleArr(d.woodItems, '간접등박스') },
+              { label: '간접등박스(은은한 천장등)', isSelected: (d) => d.woodItems.includes('간접등박스'), apply: (d) => toggleArr(d.woodItems, '간접등박스') },
               { label: '에어컨 단내림', isSelected: (d) => d.woodItems.includes('에어컨단내림'), apply: (d) => toggleArr(d.woodItems, '에어컨단내림') }
             ]
           },
@@ -2202,7 +2375,12 @@
                 </div>
                 ${m.tip ? `<div class="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] text-amber-800">${m.tip}</div>` : ''}
                 ${m.recommendedConcept && CONCEPT_PRESETS[m.recommendedConcept] ? `<button type="button" data-rec-concept="${m.recommendedConcept}" class="btn-apply-rec-concept inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white shadow-sm hover:bg-emerald-700">✨ 추천 컨셉 [${CONCEPT_PRESETS[m.recommendedConcept].label}] 견적에 바로 적용</button>` : ''}
-                ${m.actionPreview ? `<button type="button" class="btn-chat-open-preview inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3 py-2 text-xs font-semibold text-white shadow-sm hover:bg-indigo-700">공사 후 예상 이미지 보기</button>` : ''}
+                ${m.actionPreview ? `
+                  <div class="flex flex-wrap gap-1.5">
+                    <button type="button" class="btn-chat-open-preview inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3 py-2 text-xs font-semibold text-white shadow-sm hover:bg-indigo-700">공사 후 예상 이미지 보기</button>
+                    <button type="button" class="btn-chat-open-summary inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-2 text-xs font-bold text-white shadow-sm hover:bg-emerald-700">📋 고객 맞춤 요약서 보기</button>
+                  </div>
+                ` : ''}
               </div>
             </div>
           `;
@@ -2244,6 +2422,10 @@
         btn.addEventListener('click', () => {
           selectConceptFromImage(btn.dataset.recConcept);
         });
+      });
+
+      box.querySelectorAll('.btn-chat-open-summary').forEach(btn => {
+        btn.addEventListener('click', () => openConsultSummaryModal());
       });
 
       box.querySelectorAll('.btn-chat-open-preview').forEach(btn => {
@@ -2868,7 +3050,23 @@
       if (!trimmed) return;
       if (stepIdx >= QUESTIONS.length) {
         messages.push({ role: 'user', text: trimmed });
-        if (isUserQuestion(trimmed)) {
+        const budgetMan = parseBudgetManwon(trimmed);
+      if (budgetMan >= 1000 && /(예산|맞춰|만원|천만|정도|이하|안으로)/.test(trimmed)) {
+        messages.push({ role: 'user', text: trimmed });
+        const { preset, res } = applyBudgetTarget(budgetMan, data);
+        lastUpdatedCats = ['300', '400', '500', '700', '800', '1000', '1100'];
+        messages.push({
+          role: 'bot',
+          text: `고객님 목표 예산 **${budgetMan.toLocaleString()}만 원**에 맞춰 **[${preset.name}]** 조합으로 자동 세팅했어요! 😊\n• **턴키 예상:** ${fmtWon(res.finalTurnkey)} / **반셀프 예상:** ${fmtWon(res.finalHalfSelf)}\n우측 견적서에서 세부 항목을 바로 확인해 보세요.`
+        });
+        renderChat();
+        renderQuote();
+        if (activeRightTab === 'floorplan') renderFloorplan();
+        if (activeRightTab === 'preview') renderPreviewCanvas(false);
+        return;
+      }
+
+      if (isUserQuestion(trimmed)) {
           messages.push({ role: 'bot', text: answerConsultationQuestion(trimmed, QUESTIONS[QUESTIONS.length - 1]) });
         } else {
           messages.push({ role: 'bot', text: "이미 10단계 견적 산출이 완료되었습니다. 조건을 바꾸시려면 상단의 '새 상담' 또는 '이전 질문'을 눌러주세요." });
@@ -3491,6 +3689,52 @@
           toggleChipsBtn.textContent = isHidden ? '선택지 펼치기 ▼' : '선택지 접기 ▲';
         });
       }
+      document.querySelectorAll('.prompt-ex-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const inp = document.getElementById('chat-input');
+          if (inp) {
+            inp.value = btn.dataset.prompt || '';
+            handleFreeText(inp.value);
+            inp.value = '';
+          }
+        });
+      });
+
+      document.getElementById('btn-open-consult-summary').addEventListener('click', openConsultSummaryModal);
+      document.getElementById('btn-close-consult-summary').addEventListener('click', () => {
+        const m = document.getElementById('modal-consult-summary');
+        m.classList.add('hidden');
+        m.classList.remove('flex');
+      });
+      document.getElementById('btn-cs-print').addEventListener('click', () => {
+        document.getElementById('modal-consult-summary').classList.add('hidden');
+        document.getElementById('modal-consult-summary').classList.remove('flex');
+        switchRightTab('quote');
+        window.print();
+      });
+      document.getElementById('btn-cs-copy-kakao').addEventListener('click', () => {
+        const res = computeComparison();
+        const cp = CONCEPT_PRESETS[data.designConcept] || CONCEPT_PRESETS.modern_white;
+        const name = (document.getElementById('cs-cust-name').value || '').trim();
+        const phone = (document.getElementById('cs-cust-phone').value || '').trim();
+        const hopeDate = (document.getElementById('cs-cust-date').value || '').trim();
+        const lines = [
+          `[박목수의 열린견적서 · 맞춤 상담 요약]`,
+          name ? `• 고객명: ${name}${phone ? ` (${phone})` : ''}` : '',
+          hopeDate ? `• 희망 시공일: ${hopeDate}` : '',
+          `• 대상 주택: ${data.complexName || data.housingType} ${data.pyeong}평 (${data.bayType.toUpperCase()} · 방${data.rooms}/욕실${data.baths})`,
+          `• 디자인 컨셉: ${cp.label}${data.customDesignText ? ` (${data.customDesignText})` : ''}`,
+          `• 전체 턴키 예상: ${fmtWon(res.finalTurnkey)}`,
+          `• 반셀프(직영) 예상: ${fmtWon(res.finalHalfSelf)} (약 ${fmtWon(res.savings)} 절감)`,
+          `• 예상 공사기간: 약 ${res.estDays}일`
+        ].filter(Boolean).join('\n');
+        navigator.clipboard?.writeText(lines).then(() => {
+          showToast('카톡·문자용 고객 상담 요약이 복사되었습니다!');
+        }).catch(() => {
+          showToast('복사 권한이 없어 직접 복사해 주세요.');
+        });
+      });
+
       document.getElementById('btn-copy-quote').addEventListener('click', copyQuoteSummary);
       document.getElementById('btn-print-quote').addEventListener('click', () => {
         switchRightTab('quote');
