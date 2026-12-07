@@ -47,7 +47,7 @@
         </div>
         <div>
           <h1 class="text-base font-bold text-slate-900 sm:text-lg">인테리어 AI 상담 &amp; 실시간 견적서</h1>
-          <p class="text-xs text-slate-500">단지·평면도 조회 · 11단계 상담 · 반셀프 vs 턴키 · 예상 이미지 (v31)</p>
+          <p class="text-xs text-slate-500">단지·평면도 조회 · 11단계 상담 · 반셀프 vs 턴키 · 예상 이미지 (v33)</p>
         </div>
       </div>
 
@@ -200,6 +200,16 @@
       <!-- TAB 1: Quote Body -->
       <div id="view-quote" class="chat-scroll flex-1 min-h-0 space-y-4 overflow-y-auto p-4 sm:p-5 print-expand">
         <p id="quote-subtitle" class="text-xs text-slate-500">대화를 진행하거나 상단에서 아파트를 조회하면 공종별 사양과 금액이 즉시 반영됩니다.</p>
+        <!-- Sample Quote by Pyeong Quick Bar -->
+        <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 no-print">
+          <span class="text-[11px] font-bold text-slate-700">📐 평형별 기본 견적서 바로 보기:</span>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button type="button" data-sample-pyeong="24" data-sample-rooms="3" data-sample-baths="1" data-sample-bay="2bay" class="btn-sample-pyeong rounded-lg border border-blue-200 bg-white px-2.5 py-1 text-[11px] font-bold text-blue-700 hover:bg-blue-600 hover:text-white transition">24평</button>
+            <button type="button" data-sample-pyeong="32" data-sample-rooms="3" data-sample-baths="2" data-sample-bay="3bay" class="btn-sample-pyeong rounded-lg border border-blue-200 bg-white px-2.5 py-1 text-[11px] font-bold text-blue-700 hover:bg-blue-600 hover:text-white transition">32평</button>
+            <button type="button" data-sample-pyeong="42" data-sample-rooms="4" data-sample-baths="2" data-sample-bay="4bay" class="btn-sample-pyeong rounded-lg border border-blue-200 bg-white px-2.5 py-1 text-[11px] font-bold text-blue-700 hover:bg-blue-600 hover:text-white transition">42평</button>
+            <button type="button" data-sample-pyeong="50" data-sample-rooms="4" data-sample-baths="2" data-sample-bay="4bay" class="btn-sample-pyeong rounded-lg border border-blue-200 bg-white px-2.5 py-1 text-[11px] font-bold text-blue-700 hover:bg-blue-600 hover:text-white transition">50평</button>
+          </div>
+        </div>
         <!-- KPI Strip -->
         <div class="grid gap-3 sm:grid-cols-3">
           <div class="rounded-xl border border-blue-100 bg-blue-50/70 p-3.5">
@@ -630,7 +640,7 @@
       bayType: '3bay',
       sashCount: 6,
       housingType: '아파트',
-      pyeong: 32,
+      pyeong: 0,
       age: '10~20년',
       pipeReplace: false,
       rooms: 3,
@@ -671,6 +681,7 @@
     let fpSelectedStyle = 'modern_white';
     let selectedConceptMsgIdx = null;
     let editReturnState = null;
+    let pendingBudgetFlow = null;
     const previewImageCache = {};
     const DAILY_AI_IMG_LIMIT = 4;
 
@@ -814,6 +825,11 @@
     function jumpToEditStep(targetStepIdx, msgIdx) {
       if (typeof targetStepIdx !== 'number' || targetStepIdx < 0 || targetStepIdx >= QUESTIONS.length) return;
       pendingConfirm = null;
+      pendingBudgetFlow = null;
+      document.querySelectorAll('.btn-sample-pyeong').forEach(b => {
+        b.classList.remove('bg-blue-600', 'text-white');
+        b.classList.add('bg-white', 'text-blue-700');
+      });
       const returnStep = editReturnState ? editReturnState.returnStepIdx : stepIdx;
       editReturnState = { returnStepIdx: returnStep, msgIdx, targetStepIdx };
       stepIdx = targetStepIdx;
@@ -965,48 +981,138 @@
       return 0;
     }
 
-    function applyBudgetTarget(budgetManwon, d) {
+    function applyBudgetTarget(budgetManwon, d, mustHaves = []) {
       const targetWon = budgetManwon * 10000;
       const hadZeroPyeong = !d.pyeong || d.pyeong <= 0;
       const savedPyeong = d.pyeong;
       if (hadZeroPyeong) d.pyeong = 32;
+
       const candidates = [
-        { name: '실속 장판형', grade: 'basic', floorType: 'linoleum', floorThickness: '2.2T', wallType: 'hapji', elecMode: 'basic', designTags: [] },
-        { name: '실속 마루형', grade: 'basic', floorType: 'ganghwa', floorThickness: '2.2T', wallType: 'silk', elecMode: 'basic', designTags: [] },
-        { name: '표준 강마루·실크형', grade: 'standard', floorType: 'gangmaru', floorThickness: '2.2T', wallType: 'silk', elecMode: 'full', designTags: [] },
-        { name: '프리미엄 디자인형', grade: 'premium', floorType: 'gangmaru', floorThickness: '2.2T', wallType: 'premium_silk', elecMode: 'full', designTags: ['무몰딩', '라인조명'] }
+        {
+          name: '초실속 도배·장판·필름형',
+          note: '기존 샷시·욕실 타일 유지(도기·수전 교체), 목문 필름 리폼, 장판 2.2T·합지 도배',
+          grade: 'basic', floorType: 'linoleum', floorThickness: '2.2T', wallType: 'hapji', elecMode: 'basic',
+          sashZones: [], expandZones: [], middleDoor: false,
+          bathScopes: ['fixture', 'none', 'none'], kitchen: true, shoeCabinet: false, wardrobeJa: 0,
+          woodDoors: false, woodItems: ['몰딩'], film: true, paint: true, designTags: []
+        },
+        {
+          name: '실속 부분리모델링 (욕실1·싱크·장판)',
+          note: '기존 샷시 유지, 거실욕실 올수리 + 안방 도기수전, 목문 필름 리폼, 장판 2.2T·실크',
+          grade: 'basic', floorType: 'linoleum', floorThickness: '2.2T', wallType: 'silk', elecMode: 'basic',
+          sashZones: [], expandZones: [], middleDoor: false,
+          bathScopes: ['full', 'fixture', 'none'], kitchen: true, shoeCabinet: true, wardrobeJa: 0,
+          woodDoors: false, woodItems: ['몰딩'], film: true, paint: true, designTags: []
+        },
+        {
+          name: '가성비 올수리 (기존 샷시 유지·강마루)',
+          note: '기존 샷시·확장 유지, 목문 필름 리폼, 욕실 1올수리+1도기수전, 강마루·실크',
+          grade: 'basic', floorType: 'gangmaru', floorThickness: '2.2T', wallType: 'silk', elecMode: 'full',
+          sashZones: [], expandZones: [], middleDoor: true,
+          bathScopes: ['full', 'fixture', 'none'], kitchen: true, shoeCabinet: true, wardrobeJa: 9,
+          woodDoors: false, woodItems: ['몰딩'], film: true, paint: true, designTags: []
+        },
+        {
+          name: '표준 올수리 (기존 샷시 유지·욕실2 올수리)',
+          note: '기존 샷시 유지, 욕실 2개 올수리, 중문·싱크·붙박이장 포함, 강마루·실크',
+          grade: 'standard', floorType: 'gangmaru', floorThickness: '2.2T', wallType: 'silk', elecMode: 'full',
+          sashZones: [], expandZones: [], middleDoor: true,
+          bathScopes: ['full', 'full', 'none'], kitchen: true, shoeCabinet: true, wardrobeJa: 10,
+          woodDoors: false, woodItems: ['몰딩'], film: true, paint: true, designTags: []
+        },
+        {
+          name: '부분 샷시 올수리 (거실·주방 샷시 포함)',
+          note: '거실·주방 샷시 교체, 욕실 2개 올수리, 목문 필름 리폼, 강마루·실크',
+          grade: 'standard', floorType: 'gangmaru', floorThickness: '2.2T', wallType: 'silk', elecMode: 'full',
+          sashZones: ['거실', '주방·다용도실'], expandZones: [], middleDoor: true,
+          bathScopes: ['full', 'full', 'none'], kitchen: true, shoeCabinet: true, wardrobeJa: 10,
+          woodDoors: false, woodItems: ['몰딩'], film: true, paint: true, designTags: []
+        },
+        {
+          name: '실속 전체 샷시 올수리 (장판·합지)',
+          note: '전체 샷시 교체 포함, 욕실 2개 올수리, 실속 자재(장판·합지)로 예산 절감',
+          grade: 'basic', floorType: 'linoleum', floorThickness: '2.2T', wallType: 'hapji', elecMode: 'basic',
+          sashZones: ['거실', '안방', '작은방1', '작은방2', '주방·다용도실'], expandZones: [], middleDoor: true,
+          bathScopes: ['full', 'full', 'none'], kitchen: true, shoeCabinet: true, wardrobeJa: 10,
+          woodDoors: true, woodItems: ['목문', '몰딩'], film: true, paint: true, designTags: []
+        },
+        {
+          name: '표준 전체 올수리 (전체 샷시·강마루·실크)',
+          note: '전체 샷시 + 거실 확장 + 목문·욕실2·가구 전체 표준 풀수리',
+          grade: 'standard', floorType: 'gangmaru', floorThickness: '2.2T', wallType: 'silk', elecMode: 'full',
+          sashZones: ['거실', '안방', '작은방1', '작은방2', '주방·다용도실'], expandZones: ['거실'], middleDoor: true,
+          bathScopes: ['full', 'full', 'none'], kitchen: true, shoeCabinet: true, wardrobeJa: 12,
+          woodDoors: true, woodItems: ['목문', '몰딩'], film: true, paint: true, designTags: []
+        },
+        {
+          name: '프리미엄 디자인 전체 올수리',
+          note: '프리미엄 등급 + 무몰딩·라인조명·전체 샷시·확장 풀수리',
+          grade: 'premium', floorType: 'gangmaru', floorThickness: '2.2T', wallType: 'premium_silk', elecMode: 'full',
+          sashZones: ['거실', '안방', '작은방1', '작은방2', '주방·다용도실'], expandZones: ['거실'], middleDoor: true,
+          bathScopes: ['full', 'full', 'none'], kitchen: true, shoeCabinet: true, wardrobeJa: 12,
+          woodDoors: true, woodItems: ['목문', '몰딩'], film: true, paint: true, designTags: ['무몰딩', '라인조명']
+        }
       ];
-      let best = candidates[2];
-      let bestDiff = Infinity;
-      let bestRes = null;
-      const backup = {
-        grade: d.grade, floorType: d.floorType, floorThickness: d.floorThickness,
-        wallType: d.wallType, elecMode: d.elecMode, designTags: [...d.designTags]
-      };
-      for (const c of candidates) {
+
+      const applyCandidate = (c) => {
         d.grade = c.grade;
         d.floorType = c.floorType;
         d.floorThickness = c.floorThickness;
         d.wallType = c.wallType;
         d.elecMode = c.elecMode;
+        d.sashZones = [...c.sashZones];
+        d.sash = c.sashZones.length >= 5 ? 'full' : (c.sashZones.length > 0 ? 'partial' : 'none');
+        d.expandZones = [...c.expandZones];
+        d.expand = c.expandZones.length > 0 ? 'living' : 'none';
+        d.middleDoor = c.middleDoor;
+        d.bathScopes = [...c.bathScopes];
+        const fullCnt = c.bathScopes.filter(x => x === 'full').length;
+        d.bathMode = fullCnt > 0 ? 'full' : 'fixture';
+        d.kitchen = c.kitchen;
+        d.shoeCabinet = c.shoeCabinet;
+        d.wardrobeJa = c.wardrobeJa;
+        d.woodDoors = c.woodDoors;
+        d.woodItems = [...c.woodItems];
+        d.film = c.film;
+        d.paint = c.paint;
         d.designTags = [...c.designTags];
+      };
+
+      const matchesMustHave = (c, mh) => {
+        if (mh === 'sash') return c.sashZones.length > 0;
+        if (mh === 'bath') return c.bathScopes.some(x => x === 'full');
+        if (mh === 'kitchen') return c.kitchen;
+        if (mh === 'gangmaru') return c.floorType === 'gangmaru';
+        if (mh === 'expand') return c.expandZones.length > 0;
+        if (mh === 'middleDoor') return c.middleDoor;
+        return true;
+      };
+      const cleanMust = (mustHaves || []).filter(x => x && x !== 'none');
+      let pool = candidates.filter(c => cleanMust.every(mh => matchesMustHave(c, mh)));
+      let mustHaveOverBudget = false;
+      if (pool.length === 0) pool = candidates;
+
+      let best = pool[0];
+      let bestScore = Infinity;
+      let bestRes = null;
+      for (const c of pool) {
+        applyCandidate(c);
         const res = computeComparison();
-        const diff = Math.abs(res.finalTurnkey - targetWon);
-        if (diff < bestDiff) {
-          bestDiff = diff;
+        const diff = res.finalTurnkey - targetWon;
+        const score = diff > targetWon * 0.05 ? diff * 1.6 : Math.abs(diff);
+        if (score < bestScore) {
+          bestScore = score;
           best = c;
           bestRes = res;
         }
       }
-      d.grade = best.grade;
-      d.floorType = best.floorType;
-      d.floorThickness = best.floorThickness;
-      d.wallType = best.wallType;
-      d.elecMode = best.elecMode;
-      d.designTags = [...best.designTags];
+      applyCandidate(best);
       const finalRes = bestRes || computeComparison();
-      if (hadZeroPyeong) d.pyeong = savedPyeong;
-      return { preset: best, res: finalRes, assumed32: hadZeroPyeong };
+      if (cleanMust.length > 0 && finalRes.finalTurnkey > targetWon * 1.12) {
+        mustHaveOverBudget = true;
+      }
+      // Keep 32py active if user started from 0py so the generated quote is visible
+      return { preset: best, res: finalRes, assumed32: hadZeroPyeong, mustHaveOverBudget, cleanMust };
     }
 
     function openConsultSummaryModal() {
@@ -1688,6 +1794,19 @@
 
     function computeComparison() {
       const p = data.pyeong;
+      if (!p || p <= 0) {
+        const emptyList = [
+          ['100','확장공사'],['200','창호공사'],['300','도기공사'],['400','수전공사'],['500','타일공사'],
+          ['600','가구공사'],['700','전기공사'],['800','조명공사'],['900','철거공사'],['1000','바닥공사'],
+          ['1100','도배공사'],['1200','목공사'],['1300','잡자재/보양'],['1400','인테리어필름'],['1500','도장/탄성코트']
+        ];
+        return {
+          rows: emptyList.map(([code, name]) => ({ code, name, spec: '평형·상담 선택 대기', halfSelf: 0, turnkeyBase: 0, excluded: false })),
+          rawTurnkey: 0, marginAmt: 0, vatTurnkey: 0, finalTurnkey: 0,
+          estDays: 0, supervisionFee: 0, rawHalfSelf: 0, vatHalfSelf: 0, finalHalfSelf: 0,
+          savings: 0, perPyeongTurnkey: 0
+        };
+      }
       const gf = data.grade === 'basic' ? 0.78 : data.grade === 'premium' ? 1.38 : 1.0;
       const rows = [];
 
@@ -1898,7 +2017,7 @@
       }
 
       const gradeText = data.grade === 'basic' ? '실속형' : data.grade === 'premium' ? '프리미엄' : '표준형';
-      const badges = [
+      const badges = data.pyeong > 0 ? [
         data.complexName ? `${data.complexName} ${data.pyeong}평` : `${data.housingType} ${data.pyeong}평`,
         `${data.bayType.toUpperCase()}`,
         data.age,
@@ -1906,7 +2025,7 @@
         data.mode,
         gradeText,
         `예상 공기 ${res.estDays}일`
-      ];
+      ] : ['평형 미선택 (상담 진행 또는 상단 평형 버튼으로 기본 견적 확인)'];
       document.getElementById('condition-badges').innerHTML = badges.map(b =>
         `<span class="rounded-full bg-slate-100 px-2.5 py-0.5 font-medium text-slate-700">${b}</span>`
       ).join('');
@@ -2455,7 +2574,60 @@
       prevBtn.classList.toggle('inline-flex', historyStack.length > 0);
 
       const pill = document.getElementById('progress-pill');
-      if (stepIdx < QUESTIONS.length) {
+      if (pendingBudgetFlow) {
+        const mhList = [
+          { id: 'sash', label: '🪟 샷시(창호) 교체' },
+          { id: 'bath', label: '🛁 욕실 올수리' },
+          { id: 'kitchen', label: '🍳 싱크대·가구' },
+          { id: 'gangmaru', label: '🪵 강마루 바닥' },
+          { id: 'expand', label: '📐 거실 확장' },
+          { id: 'middleDoor', label: '🚪 현관 중문' },
+          { id: 'none', label: '✨ 특별히 없음(가성비)' }
+        ];
+        const sel = pendingBudgetFlow.mustHaves || [];
+        chipsBox.classList.remove('hidden');
+        const tglBtn = document.getElementById('btn-toggle-quick-chips');
+        if (tglBtn) tglBtn.textContent = '선택지 접기 ▲';
+        chipsBox.innerHTML = `
+          <div class="w-full space-y-2 rounded-xl border border-emerald-200 bg-emerald-50/70 p-2.5">
+            <div class="text-[11px] font-bold text-emerald-900">💰 목표 예산 ${pendingBudgetFlow.targetManwon.toLocaleString()}만 원 · 꼭 포함할 공사를 골라주세요</div>
+            <div class="flex flex-wrap gap-1.5">
+              ${mhList.map(item => {
+                const active = sel.includes(item.id);
+                return `<button type="button" data-mh="${item.id}" class="budget-mh-btn rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition ${active ? 'border-emerald-600 bg-emerald-600 text-white shadow-sm' : 'border-slate-200 bg-white text-slate-700 hover:bg-emerald-100'}">${item.label}</button>`;
+              }).join('')}
+            </div>
+            <div class="flex items-center justify-end gap-1.5">
+              <button type="button" id="btn-cancel-budget-flow" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-600 hover:bg-slate-100">취소</button>
+              <button type="button" id="btn-apply-budget-flow" class="rounded-lg bg-emerald-600 px-3 py-1 text-[11px] font-bold text-white shadow-sm hover:bg-emerald-700">✅ 선택한 조건으로 ${pendingBudgetFlow.targetManwon.toLocaleString()}만원 맞추기</button>
+            </div>
+          </div>
+        `;
+        chipsBox.querySelectorAll('.budget-mh-btn').forEach(b => {
+          b.addEventListener('click', () => {
+            const id = b.dataset.mh;
+            if (id === 'none') {
+              pendingBudgetFlow.mustHaves = ['none'];
+            } else {
+              pendingBudgetFlow.mustHaves = (pendingBudgetFlow.mustHaves || []).filter(x => x !== 'none');
+              if (pendingBudgetFlow.mustHaves.includes(id)) {
+                pendingBudgetFlow.mustHaves = pendingBudgetFlow.mustHaves.filter(x => x !== id);
+              } else {
+                pendingBudgetFlow.mustHaves.push(id);
+              }
+            }
+            renderChat();
+          });
+        });
+        document.getElementById('btn-cancel-budget-flow').addEventListener('click', () => {
+          pendingBudgetFlow = null;
+          messages.push({ role: 'bot', text: '예산 맞춤 선택을 취소했습니다. 원하시는 조건을 이어서 진행해 주세요.' });
+          renderChat();
+        });
+        document.getElementById('btn-apply-budget-flow').addEventListener('click', () => {
+          finalizeBudgetFlow(pendingBudgetFlow.mustHaves || []);
+        });
+      } else if (stepIdx < QUESTIONS.length) {
         pill.textContent = `진행률 ${stepIdx + 1} / ${QUESTIONS.length}`;
         const q = QUESTIONS[stepIdx];
         const editBanner = editReturnState ? `
@@ -3054,27 +3226,59 @@
       if (activeRightTab === 'preview') renderPreviewCanvas(false);
     }
 
+    function finalizeBudgetFlow(mustHaves) {
+      if (!pendingBudgetFlow) return;
+      const budgetMan = pendingBudgetFlow.targetManwon;
+      pendingBudgetFlow = null;
+      const { preset, res, assumed32, mustHaveOverBudget, cleanMust } = applyBudgetTarget(budgetMan, data, mustHaves);
+      lastUpdatedCats = ['100', '200', '300', '400', '500', '600', '1000', '1100', '1200'];
+      const mhLabels = { sash: '샷시 교체', bath: '욕실 올수리', kitchen: '싱크대·가구', gangmaru: '강마루 바닥', expand: '거실 확장', middleDoor: '현관 중문' };
+      const chosenText = cleanMust.length ? cleanMust.map(k => mhLabels[k] || k).join('·') : '가성비 우선(필수 지정 없음)';
+      const overNote = mustHaveOverBudget
+        ? `\n⚠️ 선택하신 필수 공사(**${chosenText}**)를 모두 포함하면 최소 비용상 **${fmtWon(res.finalTurnkey)}** 수준이 가장 근접한 조합입니다.`
+        : '';
+      const pyeongNote = assumed32 ? `\n(평형 선택 전이라 **32평 기준**으로 세팅했으며, 우측 상단 평형 버튼으로 다른 평형도 바로 보실 수 있습니다.)` : '';
+      messages.push({
+        role: 'bot',
+        text: `선택하신 필수 공사(**${chosenText}**)를 반영해 목표 예산 **${budgetMan.toLocaleString()}만 원** 기준 **[${preset.name}]**으로 견적서를 작성했어요! 😊\n• **턴키 예상:** ${fmtWon(res.finalTurnkey)} / **반셀프 예상:** ${fmtWon(res.finalHalfSelf)}\n• **구성 포인트:** ${preset.note}${overNote}${pyeongNote}`
+      });
+      renderChat();
+      renderQuote();
+      if (activeRightTab === 'floorplan') renderFloorplan();
+      if (activeRightTab === 'preview') renderPreviewCanvas(false);
+    }
+
     function handleFreeText(txt) {
       const trimmed = txt.trim();
       if (!trimmed) return;
 
-      // 1) Budget target intent works at ANY consultation step (or after completion)
+      // 0) If user is answering must-have scopes for pendingBudgetFlow via text
+      if (pendingBudgetFlow && !isUserQuestion(trimmed)) {
+        const parsedMh = [];
+        if (/(샷시|창호)/.test(trimmed)) parsedMh.push('sash');
+        if (/(욕실|화장실)/.test(trimmed)) parsedMh.push('bath');
+        if (/(싱크|주방|가구)/.test(trimmed)) parsedMh.push('kitchen');
+        if (/(강마루|마루)/.test(trimmed)) parsedMh.push('gangmaru');
+        if (/확장/.test(trimmed)) parsedMh.push('expand');
+        if (/중문/.test(trimmed)) parsedMh.push('middleDoor');
+        if (/(없|알아서|아무|가성비|추천)/.test(trimmed) && parsedMh.length === 0) parsedMh.push('none');
+        if (parsedMh.length > 0) {
+          messages.push({ role: 'user', text: trimmed });
+          finalizeBudgetFlow(parsedMh);
+          return;
+        }
+      }
+
+      // 1) Budget target intent: ask must-have scopes first before generating quote
       const budgetMan = parseBudgetManwon(trimmed);
       if (budgetMan >= 1000 && /(예산|맞춰|만원|천만|정도|이하|안으로)/.test(trimmed)) {
         messages.push({ role: 'user', text: trimmed });
-        const { preset, res, assumed32 } = applyBudgetTarget(budgetMan, data);
-        lastUpdatedCats = ['300', '400', '500', '700', '800', '1000', '1100'];
-        const pyeongNote = assumed32
-          ? `\n(현재 평형 선택 전이라 **32평 기준**으로 맞췄으며, 평형을 고르시면 자동 재계산됩니다.)`
-          : `\n• **턴키 예상:** ${fmtWon(res.finalTurnkey)} / **반셀프 예상:** ${fmtWon(res.finalHalfSelf)}`;
+        pendingBudgetFlow = { targetManwon: budgetMan, mustHaves: [] };
         messages.push({
           role: 'bot',
-          text: `고객님 목표 예산 **${budgetMan.toLocaleString()}만 원**에 맞춰 **[${preset.name}]** 조합으로 자동 세팅했어요! 😊${pyeongNote}\n우측 견적서에서 세부 항목을 바로 확인해 보세요.`
+          text: `목표 예산 **${budgetMan.toLocaleString()}만 원**에 맞춰 견적을 구성해 드릴게요! 😊\n먼저 **꼭 포함하고 싶은 핵심 공사**를 아래에서 선택하신 뒤 **'선택한 조건으로 맞추기'**를 눌러주세요. (예: *"샷시랑 욕실은 꼭 할래요"*처럼 바로 입력하셔도 됩니다.)`
         });
         renderChat();
-        renderQuote();
-        if (activeRightTab === 'floorplan') renderFloorplan();
-        if (activeRightTab === 'preview') renderPreviewCanvas(false);
         return;
       }
 
@@ -3767,6 +3971,52 @@
           showToast('카톡·문자용 고객 상담 요약이 복사되었습니다!');
         }).catch(() => {
           showToast('복사 권한이 없어 직접 복사해 주세요.');
+        });
+      });
+
+      document.querySelectorAll('.btn-sample-pyeong').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const py = parseInt(btn.dataset.samplePyeong, 10) || 32;
+          const rm = parseInt(btn.dataset.sampleRooms, 10) || 3;
+          const bt = parseInt(btn.dataset.sampleBaths, 10) || 2;
+          const bay = btn.dataset.sampleBay || '3bay';
+          data.housingType = '아파트';
+          data.complexName = '';
+          data.pyeong = py;
+          data.rooms = rm;
+          data.baths = bt;
+          data.bayType = bay;
+          data.mode = '턴키(올수리)';
+          data.grade = 'standard';
+          data.sashZones = ['거실', '안방', '작은방1', '작은방2', '주방·다용도실'];
+          data.sash = 'full';
+          data.expandZones = ['거실'];
+          data.expand = 'living';
+          data.middleDoor = true;
+          data.bathScopes = bt >= 2 ? ['full', 'full', 'none'] : ['full', 'none', 'none'];
+          data.bathMode = 'full';
+          data.kitchen = true;
+          data.shoeCabinet = true;
+          data.wardrobeJa = py >= 40 ? 15 : (py >= 30 ? 12 : 9);
+          data.floorType = 'gangmaru';
+          data.wallType = 'silk';
+          data.woodDoors = true;
+          data.woodItems = ['목문', '몰딩'];
+          data.film = true;
+          data.paint = true;
+          data.elecMode = 'full';
+          lastUpdatedCats = ['100','200','300','400','500','600','700','800','900','1000','1100','1200','1300','1400','1500'];
+          document.querySelectorAll('.btn-sample-pyeong').forEach(b => {
+            const active = b === btn;
+            b.classList.toggle('bg-blue-600', active);
+            b.classList.toggle('text-white', active);
+            b.classList.toggle('bg-white', !active);
+            b.classList.toggle('text-blue-700', !active);
+          });
+          renderQuote();
+          renderFloorplan();
+          drawInteriorScene();
+          showToast(`${py}평 표준 기본 견적서를 불러왔습니다.`);
         });
       });
 
