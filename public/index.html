@@ -47,7 +47,7 @@
         </div>
         <div>
           <h1 class="text-base font-bold text-slate-900 sm:text-lg">인테리어 AI 상담 &amp; 실시간 견적서</h1>
-          <p class="text-xs text-slate-500">단지·평면도 조회 · 11단계 상담 · 반셀프 vs 턴키 · 예상 이미지 (v29)</p>
+          <p class="text-xs text-slate-500">단지·평면도 조회 · 11단계 상담 · 반셀프 vs 턴키 · 예상 이미지 (v31)</p>
         </div>
       </div>
 
@@ -78,10 +78,10 @@
   </header>
 
   <!-- Main Split Layout -->
-  <main class="mx-auto grid w-full max-w-7xl flex-1 gap-4 p-3 sm:p-5 lg:grid-cols-12">
+  <main class="mx-auto grid w-full max-w-7xl flex-1 gap-3 p-2 sm:p-3 lg:grid-cols-12">
 
     <!-- LEFT: Consultation Chatbot (5 cols) -->
-    <section id="panel-chat" class="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm lg:col-span-5 lg:h-[calc(100dvh-92px)] h-[calc(100dvh-132px)] no-print">
+    <section id="panel-chat" class="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm lg:col-span-5 lg:h-[calc(100dvh-106px)] h-[calc(100dvh-138px)] no-print">
       <!-- Chat Header -->
       <div class="flex items-center justify-between border-b border-slate-100 bg-slate-50/80 px-4 py-3">
         <div class="flex items-center gap-2">
@@ -134,7 +134,7 @@
       <div id="chat-messages" class="chat-scroll flex-1 min-h-0 space-y-3 overflow-y-auto p-3 sm:p-3.5"></div>
 
       <!-- Input First + Collapsible Quick Reply Chips Below -->
-      <div class="border-t border-slate-200 bg-slate-50/90 p-2.5 sm:p-3 space-y-2">
+      <div class="border-t border-slate-200 bg-slate-50/90 p-2 sm:p-2.5 space-y-1.5">
         <div id="pinned-confirm-bar" class="hidden items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2">
           <span class="text-[11px] font-semibold text-emerald-900">반영된 조건이 맞나요?</span>
           <div class="flex items-center gap-1.5">
@@ -142,12 +142,12 @@
             <button id="btn-pinned-edit" type="button" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50">수정</button>
           </div>
         </div>
-        <div id="prompt-examples-bar" class="chat-scroll flex items-center gap-1.5 overflow-x-auto pb-0.5">
+        <div id="prompt-examples-bar" class="flex flex-wrap items-center gap-1">
           <span class="shrink-0 text-[10px] font-bold text-slate-400">예시:</span>
-          <button type="button" data-prompt="거실은 화사하게, 안방은 아늑하게, 욕실은 호텔처럼 하고 싶어요" class="prompt-ex-btn shrink-0 rounded-full border border-indigo-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-indigo-700 hover:bg-indigo-50">💬 거실 화사·안방 아늑</button>
-          <button type="button" data-prompt="예산 3,500만원에 맞춰주세요" class="prompt-ex-btn shrink-0 rounded-full border border-emerald-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-emerald-700 hover:bg-emerald-50">💰 예산 3,500만원 맞춤</button>
-          <button type="button" data-prompt="아이 키우는 집이라 튼튼하고 따뜻하게 추천해 주세요" class="prompt-ex-btn shrink-0 rounded-full border border-amber-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-amber-800 hover:bg-amber-50">👶 아이 키우는 집 추천</button>
-          <button type="button" data-prompt="청소 쉽고 관리 편한 자재로 추천해 주세요" class="prompt-ex-btn shrink-0 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100">✨ 청소·관리 편한 자재</button>
+          <button type="button" data-prompt="거실은 화사하게, 안방은 아늑하게, 욕실은 호텔처럼 하고 싶어요" class="prompt-ex-btn rounded-full border border-indigo-200 bg-white px-2 py-0.5 text-[10.5px] font-semibold text-indigo-700 hover:bg-indigo-50">💬 거실 화사·안방 아늑</button>
+          <button type="button" data-prompt="예산 3,500만원에 맞춰주세요" class="prompt-ex-btn rounded-full border border-emerald-200 bg-white px-2 py-0.5 text-[10.5px] font-semibold text-emerald-700 hover:bg-emerald-50">💰 예산 3,500만원 맞춤</button>
+          <button type="button" data-prompt="아이 키우는 집이라 튼튼하고 따뜻하게 추천해 주세요" class="prompt-ex-btn rounded-full border border-amber-200 bg-white px-2 py-0.5 text-[10.5px] font-semibold text-amber-800 hover:bg-amber-50">👶 아이 키우는 집 추천</button>
+          <button type="button" data-prompt="청소 쉽고 관리 편한 자재로 추천해 주세요" class="prompt-ex-btn rounded-full border border-slate-200 bg-white px-2 py-0.5 text-[10.5px] font-semibold text-slate-700 hover:bg-slate-100">✨ 청소·관리 편한 자재</button>
         </div>
         <form id="chat-form" class="flex items-center gap-2">
           <input id="chat-input" type="text" placeholder="대화로 편하게 말씀해 주세요 (예: 안방 욕실만 올수리할래요)..." class="flex-1 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20">
@@ -164,7 +164,7 @@
     </section>
 
     <!-- RIGHT: Real-time Quote + Floorplan + AI Render (7 cols) -->
-    <section id="panel-quote" class="hidden flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm lg:col-span-7 lg:flex lg:h-[calc(100dvh-92px)] print-full">
+    <section id="panel-quote" class="hidden flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm lg:col-span-7 lg:flex lg:h-[calc(100dvh-106px)] print-full">
       <!-- Right Header & Workspace Tabs -->
       <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-white px-4 py-2.5 no-print">
         <div class="flex items-center gap-1 rounded-xl bg-slate-100 p-1">
@@ -967,6 +967,9 @@
 
     function applyBudgetTarget(budgetManwon, d) {
       const targetWon = budgetManwon * 10000;
+      const hadZeroPyeong = !d.pyeong || d.pyeong <= 0;
+      const savedPyeong = d.pyeong;
+      if (hadZeroPyeong) d.pyeong = 32;
       const candidates = [
         { name: '실속 장판형', grade: 'basic', floorType: 'linoleum', floorThickness: '2.2T', wallType: 'hapji', elecMode: 'basic', designTags: [] },
         { name: '실속 마루형', grade: 'basic', floorType: 'ganghwa', floorThickness: '2.2T', wallType: 'silk', elecMode: 'basic', designTags: [] },
@@ -1001,7 +1004,9 @@
       d.wallType = best.wallType;
       d.elecMode = best.elecMode;
       d.designTags = [...best.designTags];
-      return { preset: best, res: bestRes || computeComparison() };
+      const finalRes = bestRes || computeComparison();
+      if (hadZeroPyeong) d.pyeong = savedPyeong;
+      return { preset: best, res: finalRes, assumed32: hadZeroPyeong };
     }
 
     function openConsultSummaryModal() {
@@ -1684,7 +1689,6 @@
     function computeComparison() {
       const p = data.pyeong;
       const gf = data.grade === 'basic' ? 0.78 : data.grade === 'premium' ? 1.38 : 1.0;
-      const doorCount = activeRoomCnt + workBathCnt;
       const rows = [];
 
       const addRow = (code, name, spec, turnkeyBase) => {
@@ -1717,6 +1721,7 @@
       const fixBathCnt = activeBaths.filter(s => s === 'fixture').length;
       const workBathCnt = fullBathCnt + fixBathCnt;
       const activeRoomCnt = getActiveRoomCount(data);
+      const doorCount = activeRoomCnt + workBathCnt;
 
       const dogiCost = workBathCnt === 0 ? 0 : Math.round(workBathCnt * 810000 * gf);
       addRow('300', '도기공사', workBathCnt === 0 ? '미진행' : `양변기·세면기 ${workBathCnt}조`, dogiCost);
@@ -1952,7 +1957,10 @@
 
     function renderFloorplan() {
       const bay = data.bayType || '3bay';
-      const doorCount = activeRoomCnt + workBathCnt;
+      const fpBaths = getActiveBathScopes(data);
+      const fpWorkBathCnt = fpBaths.filter(s => s === 'full' || s === 'fixture').length;
+      const fpActiveRoomCnt = getActiveRoomCount(data);
+      const doorCount = fpActiveRoomCnt + fpWorkBathCnt;
       const exclusiveSqm = Math.round(data.pyeong * 2.58);
       const bayNames = { '3bay': '3Bay 판상형', '4bay': '4Bay 판상형', 'tower': '타워형·혼합형' };
 
@@ -2710,6 +2718,7 @@
       { keywords: ['싱크대', '신발장', '붙박이장', '한샘', '사제', 'pet'], topic: '600 가구공사', answer: '가구는 **사제 E0 등급 PET 도어**(가성비·맞춤 제작 우수)가 열린견적서 기준 표준이며, 브랜드(한샘·리바트) 선택 시 20~35% 정도 금액이 올라갑니다.' },
       { keywords: ['조명', '전기', '스위치', '융', '르그랑', '매입등'], topic: '700 전기·800 조명', answer: '표준형은 **국내산 매입등(COB/확산형)+간접조명**, 프리미엄은 **융(JUNG)·르그랑 스위치** 및 라인조명 사양을 기준으로 산출합니다.' },
       { keywords: ['욕실', '화장실', '타일', '덧방', '졸리컷'], topic: '500 타일·욕실', answer: '욕실 올수리는 **철거·방수·타일·도기·수전·SMC천정**이 포함되며, 구축 누수 우려가 없으면 **덧방 시공**으로 철거비와 공기를 줄일 수 있습니다.' },
+      { keywords: ['청소', '관리', '오염', '물걸레', '얼룩', '편한'], topic: '청소·관리 편한 자재 추천', answer: '청소와 관리가 가장 편한 조합은 바닥 **친환경 강마루**(또는 이음매 적은 **포세린 타일**), 벽지 **친환경 실크**(물걸레질·오염 닦기 용이), 주방·가구 **무광 PET 도어**, 욕실 **대형 600×600 각 타일 + 아덱스/케라폭시 줄눈**입니다. 줄눈 틈을 줄이고 표면 코팅이 된 자재를 고르시면 관리가 훨씬 수월해요!' },
       { keywords: ['아이', '아기', '반려동물', '강아지', '고양이', '층간소음'], topic: '아이·반려동물 맞춤 추천', answer: '아이나 반려동물이 있는 집이라면 보행감이 좋고 미끄럼·스크래치에 강한 **친환경 강마루**나 **3.0T 이상 장판**, 오염 관리가 쉬운 **친환경 실크 벽지** 조합을 가장 많이 추천드려요. 분위기는 따뜻한 **내추럴 우드&화이트**가 잘 어울립니다!' },
       { keywords: ['넓어', '좁아', '화사', '밝은', '모던 화이트'], topic: '집이 넓어 보이는 컨셉 추천', answer: '집이 실제 평수보다 넓고 환해 보이려면 **모던 화이트** 컨셉에 **무몰딩 + 매입등·라인조명** 조합이 가장 효과적입니다. 시선을 끊는 몰딩과 돌출 조명을 없애면 거실이 훨씬 트여 보입니다.' },
       { keywords: ['가성비', '예산', '저렴', '절감', '아끼'], topic: '예산 절감 자재 추천', answer: '예산을 알뜰하게 잡으실 때는 바닥을 **장판 2.2T 또는 강화마루**로 낮추고, 기존 문틀 상태가 양호하다면 목문 교체 대신 **인테리어 필름(1400)** 리폼을 선택하시면 수백만 원을 아낄 수 있습니다.' },
@@ -3048,16 +3057,19 @@
     function handleFreeText(txt) {
       const trimmed = txt.trim();
       if (!trimmed) return;
-      if (stepIdx >= QUESTIONS.length) {
-        messages.push({ role: 'user', text: trimmed });
-        const budgetMan = parseBudgetManwon(trimmed);
+
+      // 1) Budget target intent works at ANY consultation step (or after completion)
+      const budgetMan = parseBudgetManwon(trimmed);
       if (budgetMan >= 1000 && /(예산|맞춰|만원|천만|정도|이하|안으로)/.test(trimmed)) {
         messages.push({ role: 'user', text: trimmed });
-        const { preset, res } = applyBudgetTarget(budgetMan, data);
+        const { preset, res, assumed32 } = applyBudgetTarget(budgetMan, data);
         lastUpdatedCats = ['300', '400', '500', '700', '800', '1000', '1100'];
+        const pyeongNote = assumed32
+          ? `\n(현재 평형 선택 전이라 **32평 기준**으로 맞췄으며, 평형을 고르시면 자동 재계산됩니다.)`
+          : `\n• **턴키 예상:** ${fmtWon(res.finalTurnkey)} / **반셀프 예상:** ${fmtWon(res.finalHalfSelf)}`;
         messages.push({
           role: 'bot',
-          text: `고객님 목표 예산 **${budgetMan.toLocaleString()}만 원**에 맞춰 **[${preset.name}]** 조합으로 자동 세팅했어요! 😊\n• **턴키 예상:** ${fmtWon(res.finalTurnkey)} / **반셀프 예상:** ${fmtWon(res.finalHalfSelf)}\n우측 견적서에서 세부 항목을 바로 확인해 보세요.`
+          text: `고객님 목표 예산 **${budgetMan.toLocaleString()}만 원**에 맞춰 **[${preset.name}]** 조합으로 자동 세팅했어요! 😊${pyeongNote}\n우측 견적서에서 세부 항목을 바로 확인해 보세요.`
         });
         renderChat();
         renderQuote();
@@ -3066,12 +3078,35 @@
         return;
       }
 
-      if (isUserQuestion(trimmed)) {
-          messages.push({ role: 'bot', text: answerConsultationQuestion(trimmed, QUESTIONS[QUESTIONS.length - 1]) });
-        } else {
-          messages.push({ role: 'bot', text: "이미 10단계 견적 산출이 완료되었습니다. 조건을 바꾸시려면 상단의 '새 상담' 또는 '이전 질문'을 눌러주세요." });
+      // 2) Multi-space / concept intent works even if user isn't currently on step 2 (q_concept)
+      const curQ = stepIdx < QUESTIONS.length ? QUESTIONS[stepIdx] : null;
+      if ((!curQ || curQ.id !== 'q_concept') && /(거실|안방|작은방|욕실|화장실)/.test(trimmed) && /(화사|아늑|따뜻|시크|모던|우드|그레이|베이지|호텔|화이트|깔끔)/.test(trimmed) && !isUserQuestion(trimmed)) {
+        messages.push({ role: 'user', text: trimmed });
+        const okMulti = parseMultiSpaceConcept(trimmed, data);
+        if (!okMulti) {
+          data.customDesignText = trimmed;
         }
+        lastUpdatedCats = ['1100', '1000', '800'];
+        const nextHint = curQ ? `\n현재 단계인 **[${curQ.title}]**도 아래에서 이어서 선택해 주세요.` : '';
+        messages.push({
+          role: 'bot',
+          text: `말씀하신 공간별 분위기를 **디자인 컨셉(${data.customDesignText || trimmed})**에 바로 반영했어요! 🎨${nextHint}`
+        });
         renderChat();
+        renderQuote();
+        if (activeRightTab === 'preview') renderPreviewCanvas(false);
+        return;
+      }
+
+      // 3) Post-completion (stepIdx >= QUESTIONS.length)
+      if (stepIdx >= QUESTIONS.length) {
+        messages.push({ role: 'user', text: trimmed });
+        if (isUserQuestion(trimmed)) {
+          handleQuestionAsync(trimmed, QUESTIONS[QUESTIONS.length - 1]);
+        } else {
+          messages.push({ role: 'bot', text: "이미 11단계 견적 산출이 완료되었습니다. 조건을 바꾸시려면 수정할 답변 말풍선을 누르거나 상단의 '새 상담'을 이용해 주세요." });
+          renderChat();
+        }
         return;
       }
 
