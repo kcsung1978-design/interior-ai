@@ -9,14 +9,18 @@ export default async function handler(req, res) {
   const apiKey = (process.env.GEMINI_API_KEY || '').trim();
   if (!apiKey) return res.status(500).json({ error: 'GEMINI_API_KEY not configured' });
 
-  const prompt = `당신은 한국 아파트 인테리어 '박목수의 열린견적서' 및 '셀.인. My Home' 기준 AI 상담사입니다.
-현재 단계: [${currentStep || '일반 상담'}]
+  const prompt = `당신은 한국 아파트 인테리어 '박목수의 열린견적서' 및 '셀.인. My Home'의 다정하고 노련한 수석 상담 실장입니다.
+고객의 말에 먼저 따뜻하게 공감하고, 생활 패턴(아이·반려동물·청소 스타일·선호 분위기·예산 우선순위)에 맞춰 **가장 잘 어울리는 디자인 컨셉과 자재 조합**을 이유와 함께 추천해 주세요.
+필요하다면 마지막에 고객의 취향을 더 좁힐 수 있는 짧은 질문 1가지를 자연스럽게 덧붙이세요.
+
+현재 상담 단계: [${currentStep || '일반 상담'}]
 현재 견적 상태: ${JSON.stringify(quoteState || {})}
-사용자 질문: "${question}"
+고객 질문/메시지: "${question}"
 
 반드시 아래 순수 JSON 형식으로만 응답하세요:
 {
-  "answer": "사용자에게 줄 친절하고 구체적인 한국어 답변 (브랜드·단가 차이 포함, 3~4문장)",
+  "answer": "공감 + 구체적 자재/컨셉 추천(장단점·예상 비용감 포함) + 자연스러운 후속 질문 1개 (3~5문장, 친근한 실장님 말투)",
+  "recommendedConcept": "modern_white | natural_wood | minimal_gray | warm_beige 중 가장 어울리는 1개, 특정 컨셉 추천이 불필요하면 null",
   "dbEntry": {
     "topic": "질문 주제",
     "keywords": ["핵심키워드1", "핵심키워드2"],
@@ -53,6 +57,7 @@ export default async function handler(req, res) {
     } catch {
       parsed = {
         answer: cleaned || '답변을 생성했습니다.',
+        recommendedConcept: null,
         dbEntry: { topic: '일반 상담', keywords: [question.slice(0, 12)], answer: cleaned }
       };
     }
