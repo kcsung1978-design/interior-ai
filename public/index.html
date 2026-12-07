@@ -47,7 +47,7 @@
         </div>
         <div>
           <h1 class="text-base font-bold text-slate-900 sm:text-lg">인테리어 AI 상담 &amp; 실시간 견적서</h1>
-          <p class="text-xs text-slate-500">단지·평면도 조회 · 11단계 상담 · 반셀프 vs 턴키 · 예상 이미지 (v35)</p>
+          <p class="text-xs text-slate-500">단지·평면도 조회 · 11단계 상담 · 반셀프 vs 턴키 · 예상 이미지 (v36)</p>
         </div>
       </div>
 
@@ -299,15 +299,23 @@
           </div>
         </div>
 
-        <!-- SVG Floor Plan Container -->
-        <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4">
-          <div id="floorplan-svg-wrap" class="mx-auto max-w-xl"></div>
-          <div class="mt-3 flex flex-wrap items-center justify-center gap-4 text-[11px] text-slate-600">
-            <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-4 rounded-sm bg-sky-300 border border-sky-600"></span> 샷시(창호 200)</span>
-            <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-4 rounded-sm bg-amber-300 border border-amber-700"></span> 목문(목공사 1200)</span>
-            <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-4 rounded-sm bg-emerald-100 border border-dashed border-emerald-600"></span> 발코니 확장(100)</span>
+        <!-- Floorplan-based Base Real Image (Replaces 2D Schematic) -->
+        <div id="fp-real-showcase-box" class="rounded-2xl border border-indigo-200 bg-white p-3.5 space-y-2.5 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div class="text-xs font-bold text-slate-900">🏠 올려진 평면도 기반 기본 실사 이미지</div>
+              <p class="text-[11px] text-slate-500">평면도 구조를 바탕으로 기본 인테리어 실사 이미지를 생성해, 컨셉 변경 시 비교 기준으로 사용합니다.</p>
+            </div>
+            <button type="button" id="btn-fp-gen-base-real" class="rounded-xl bg-indigo-600 px-3 py-1.5 text-xs font-bold text-white shadow-sm hover:bg-indigo-700">✨ 평면도 기반 기본 실사 생성</button>
+          </div>
+          <div id="fp-base-real-wrap" class="overflow-hidden rounded-xl border border-slate-200 bg-slate-100">
+            <img id="fp-base-real-img" src="" alt="평면도 기반 기본 실사 이미지" class="hidden w-full aspect-video object-cover" />
+            <div id="fp-base-real-empty" class="flex flex-col items-center justify-center py-10 px-4 text-center text-xs text-slate-500">
+              <span>상단에서 평면도를 올리신 뒤 <strong>[평면도 기반 기본 실사 생성]</strong>을 누르시면 실제 구조에 맞춘 기본 실사 이미지가 여기에 표시됩니다.</span>
+            </div>
           </div>
         </div>
+        <div id="floorplan-svg-wrap" class="hidden"></div>
 
         <!-- Extracted Quantities Grid -->
         <div class="grid gap-2.5 sm:grid-cols-4">
@@ -437,7 +445,7 @@
         <div class="rounded-2xl border border-slate-200 bg-white p-3 space-y-2.5 shadow-sm">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="inline-flex rounded-lg bg-slate-100 p-0.5 text-[11px] font-bold">
-              <button type="button" id="btn-cmp-mode-ba" class="rounded-md bg-white px-2.5 py-1 text-blue-600 shadow-sm">🔄 시공 전·후 비교 스크롤</button>
+              <button type="button" id="btn-cmp-mode-ba" class="rounded-md bg-white px-2.5 py-1 text-blue-600 shadow-sm">🔄 기본 실사 vs 선택 컨셉 비교</button>
               <button type="button" id="btn-cmp-mode-concept" class="rounded-md px-2.5 py-1 text-slate-600 hover:text-slate-900">🎨 컨셉별 비교 스크롤</button>
             </div>
             <span id="ai-real-model-badge" class="text-[11px] font-semibold text-indigo-700">평면도 기반 실사 이미지 비교 뷰어</span>
@@ -2250,12 +2258,14 @@
 
       if (previewCompareMode === 'ba') {
         if (cmpControls) { cmpControls.classList.add('hidden'); cmpControls.classList.remove('flex'); }
-        if (leftLabel) leftLabel.textContent = uploadedFloorplanState.dataUrl ? '시공 전 (업로드 평면도)' : '시공 전 (기존 상태)';
-        if (rightLabel) rightLabel.textContent = `시공 후 (${preset.label} 실사)`;
-        if (capLeft) capLeft.textContent = '시공 전';
-        if (capRight) capRight.textContent = '시공 후(실사)';
+        const basePreset = CONCEPT_PRESETS.modern_white;
+        const baseCache = previewImageCache[buildPreviewCacheKey('modern_white', room, basePreset)];
+        if (leftLabel) leftLabel.textContent = baseCache ? '기본 실사 (평면도 기반)' : '기본 실사 (표준 인테리어)';
+        if (rightLabel) rightLabel.textContent = `선택 컨셉 (${preset.label} 실사)`;
+        if (capLeft) capLeft.textContent = '기본 실사';
+        if (capRight) capRight.textContent = `${preset.label}`;
 
-        leftImg.src = getBeforeReferenceUrl();
+        leftImg.src = (baseCache && baseCache.url) ? baseCache.url : await generateConceptBoardDataUrl('modern_white', room);
         const cacheKey = buildPreviewCacheKey(styleKey, room, preset);
         const cached = previewImageCache[cacheKey];
         if (cached && cached.url) {
@@ -2761,15 +2771,33 @@
               `).join('')}
               ${q.id === 'q_concept' ? (() => {
                 const cp = CONCEPT_PRESETS[data.designConcept] || CONCEPT_PRESETS.modern_white;
+                const moodCards = [
+                  { id: 'modern_white', title: '모던 화이트', desc: '화사한 화이트·밝은 우드', bg: 'from-slate-50 via-white to-sky-50', bar: '#e2e8f0', accent: '#38bdf8' },
+                  { id: 'natural_wood', title: '내추럴 우드&화이트', desc: '따뜻한 오크·내추럴 톤', bg: 'from-amber-50 via-stone-50 to-orange-50', bar: '#d97706', accent: '#f59e0b' },
+                  { id: 'minimal_gray', title: '미니멀 그레이', desc: '시크한 웜그레이·무문선', bg: 'from-slate-200 via-slate-100 to-zinc-200', bar: '#475569', accent: '#64748b' },
+                  { id: 'warm_beige', title: '웜 베이지 호텔식', desc: '아늑한 베이지·간접등', bg: 'from-stone-200 via-amber-50 to-stone-100', bar: '#a8a29e', accent: '#d6d3d1' }
+                ];
                 return `
-                  <div class="rounded-xl border border-indigo-200 bg-indigo-50/70 px-3 py-2 text-[11px] text-indigo-950 flex flex-wrap items-center justify-between gap-2">
-                    <div>
+                  <div class="w-full space-y-2">
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                      ${moodCards.map(mc => {
+                        const active = data.designConcept === mc.id;
+                        return `
+                          <button type="button" data-q2-mood="${mc.id}" class="q2-mood-card text-left rounded-xl border p-2 bg-gradient-to-br ${mc.bg} transition ${active ? 'border-indigo-600 ring-2 ring-indigo-500/30 shadow-sm' : 'border-slate-200 hover:border-indigo-300'}">
+                            <div class="flex items-center gap-1.5 mb-1">
+                              <span class="h-3 w-3 rounded-full border border-black/10" style="background:${mc.bar}"></span>
+                              <span class="h-3 w-3 rounded-full border border-black/10" style="background:${mc.accent}"></span>
+                            </div>
+                            <div class="text-[11px] font-bold text-slate-800 truncate">${mc.title}</div>
+                            <div class="text-[10px] text-slate-500 truncate">${mc.desc}</div>
+                          </button>
+                        `;
+                      }).join('')}
+                    </div>
+                    <div class="rounded-xl border border-indigo-200 bg-indigo-50/70 px-3 py-2 text-[11px] text-indigo-950">
                       <span class="font-bold">추천 자재(${cp.label}):</span>
                       <span>${cp.floorLabel} · ${cp.wallLabel} · ${cp.elecLabel} · ${cp.designTags.join(', ')}</span>
                     </div>
-                    <button type="button" id="btn-q2-concept-preview" class="inline-flex items-center gap-1 rounded-lg bg-indigo-600 px-2.5 py-1.5 text-[11px] font-bold text-white shadow-sm hover:bg-indigo-700">
-                      <span>✨ 올린 평면도로 예상 이미지 만들기</span>
-                    </button>
                   </div>
                 `;
               })() : ''}
@@ -2821,10 +2849,14 @@
               }
             });
           }
-          const q2PreviewBtn = document.getElementById('btn-q2-concept-preview');
-          if (q2PreviewBtn) {
-            q2PreviewBtn.addEventListener('click', () => generateQ2ConceptPreview(q2PreviewBtn));
-          }
+          chipsBox.querySelectorAll('.q2-mood-card').forEach(card => {
+            card.addEventListener('click', () => {
+              applyConceptPreset(card.dataset.q2Mood, data);
+              lastUpdatedCats = q.cats;
+              renderChat();
+              renderQuote();
+            });
+          });
         } else {
           chipsBox.innerHTML = `
             <div class="w-full space-y-2">
@@ -3660,6 +3692,50 @@
       document.getElementById('cmp-right-concept')?.addEventListener('change', () => updateRealCompareView());
       document.getElementById('btn-cta-gen-real')?.addEventListener('click', () => {
         document.getElementById('btn-ai-real-image')?.click();
+      });
+      document.getElementById('btn-fp-gen-base-real')?.addEventListener('click', async () => {
+        const btn = document.getElementById('btn-fp-gen-base-real');
+        const imgEl = document.getElementById('fp-base-real-img');
+        const emptyEl = document.getElementById('fp-base-real-empty');
+        const basePreset = CONCEPT_PRESETS.modern_white;
+        const room = 'living';
+        const cacheKey = buildPreviewCacheKey('modern_white', room, basePreset);
+        if (btn) { btn.disabled = true; btn.textContent = '⏳ 기본 실사 생성 중...'; }
+        try {
+          const res = await fetch('/api/preview-image', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              room,
+              style: 'modern_white',
+              pyeong: data.pyeong || 32,
+              bayType: data.bayType,
+              floorName: basePreset.floorLabel,
+              wallName: basePreset.wallLabel,
+              woodSpecs: data.woodItems.join(', '),
+              lighting: basePreset.elecLabel,
+              designTags: basePreset.designTags,
+              customDesign: '',
+              floorplanBase64: uploadedFloorplanState.base64,
+              floorplanMimeType: uploadedFloorplanState.mimeType
+            })
+          });
+          const j = await res.json().catch(() => ({}));
+          const url = (res.ok && j.imageDataUrl) ? j.imageDataUrl : await generateConceptBoardDataUrl('modern_white', room);
+          previewImageCache[cacheKey] = { url, isAi: Boolean(res.ok && j.imageDataUrl) };
+          if (res.ok && j.imageDataUrl) incDailyAiCount();
+          if (imgEl && url) {
+            imgEl.src = url;
+            imgEl.classList.remove('hidden');
+            if (emptyEl) emptyEl.classList.add('hidden');
+          }
+          if (typeof updateRealCompareView === 'function') updateRealCompareView();
+          showToast('평면도 기반 기본 실사 이미지를 생성했습니다!');
+        } catch (_) {
+          showToast('기본 실사 이미지 생성 중 오류가 발생했습니다.');
+        } finally {
+          if (btn) { btn.disabled = false; btn.textContent = '✨ 평면도 기반 기본 실사 생성'; }
+        }
       });
       document.getElementById('btn-regen-preview').addEventListener('click', () => renderPreviewCanvas(true));
       document.getElementById('btn-ai-real-image').addEventListener('click', async () => {
