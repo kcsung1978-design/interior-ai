@@ -47,7 +47,7 @@
         </div>
         <div>
           <h1 class="text-base font-bold text-slate-900 sm:text-lg">인테리어 AI 상담 &amp; 실시간 견적서</h1>
-          <p class="text-xs text-slate-500">단지·평면도 조회 · 11단계 상담 · 반셀프 vs 턴키 · 예상 이미지 (v34)</p>
+          <p class="text-xs text-slate-500">단지·평면도 조회 · 11단계 상담 · 반셀프 vs 턴키 · 예상 이미지 (v35)</p>
         </div>
       </div>
 
@@ -366,7 +366,7 @@
       </div>
 
       <!-- TAB 3: Post-Renovation Preview Image Studio -->
-      <div id="view-preview" class="chat-scroll hidden flex-1 min-h-0 space-y-4 overflow-y-auto p-4 sm:p-5 no-print">
+      <div id="view-preview" class="chat-scroll hidden flex-1 min-h-0 space-y-3.5 overflow-y-auto p-4 sm:p-5 no-print">
         <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3">
           <div class="flex flex-wrap items-center gap-2">
             <label class="text-xs font-semibold text-slate-700">공간:</label>
@@ -389,21 +389,35 @@
           <div class="flex flex-wrap items-center gap-1.5">
             <button id="btn-ai-real-image" type="button" class="inline-flex items-center gap-1 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-bold text-white shadow-sm hover:bg-indigo-700">
               <i data-lucide="sparkles" class="h-3.5 w-3.5"></i>
-              <span>AI 실사 이미지 생성</span>
+              <span>평면도 기반 AI 실사 생성</span>
             </button>
-            <button id="btn-regen-preview" type="button" class="inline-flex items-center gap-1 rounded-lg bg-blue-600 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-blue-700">
-              <i data-lucide="wand-2" class="h-3.5 w-3.5"></i>
-              <span>비교 도면</span>
-            </button>
-            <button id="btn-download-preview" type="button" class="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100">
+            <button id="btn-download-ai-real" type="button" class="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100">
               <i data-lucide="download" class="h-3.5 w-3.5"></i>
-              <span>PNG 저장</span>
+              <span>실사 PNG 저장</span>
             </button>
+            <button id="btn-regen-preview" type="button" class="hidden"></button>
+            <button id="btn-download-preview" type="button" class="hidden"></button>
+          </div>
+        </div>
+
+        <!-- Live Concept Switcher + Quote Impact Banner -->
+        <div class="rounded-2xl border border-indigo-200 bg-indigo-50/60 p-3 space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-bold text-indigo-950">🎨 컨셉 변경 시 총 공사금액 즉시 비교</span>
+            <span id="preview-quote-diff-banner" class="rounded-full bg-white px-2.5 py-1 text-[11px] font-bold text-indigo-800 border border-indigo-200">
+              현재 컨셉: 모던 화이트 · 턴키 0원
+            </span>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" data-pconcept="modern_white" class="preview-concept-btn rounded-lg border border-indigo-300 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-700 hover:bg-indigo-600 hover:text-white transition">☀️ 모던 화이트</button>
+            <button type="button" data-pconcept="natural_wood" class="preview-concept-btn rounded-lg border border-indigo-300 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-700 hover:bg-indigo-600 hover:text-white transition">🌿 내추럴 우드&amp;화이트</button>
+            <button type="button" data-pconcept="minimal_gray" class="preview-concept-btn rounded-lg border border-indigo-300 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-700 hover:bg-indigo-600 hover:text-white transition">🖤 미니멀 그레이</button>
+            <button type="button" data-pconcept="warm_beige" class="preview-concept-btn rounded-lg border border-indigo-300 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-700 hover:bg-indigo-600 hover:text-white transition">🏨 웜 베이지 호텔식</button>
           </div>
         </div>
 
         <!-- Desired Design Selector & Free-Text Input (Affects Quote & AI Render) -->
-        <div class="rounded-2xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-2.5">
+        <div class="rounded-2xl border border-slate-200 bg-slate-50/70 p-3 space-y-2">
           <div class="flex items-center justify-between">
             <span class="text-xs font-bold text-slate-800">원하는 디자인 · 특화 시공 (견적 &amp; 실사 이미지 동시 반영)</span>
             <span class="text-[10px] font-semibold text-indigo-600">복수 선택 가능</span>
@@ -419,44 +433,77 @@
           <input id="input-custom-design" type="text" placeholder="원하는 디자인을 직접 입력하세요 (예: 화이트 우드 미니멀, 우물천장 간접등, 따뜻한 호텔식 욕실)..." class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-800 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none">
         </div>
 
-        <!-- AI Photorealistic Render Output -->
-        <div id="ai-real-preview-box" class="hidden rounded-2xl border border-indigo-200 bg-indigo-50/40 p-3 space-y-2">
-          <div class="flex items-center justify-between">
-            <span class="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-800">
-              <i data-lucide="sparkles" class="h-3.5 w-3.5"></i>
-              <span id="ai-real-model-badge">Gemini AI 실사 렌더링 결과</span>
-            </span>
-            <button id="btn-download-ai-real" type="button" class="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-indigo-700 hover:bg-indigo-50">
-              <i data-lucide="download" class="h-3 w-3"></i>
-              <span>실사 PNG 저장</span>
-            </button>
+        <!-- Real-Image Comparison Viewer (Before/After OR Concept vs Concept) -->
+        <div class="rounded-2xl border border-slate-200 bg-white p-3 space-y-2.5 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="inline-flex rounded-lg bg-slate-100 p-0.5 text-[11px] font-bold">
+              <button type="button" id="btn-cmp-mode-ba" class="rounded-md bg-white px-2.5 py-1 text-blue-600 shadow-sm">🔄 시공 전·후 비교 스크롤</button>
+              <button type="button" id="btn-cmp-mode-concept" class="rounded-md px-2.5 py-1 text-slate-600 hover:text-slate-900">🎨 컨셉별 비교 스크롤</button>
+            </div>
+            <span id="ai-real-model-badge" class="text-[11px] font-semibold text-indigo-700">평면도 기반 실사 이미지 비교 뷰어</span>
           </div>
-          <img id="ai-real-preview-img" src="" alt="AI 인테리어 실사 예상 이미지" class="w-full rounded-xl border border-slate-200 object-cover shadow-sm" />
-        </div>
 
-        <!-- Before / After Canvas Preview -->
-        <div class="space-y-2">
-          <div class="relative overflow-hidden rounded-2xl border border-slate-200 bg-slate-900 shadow-sm">
-            <canvas id="preview-canvas" width="900" height="506" class="block w-full h-auto"></canvas>
-            <div id="preview-loading" class="hidden absolute inset-0 items-center justify-center bg-slate-900/60 backdrop-blur-sm text-white">
+          <!-- Concept-vs-Concept selectors (visible in concept compare mode) -->
+          <div id="concept-compare-controls" class="hidden flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs">
+            <div class="flex items-center gap-1.5">
+              <span class="font-bold text-slate-600">왼쪽:</span>
+              <select id="cmp-left-concept" class="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-semibold">
+                <option value="modern_white">모던 화이트</option>
+                <option value="natural_wood">내추럴 우드&amp;화이트</option>
+                <option value="minimal_gray">미니멀 그레이</option>
+                <option value="warm_beige">웜 베이지 호텔식</option>
+              </select>
+            </div>
+            <span id="cmp-price-diff-text" class="text-[11px] font-bold text-indigo-700">좌우 컨셉 금액 차이 계산 중</span>
+            <div class="flex items-center gap-1.5">
+              <span class="font-bold text-slate-600">오른쪽:</span>
+              <select id="cmp-right-concept" class="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-semibold">
+                <option value="modern_white">모던 화이트</option>
+                <option value="natural_wood">내추럴 우드&amp;화이트</option>
+                <option value="minimal_gray">미니멀 그레이</option>
+                <option value="warm_beige" selected>웜 베이지 호텔식</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Interactive Image Wipe Container -->
+          <div id="real-compare-stage" class="relative w-full aspect-video overflow-hidden rounded-xl border border-slate-200 bg-slate-900">
+            <img id="cmp-img-right" src="" alt="비교 우측 이미지" class="absolute inset-0 h-full w-full object-cover" />
+            <div id="cmp-left-clip" class="absolute inset-0 overflow-hidden" style="clip-path: inset(0 50% 0 0);">
+              <img id="cmp-img-left" src="" alt="비교 좌측 이미지" class="h-full w-full object-cover" />
+            </div>
+            <div id="cmp-divider-line" class="pointer-events-none absolute inset-y-0 w-0.5 bg-white shadow-[0_0_8px_rgba(0,0,0,0.6)]" style="left: 50%;">
+              <div class="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white px-1.5 py-1 text-[10px] font-bold text-slate-800 shadow">◀ ▶</div>
+            </div>
+            <span id="cmp-label-left" class="pointer-events-none absolute left-2.5 top-2.5 rounded-md bg-slate-900/75 px-2 py-0.5 text-[10px] font-bold text-white">시공 전 (평면/기존)</span>
+            <span id="cmp-label-right" class="pointer-events-none absolute right-2.5 top-2.5 rounded-md bg-indigo-600/90 px-2 py-0.5 text-[10px] font-bold text-white">시공 후 (AI 실사)</span>
+
+            <div id="cmp-empty-cta" class="hidden absolute inset-0 flex-col items-center justify-center gap-2 bg-slate-900/75 p-4 text-center text-white">
+              <p class="text-xs font-semibold">아직 이 컨셉의 AI 실사 이미지가 생성되지 않았습니다.</p>
+              <button type="button" id="btn-cta-gen-real" class="rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-bold text-white shadow hover:bg-indigo-700">✨ 평면도 기반 AI 실사 이미지 생성하기</button>
+            </div>
+
+            <div id="preview-loading" class="hidden absolute inset-0 items-center justify-center bg-slate-900/70 backdrop-blur-sm text-white">
               <div class="flex items-center gap-2 rounded-xl bg-slate-900/90 px-4 py-2.5 text-xs font-semibold">
                 <i data-lucide="loader-2" class="h-4 w-4 animate-spin text-blue-400"></i>
-                <span>선택한 마감재·평면 조건으로 예상 이미지를 렌더링 중...</span>
+                <span>평면도·선택 컨셉으로 AI 실사 이미지를 생성하는 중...</span>
               </div>
             </div>
           </div>
 
-          <!-- Before/After Slider -->
+          <!-- Comparison Range Slider -->
           <div class="flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2">
-            <span class="text-[11px] font-bold text-slate-500">시공 전(구축)</span>
-            <input id="before-after-slider" type="range" min="0" max="100" value="72" class="flex-1 accent-blue-600 cursor-pointer">
-            <span class="text-[11px] font-bold text-blue-600">시공 후(예상)</span>
+            <span id="slider-caption-left" class="text-[11px] font-bold text-slate-600">시공 전</span>
+            <input id="before-after-slider" type="range" min="0" max="100" value="50" class="flex-1 accent-indigo-600 cursor-pointer">
+            <span id="slider-caption-right" class="text-[11px] font-bold text-indigo-700">시공 후(실사)</span>
           </div>
+
+          <div id="ai-real-preview-box" class="hidden"><img id="ai-real-preview-img" src="" alt="" /></div>
+          <canvas id="preview-canvas" width="900" height="506" class="hidden"></canvas>
         </div>
 
         <!-- Applied Specs Summary for Preview -->
-        <div id="preview-spec-summary" class="rounded-xl border border-slate-200 bg-white p-3.5 text-xs text-slate-700 space-y-1.5"></div>
-      </div>
+        <div id="preview-spec-summary" class="rounded-xl border border-slate-200 bg-white p-3.5 text-xs text-slate-700 space-y-1.5"></div>      </div>
     </section>
 
   </main>
@@ -682,6 +729,9 @@
     let selectedConceptMsgIdx = null;
     let editReturnState = null;
     let pendingBudgetFlow = null;
+    let previewBaselineTurnkey = null;
+    let previewCompareMode = 'ba';
+    let beforeBoardCache = '';
     const previewImageCache = {};
     const DAILY_AI_IMG_LIMIT = 4;
 
@@ -842,124 +892,16 @@
     async function generateQ2ConceptPreview(triggerBtn) {
       const styleKey = data.designConcept || fpSelectedStyle || 'modern_white';
       const preset = CONCEPT_PRESETS[styleKey] || CONCEPT_PRESETS.modern_white;
-      const cacheKey = buildPreviewCacheKey(styleKey, 'living', preset);
-      const fpNote = uploadedFloorplanState.base64 ? '올리신 평면도 구조' : `${data.pyeong}평(${data.bayType.toUpperCase()}) 기준`;
-
-      if (previewImageCache[cacheKey]) {
-        const cached = previewImageCache[cacheKey];
-        messages.push({
-          role: 'bot',
-          text: `${fpNote}에 **${preset.label}** 컨셉을 적용한 시안입니다! (동일 조건 캐시 사용 · 추가 비용 없음)`,
-          imageUrl: cached.url,
-          conceptStyle: styleKey
-        });
-        selectedConceptMsgIdx = messages.length - 1;
-        renderChat();
-        showToast(`♻️ 이미 생성된 ${preset.label} 시안을 불러왔습니다! (추가 비용 0원)`);
-        return;
-      }
-
-      if (getDailyAiCount() >= DAILY_AI_IMG_LIMIT) {
-        const fallbackUrl = await generateConceptBoardDataUrl(styleKey, 'living');
-        previewImageCache[cacheKey] = { url: fallbackUrl, isAi: false };
-        messages.push({
-          role: 'bot',
-          text: `${fpNote}에 **${preset.label}** 컨셉을 적용한 시뮬레이션 이미지입니다! (추천 자재: ${preset.floorLabel} · ${preset.wallLabel} · ${preset.designTags.join(', ')})\n💡 오늘의 AI 실사 생성 한도(${DAILY_AI_IMG_LIMIT}회)를 모두 사용해 무료 내장 컨셉 투시도로 생성했습니다.`,
-          imageUrl: fallbackUrl,
-          conceptStyle: styleKey
-        });
-        selectedConceptMsgIdx = messages.length - 1;
-        renderChat();
-        showToast(`${preset.label} 무료 컨셉 투시도를 생성했습니다!`);
-        return;
-      }
-
-      const origText = triggerBtn ? triggerBtn.innerHTML : '';
-      if (triggerBtn) {
-        triggerBtn.disabled = true;
-        triggerBtn.classList.add('opacity-60');
-        triggerBtn.textContent = '⏳ 예상 이미지 생성 중... (약 10초)';
-      }
-      try {
-        const res = await fetch('/api/preview-image', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            room: 'living',
-            style: styleKey,
-            pyeong: data.pyeong,
-            bayType: data.bayType,
-            floorName: preset.floorLabel,
-            wallName: preset.wallLabel,
-            woodSpecs: data.woodItems.join(', '),
-            lighting: preset.elecLabel,
-            designTags: preset.designTags,
-            customDesign: data.customDesignText,
-            floorplanBase64: uploadedFloorplanState.base64,
-            floorplanMimeType: uploadedFloorplanState.mimeType
-          })
-        });
-        const j = await res.json().catch(() => ({}));
-        if (res.ok && j.imageDataUrl) {
-          incDailyAiCount();
-          previewImageCache[cacheKey] = { url: j.imageDataUrl, isAi: true };
-          messages.push({
-            role: 'bot',
-            text: `${fpNote}에 **${preset.label}** 컨셉을 적용한 AI 예상 이미지입니다! (추천 자재: ${preset.floorLabel} · ${preset.wallLabel} · ${preset.designTags.join(', ')})`,
-            imageUrl: j.imageDataUrl,
-            conceptStyle: styleKey
-          });
-          selectedConceptMsgIdx = messages.length - 1;
-          const fpImg = document.getElementById('fp-preview-img');
-          const fpBox = document.getElementById('fp-preview-result-box');
-          const fpStatus = document.getElementById('fp-preview-status');
-          const aiImg = document.getElementById('ai-real-preview-img');
-          const aiBox = document.getElementById('ai-real-preview-box');
-          if (fpImg) { fpImg.src = j.imageDataUrl; fpImg.classList.remove('hidden'); }
-          if (fpBox) fpBox.classList.remove('hidden');
-          if (fpStatus) fpStatus.textContent = `✅ 생성 완료 (${j.modelUsed || 'Gemini AI'})`;
-          if (aiImg) aiImg.src = j.imageDataUrl;
-          if (aiBox) aiBox.classList.remove('hidden');
-          renderChat();
-          showToast(`${preset.label} 예상 이미지가 채팅창에 표시되었습니다!`);
-        } else {
-          const fallbackUrl = await generateConceptBoardDataUrl(styleKey, 'living');
-          previewImageCache[cacheKey] = { url: fallbackUrl, isAi: false };
-          messages.push({
-            role: 'bot',
-            text: `${fpNote}에 **${preset.label}** 컨셉을 적용한 시뮬레이션 이미지입니다! (추천 자재: ${preset.floorLabel} · ${preset.wallLabel} · ${preset.designTags.join(', ')})\n💡 AI 실사 무료 한도 제한으로 내장 컨셉 투시도로 자동 생성했습니다.`,
-            imageUrl: fallbackUrl,
-            conceptStyle: styleKey
-          });
-          selectedConceptMsgIdx = messages.length - 1;
-          const fpImg = document.getElementById('fp-preview-img');
-          const fpBox = document.getElementById('fp-preview-result-box');
-          const fpStatus = document.getElementById('fp-preview-status');
-          if (fpImg && fallbackUrl) { fpImg.src = fallbackUrl; fpImg.classList.remove('hidden'); }
-          if (fpBox) fpBox.classList.remove('hidden');
-          if (fpStatus) fpStatus.textContent = '✅ 내장 컨셉 투시도 생성 완료 (무료 모드)';
-          renderChat();
-          showToast(`${preset.label} 컨셉 시뮬레이션 이미지를 생성했습니다!`);
-        }
-      } catch (err) {
-        const fallbackUrl = await generateConceptBoardDataUrl(styleKey, 'living');
-        previewImageCache[cacheKey] = { url: fallbackUrl, isAi: false };
-        messages.push({
-          role: 'bot',
-          text: `**${preset.label}** 컨셉 시뮬레이션 이미지입니다! (추천 자재: ${preset.floorLabel} · ${preset.wallLabel})`,
-          imageUrl: fallbackUrl,
-          conceptStyle: styleKey
-        });
-        selectedConceptMsgIdx = messages.length - 1;
-        renderChat();
-        showToast(`${preset.label} 컨셉 시뮬레이션 이미지를 생성했습니다!`);
-      } finally {
-        if (triggerBtn) {
-          triggerBtn.disabled = false;
-          triggerBtn.classList.remove('opacity-60');
-          triggerBtn.innerHTML = origText;
-        }
-      }
+      const fixedUrl = await generateConceptBoardDataUrl(styleKey, 'living');
+      messages.push({
+        role: 'bot',
+        text: `**[${preset.label}]** 분위기 참고 이미지입니다! (추천 자재: ${preset.floorLabel} · ${preset.wallLabel} · ${preset.designTags.join(', ')})\n💡 여기서는 API 비용 없이 분위기만 먼저 확인하고, 최종 견적서 화면의 **[공사 후 예상 이미지]** 탭에서 평면도 기반 **AI 실사 이미지**와 컨셉별 금액 차이를 비교하실 수 있어요.`,
+        imageUrl: fixedUrl,
+        conceptStyle: styleKey
+      });
+      selectedConceptMsgIdx = messages.length - 1;
+      renderChat();
+      showToast(`${preset.label} 분위기 참고 이미지를 표시했습니다 (무료).`);
     }
 
     function mapMoodToConcept(txt) {
@@ -1789,7 +1731,13 @@
         tabs[k].btn.classList.toggle('text-slate-600', !active);
       });
       if (tab === 'floorplan') renderFloorplan();
-      if (tab === 'preview') renderPreviewCanvas(false);
+      if (tab === 'preview') {
+        if (previewBaselineTurnkey === null && data.pyeong > 0) {
+          previewBaselineTurnkey = computeComparison().finalTurnkey;
+        }
+        renderPreviewCanvas(false);
+        if (typeof updateRealCompareView === 'function') updateRealCompareView();
+      }
     }
 
     function computeComparison() {
@@ -2202,6 +2150,150 @@
         }, 550);
       } else {
         drawInteriorScene();
+      }
+    }
+
+    function computeConceptTurnkey(styleKey) {
+      if (!data.pyeong || data.pyeong <= 0) return 0;
+      const saved = {
+        designConcept: data.designConcept,
+        floorType: data.floorType,
+        wallType: data.wallType,
+        elecMode: data.elecMode,
+        designTags: [...data.designTags]
+      };
+      const p = CONCEPT_PRESETS[styleKey] || CONCEPT_PRESETS.modern_white;
+      data.designConcept = styleKey;
+      data.floorType = p.floorType;
+      data.wallType = p.wallType;
+      data.elecMode = p.elecMode;
+      data.designTags = [...p.designTags];
+      const val = computeComparison().finalTurnkey;
+      data.designConcept = saved.designConcept;
+      data.floorType = saved.floorType;
+      data.wallType = saved.wallType;
+      data.elecMode = saved.elecMode;
+      data.designTags = saved.designTags;
+      return val;
+    }
+
+    function getBeforeReferenceUrl() {
+      if (uploadedFloorplanState.dataUrl) return uploadedFloorplanState.dataUrl;
+      if (beforeBoardCache) return beforeBoardCache;
+      try {
+        const c = document.createElement('canvas');
+        c.width = 960; c.height = 540;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillRect(0, 0, 960, 540);
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillRect(40, 40, 880, 460);
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(40, 40, 880, 460);
+        ctx.fillStyle = '#475569';
+        ctx.font = 'bold 26px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('시공 전 (기존 구축 / 평면도 업로드 시 도면 표시)', 480, 260);
+        ctx.font = '18px sans-serif';
+        ctx.fillStyle = '#64748b';
+        ctx.fillText('상단 [평면도 올리기]로 내 집 도면을 올리면 실제 도면과 비교됩니다', 480, 300);
+        beforeBoardCache = c.toDataURL('image/png');
+        return beforeBoardCache;
+      } catch (e) {
+        return '';
+      }
+    }
+
+    async function updateRealCompareView() {
+      const styleKey = data.designConcept || document.getElementById('prev-style')?.value || 'modern_white';
+      const room = document.getElementById('prev-room')?.value || 'living';
+      const preset = CONCEPT_PRESETS[styleKey] || CONCEPT_PRESETS.modern_white;
+      const curTurnkey = computeComparison().finalTurnkey;
+
+      // Update active concept buttons & quote diff banner
+      document.querySelectorAll('.preview-concept-btn').forEach(b => {
+        const active = b.dataset.pconcept === styleKey;
+        b.classList.toggle('bg-indigo-600', active);
+        b.classList.toggle('text-white', active);
+        b.classList.toggle('bg-white', !active);
+        b.classList.toggle('text-slate-700', !active);
+      });
+      const diffBanner = document.getElementById('preview-quote-diff-banner');
+      if (diffBanner) {
+        if (curTurnkey <= 0) {
+          diffBanner.textContent = `선택 컨셉: ${preset.label} · 평형 선택 시 금액 비교 표시`;
+        } else {
+          if (previewBaselineTurnkey === null) previewBaselineTurnkey = curTurnkey;
+          const diff = curTurnkey - previewBaselineTurnkey;
+          const diffTxt = diff === 0 ? '기준 동일' : (diff > 0 ? `+${fmtWon(diff)}` : `-${fmtWon(Math.abs(diff))}`);
+          diffBanner.textContent = `적용 컨셉: ${preset.label} · 턴키 ${fmtWon(curTurnkey)} (${diffTxt})`;
+        }
+      }
+
+      const leftImg = document.getElementById('cmp-img-left');
+      const rightImg = document.getElementById('cmp-img-right');
+      const leftLabel = document.getElementById('cmp-label-left');
+      const rightLabel = document.getElementById('cmp-label-right');
+      const capLeft = document.getElementById('slider-caption-left');
+      const capRight = document.getElementById('slider-caption-right');
+      const emptyCta = document.getElementById('cmp-empty-cta');
+      const cmpControls = document.getElementById('concept-compare-controls');
+      const slider = document.getElementById('before-after-slider');
+      const clipEl = document.getElementById('cmp-left-clip');
+      const divLine = document.getElementById('cmp-divider-line');
+
+      if (!leftImg || !rightImg || !slider) return;
+      const val = parseInt(slider.value || '50', 10);
+      if (clipEl) clipEl.style.clipPath = `inset(0 ${100 - val}% 0 0)`;
+      if (divLine) divLine.style.left = `${val}%`;
+
+      if (previewCompareMode === 'ba') {
+        if (cmpControls) { cmpControls.classList.add('hidden'); cmpControls.classList.remove('flex'); }
+        if (leftLabel) leftLabel.textContent = uploadedFloorplanState.dataUrl ? '시공 전 (업로드 평면도)' : '시공 전 (기존 상태)';
+        if (rightLabel) rightLabel.textContent = `시공 후 (${preset.label} 실사)`;
+        if (capLeft) capLeft.textContent = '시공 전';
+        if (capRight) capRight.textContent = '시공 후(실사)';
+
+        leftImg.src = getBeforeReferenceUrl();
+        const cacheKey = buildPreviewCacheKey(styleKey, room, preset);
+        const cached = previewImageCache[cacheKey];
+        if (cached && cached.url) {
+          rightImg.src = cached.url;
+          if (emptyCta) { emptyCta.classList.add('hidden'); emptyCta.classList.remove('flex'); }
+        } else {
+          rightImg.src = '';
+          if (emptyCta) { emptyCta.classList.remove('hidden'); emptyCta.classList.add('flex'); }
+        }
+      } else {
+        if (cmpControls) { cmpControls.classList.remove('hidden'); cmpControls.classList.add('flex'); }
+        const leftKey = document.getElementById('cmp-left-concept')?.value || 'modern_white';
+        const rightKey = document.getElementById('cmp-right-concept')?.value || 'warm_beige';
+        const lp = CONCEPT_PRESETS[leftKey] || CONCEPT_PRESETS.modern_white;
+        const rp = CONCEPT_PRESETS[rightKey] || CONCEPT_PRESETS.warm_beige;
+        if (leftLabel) leftLabel.textContent = `왼쪽: ${lp.label}`;
+        if (rightLabel) rightLabel.textContent = `오른쪽: ${rp.label}`;
+        if (capLeft) capLeft.textContent = lp.label;
+        if (capRight) capRight.textContent = rp.label;
+
+        const lCache = previewImageCache[buildPreviewCacheKey(leftKey, room, lp)];
+        const rCache = previewImageCache[buildPreviewCacheKey(rightKey, room, rp)];
+        leftImg.src = (lCache && lCache.url) ? lCache.url : await generateConceptBoardDataUrl(leftKey, room);
+        rightImg.src = (rCache && rCache.url) ? rCache.url : await generateConceptBoardDataUrl(rightKey, room);
+        if (emptyCta) { emptyCta.classList.add('hidden'); emptyCta.classList.remove('flex'); }
+
+        const diffEl = document.getElementById('cmp-price-diff-text');
+        if (diffEl) {
+          if (!data.pyeong || data.pyeong <= 0) {
+            diffEl.textContent = `${lp.label} vs ${rp.label} (평형 선택 시 차액 표시)`;
+          } else {
+            const lt = computeConceptTurnkey(leftKey);
+            const rt = computeConceptTurnkey(rightKey);
+            const dAmt = rt - lt;
+            const dStr = dAmt === 0 ? '금액 동일' : (dAmt > 0 ? `우측 +${fmtWon(dAmt)}` : `우측 -${fmtWon(Math.abs(dAmt))}`);
+            diffEl.textContent = `${fmtWon(lt)} vs ${fmtWon(rt)} (${dStr})`;
+          }
+        }
       }
     }
 
@@ -3523,9 +3615,52 @@
       document.getElementById('rtab-floorplan').addEventListener('click', () => switchRightTab('floorplan'));
       document.getElementById('rtab-preview').addEventListener('click', () => switchRightTab('preview'));
 
-      document.getElementById('prev-room').addEventListener('change', () => renderPreviewCanvas(false));
-      document.getElementById('prev-style').addEventListener('change', () => renderPreviewCanvas(false));
-      document.getElementById('before-after-slider').addEventListener('input', () => drawInteriorScene());
+      document.getElementById('prev-room').addEventListener('change', () => { renderPreviewCanvas(false); updateRealCompareView(); });
+      document.getElementById('prev-style').addEventListener('change', (e) => {
+        applyConceptPreset(e.target.value, data);
+        renderQuote();
+        renderPreviewCanvas(false);
+        updateRealCompareView();
+      });
+      document.getElementById('before-after-slider').addEventListener('input', () => updateRealCompareView());
+
+      document.querySelectorAll('.preview-concept-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const styleKey = btn.dataset.pconcept;
+          applyConceptPreset(styleKey, data);
+          renderQuote();
+          renderPreviewCanvas(false);
+          updateRealCompareView();
+          const p = CONCEPT_PRESETS[styleKey];
+          showToast(`[${p ? p.label : styleKey}] 컨셉으로 변경되어 견적에 반영되었습니다.`);
+        });
+      });
+
+      const btnBa = document.getElementById('btn-cmp-mode-ba');
+      const btnCmp = document.getElementById('btn-cmp-mode-concept');
+      if (btnBa && btnCmp) {
+        btnBa.addEventListener('click', () => {
+          previewCompareMode = 'ba';
+          btnBa.classList.add('bg-white', 'text-blue-600', 'shadow-sm');
+          btnBa.classList.remove('text-slate-600');
+          btnCmp.classList.remove('bg-white', 'text-blue-600', 'shadow-sm');
+          btnCmp.classList.add('text-slate-600');
+          updateRealCompareView();
+        });
+        btnCmp.addEventListener('click', () => {
+          previewCompareMode = 'concept';
+          btnCmp.classList.add('bg-white', 'text-blue-600', 'shadow-sm');
+          btnCmp.classList.remove('text-slate-600');
+          btnBa.classList.remove('bg-white', 'text-blue-600', 'shadow-sm');
+          btnBa.classList.add('text-slate-600');
+          updateRealCompareView();
+        });
+      }
+      document.getElementById('cmp-left-concept')?.addEventListener('change', () => updateRealCompareView());
+      document.getElementById('cmp-right-concept')?.addEventListener('change', () => updateRealCompareView());
+      document.getElementById('btn-cta-gen-real')?.addEventListener('click', () => {
+        document.getElementById('btn-ai-real-image')?.click();
+      });
       document.getElementById('btn-regen-preview').addEventListener('click', () => renderPreviewCanvas(true));
       document.getElementById('btn-ai-real-image').addEventListener('click', async () => {
         const loadingEl = document.getElementById('preview-loading');
@@ -3559,17 +3694,24 @@
           });
           const j = await res.json();
           if (res.ok && j.imageDataUrl) {
+            const pObj = CONCEPT_PRESETS[style] || CONCEPT_PRESETS.modern_white;
+            previewImageCache[buildPreviewCacheKey(style, room, pObj)] = { url: j.imageDataUrl, isAi: true };
+            incDailyAiCount();
             imgEl.src = j.imageDataUrl;
             badgeEl.textContent = `Gemini AI 실사 렌더링 (${j.modelUsed || 'image'})`;
-            boxEl.classList.remove('hidden');
+            updateRealCompareView();
             showToast('AI 실사 예상 이미지를 생성했습니다!');
           } else {
             const fallbackUrl = await generateConceptBoardDataUrl(document.getElementById('prev-style').value, document.getElementById('prev-room').value);
             if (fallbackUrl) {
+              const styleKeyFb = document.getElementById('prev-style').value;
+              const roomFb = document.getElementById('prev-room').value;
+              const pObjFb = CONCEPT_PRESETS[styleKeyFb] || CONCEPT_PRESETS.modern_white;
+              previewImageCache[buildPreviewCacheKey(styleKeyFb, roomFb, pObjFb)] = { url: fallbackUrl, isAi: false };
               imgEl.src = fallbackUrl;
-              badgeEl.textContent = '내장 컨셉 투시도 (AI 무료 한도 대체)';
-              boxEl.classList.remove('hidden');
-              showToast('내장 컨셉 투시도로 이미지를 생성했습니다!');
+              badgeEl.textContent = '내장 컨셉 시안 (AI 무료 한도 대체)';
+              updateRealCompareView();
+              showToast('내장 컨셉 시안 이미지를 생성했습니다!');
             } else {
               showToast(`실사 생성 실패: ${j.detail || j.error || '잠시 후 다시 시도해 주세요.'}`);
             }
