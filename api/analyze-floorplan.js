@@ -35,7 +35,7 @@ export default async function handler(req, res) {
   "summary": "도면 구조 한 줄 한국어 요약 (예: 3Bay 판상형 · 34평 · 방3·욕실2)"
 }`;
 
-  const models = ['gemini-2.5-flash', 'gemini-2.0-flash'];
+  const models = ['gemini-3.5-flash-lite', 'gemini-2.5-flash'];
   let lastError = null;
 
   for (const model of models) {
