@@ -5124,7 +5124,7 @@
       }
       const cmp = typeof computeComparison === 'function' ? computeComparison() : null;
       const turnkeyTxt = cmp ? `${Math.round(cmp.finalTurnkey / 10000).toLocaleString()}만 원` : '';
-      const selfTxt = cmp ? `${Math.round(cmp.finalSelf / 10000).toLocaleString()}만 원` : '';
+      const selfTxt = cmp ? `${Math.round(cmp.finalHalfSelf / 10000).toLocaleString()}만 원` : '';
       document.getElementById('survey-quote-snapshot').textContent =
         `확인한 견적 조건: ${data.complexName || data.housingType} ${data.pyeong}평 · 반셀프 ${selfTxt} / 턴키 ${turnkeyTxt}`;
       document.getElementById('survey-pyeong').value = `${data.pyeong}평`;

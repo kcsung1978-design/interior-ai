@@ -116,13 +116,16 @@ export default async function handler(req, res) {
 
     // 1. Save to Supabase consult_logs first to obtain unique logId for reportUrl
     let dbSaved = false;
+    let dbError = null;
     let logId = null;
     let reportUrl = '';
     const preliminaryText = buildAlertMessage(type, payload, '');
+    const sbUrl = String(process.env.SUPABASE_URL || '').trim().replace(/\/+$/, '');
+    const sbKey = String(process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
 
-    if (process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    if (sbUrl && sbKey) {
       try {
-        const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY);
+        const supabase = createClient(sbUrl, sbKey);
         const { data: inserted, error } = await supabase
           .from('consult_logs')
           .insert({
@@ -140,14 +143,24 @@ export default async function handler(req, res) {
           dbSaved = true;
           logId = inserted.id;
           reportUrl = `${getBaseUrl(req)}/api/report?id=${encodeURIComponent(logId)}`;
+        } else if (error) {
+          dbError = error.message || String(error);
+          console.error('[notify] Supabase insert error:', dbError);
         }
-      } catch (_) {
+      } catch (err) {
         dbSaved = false;
+        dbError = err?.message || String(err);
+        console.error('[notify] Supabase exception:', dbError);
       }
+    } else {
+      dbError = 'SUPABASE_URL 또는 SUPABASE_SERVICE_ROLE_KEY 누락';
     }
 
     const adminUrl = `${getBaseUrl(req)}/?admin=1`;
-    const messageText = buildAlertMessage(type, payload, reportUrl, adminUrl);
+    let messageText = buildAlertMessage(type, payload, reportUrl, adminUrl);
+    if (!reportUrl && type !== 'approval_request' && dbError) {
+      messageText += `\n• ⚠️ 견적서 링크 미생성 원인: ${dbError}`;
+    }
 
     // 2. Dispatch real-time alerts to configured channels in parallel
     const results = await Promise.allSettled([
@@ -157,7 +170,7 @@ export default async function handler(req, res) {
     ]);
 
     const deliveries = results.map(r => (r.status === 'fulfilled' ? r.value : { ok: false, error: String(r.reason) }));
-    return res.status(200).json({ ok: true, dbSaved, logId, reportUrl, deliveries });
+    return res.status(200).json({ ok: true, dbSaved, dbError, logId, reportUrl, deliveries });
   } catch (err) {
     return res.status(500).json({ ok: false, error: err?.message || 'Notify error' });
   }

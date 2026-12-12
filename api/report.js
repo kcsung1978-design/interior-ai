@@ -20,13 +20,23 @@ export default async function handler(req, res) {
     return res.status(400).send('<h3>잘못된 견적서 링크입니다. (id 누락)</h3>');
   }
 
-  if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+  const sbUrl = String(process.env.SUPABASE_URL || '').trim().replace(/\/+$/, '');
+  const sbKey = String(process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
+  if (!sbUrl || !sbKey) {
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
     return res.status(500).send('<h3>Supabase 환경변수가 설정되지 않았습니다.</h3>');
   }
 
   try {
-    const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY);
+    const supabase = createClient(sbUrl, sbKey);
+    if (id === 'health') {
+      const { data: chk, error: chkErr } = await supabase.from('consult_logs').select('id').limit(1);
+      res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+      if (chkErr) {
+        return res.status(500).send(`Supabase 연결 오류: ${chkErr.message}`);
+      }
+      return res.status(200).send(`Supabase 연결 정상! (consult_logs 접근 성공, 현재 샘플 수: ${(chk || []).length})`);
+    }
     const { data: row, error } = await supabase
       .from('consult_logs')
       .select('*')
