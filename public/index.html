@@ -472,7 +472,6 @@
           <table class="w-full text-left text-xs sm:text-sm">
             <thead class="bg-slate-100 text-[11px] font-semibold text-slate-700">
               <tr>
-                <th class="px-3 py-2.5 w-14">코드</th>
                 <th class="px-3 py-2.5 w-28">공종명</th>
                 <th class="px-3 py-2.5">적용 사양 / 상태</th>
                 <th class="px-3 py-2.5 text-right w-28">반셀프(직영)</th>
@@ -485,7 +484,7 @@
         </div>
 
         <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 text-[11px] leading-relaxed text-slate-500">
-          <strong class="text-slate-700">안내:</strong> 목문(방문·문틀)은 <strong>1200 목공사</strong>에 포함되어 계산됩니다. 반셀프 금액은 업체 이윤(7%) 제외 및 자재 직구 절감분(약 5%)을 반영한 참고치입니다.
+          <strong class="text-slate-700">안내:</strong> 목문(방문·문틀)은 <strong>목공사</strong>에 포함되어 계산됩니다. 반셀프 금액은 업체 이윤(7%) 제외 및 자재 직구 절감분(약 5%)을 반영한 참고치입니다.
         </div>
         <!-- Quote-Gated Free Site Survey CTA -->
         <div id="quote-survey-cta-box" class="rounded-2xl border border-amber-200 bg-[#fbf7f0] p-4 space-y-2 no-print">
@@ -601,7 +600,7 @@
           </div>
           <div class="rounded-xl border border-slate-200 bg-white p-3">
             <div class="text-[11px] text-slate-500">목문(방문·욕실문)</div>
-            <div id="fp-door-cnt" class="mt-0.5 text-sm font-bold text-amber-700">5조 (1200 목공사)</div>
+            <div id="fp-door-cnt" class="mt-0.5 text-sm font-bold text-amber-700">5조 (목공사)</div>
           </div>
           <div class="rounded-xl border border-slate-200 bg-white p-3">
             <div class="text-[11px] text-slate-500">발코니 확장 가능</div>
@@ -793,8 +792,8 @@
   </div>
 
   <!-- Admin AI Agent Modal (Live Modification) -->
-  <div id="modal-admin-agent" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm no-print">
-    <div class="w-full max-w-lg max-h-[90vh] flex flex-col rounded-2xl border border-slate-200 bg-white shadow-xl overflow-hidden">
+  <div id="modal-admin-agent" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-3 sm:p-4 backdrop-blur-sm no-print">
+    <div class="w-full max-w-3xl max-h-[92vh] flex flex-col rounded-2xl border border-slate-200 bg-white shadow-xl overflow-hidden">
       <div class="flex items-center justify-between border-b border-amber-100 bg-amber-50 px-4 py-3">
         <div class="flex items-center gap-2">
           <i data-lucide="sparkles" class="h-4 w-4 text-amber-700"></i>
@@ -835,6 +834,55 @@
           </div>
           <div id="admin-consult-logs" class="chat-scroll max-h-36 space-y-1.5 overflow-y-auto text-[11px] text-slate-700">
             <div class="text-slate-400">상단 비밀번호 입력 후 [서버 기록 불러오기]를 누르면 고객 실측·상담 내역이 표시됩니다.</div>
+          </div>
+        </div>
+        <!-- Admin 재·노·경 Estimate Report Editor -->
+        <div id="admin-report-editor-panel" class="hidden rounded-xl border-2 border-indigo-200 bg-indigo-50/40 p-3 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div class="text-xs font-extrabold text-indigo-950">📐 재·노·경 상세 견적서 편집기 <span id="adm-ed-doc-badge" class="ml-1 rounded bg-indigo-600 px-1.5 py-0.5 text-[10px] text-white">#-</span></div>
+              <div id="adm-ed-customer-info" class="text-[11px] text-slate-600 mt-0.5"></div>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <a id="adm-ed-open-link" href="#" target="_blank" rel="noopener noreferrer" class="rounded-lg border border-indigo-300 bg-white px-2.5 py-1 text-[11px] font-bold text-indigo-700 hover:bg-indigo-50">📄 견적서 열기</a>
+              <button type="button" id="btn-adm-ed-close" class="rounded-lg border border-slate-300 bg-white px-2 py-1 text-[11px] font-semibold text-slate-600 hover:bg-slate-100">닫기</button>
+            </div>
+          </div>
+          <div class="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+            <table class="w-full text-[11px]">
+              <thead class="bg-slate-100 text-slate-700">
+                <tr>
+                  <th class="px-1.5 py-1.5 text-left w-14">번호</th>
+                  <th class="px-1.5 py-1.5 text-left w-24">공종</th>
+                  <th class="px-1.5 py-1.5 text-left">세부 내역명</th>
+                  <th class="px-1.5 py-1.5 text-right w-24">재료비(원)</th>
+                  <th class="px-1.5 py-1.5 text-right w-24">노무비(원)</th>
+                  <th class="px-1.5 py-1.5 text-right w-20">경비(원)</th>
+                  <th class="px-1.5 py-1.5 text-right w-24">합계</th>
+                  <th class="px-1 py-1.5 text-center w-8"></th>
+                </tr>
+              </thead>
+              <tbody id="adm-ed-tbody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <button type="button" id="btn-adm-ed-add-row" class="rounded-lg border border-indigo-300 bg-white px-2.5 py-1 text-[11px] font-bold text-indigo-700 hover:bg-indigo-50">+ 세부 항목 추가</button>
+            <div class="flex flex-wrap items-center gap-2 text-[11px]">
+              <label class="inline-flex items-center gap-1 font-semibold text-slate-700">
+                이윤(%)
+                <input id="adm-ed-margin" type="number" step="0.5" min="0" max="50" value="7" class="w-14 rounded border border-slate-300 bg-white px-1.5 py-0.5 text-right text-xs font-bold">
+              </label>
+              <label class="inline-flex items-center gap-1 font-semibold text-slate-700 cursor-pointer">
+                <input id="adm-ed-vat" type="checkbox" checked class="accent-indigo-600">
+                VAT 10%
+              </label>
+            </div>
+          </div>
+          <input id="adm-ed-memo" type="text" placeholder="관리자 검토 메모 (견적서 상단에 표시됨, 선택 입력)..." class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-[11px]">
+          <div id="adm-ed-totals-bar" class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 rounded-lg bg-white border border-indigo-200 p-2 text-[11px]"></div>
+          <div class="flex items-center justify-between gap-2">
+            <span id="adm-ed-status" class="text-[11px] font-semibold text-slate-500">수정 후 저장하면 고객·관리자 견적서 링크에 즉시 반영됩니다.</span>
+            <button type="button" id="btn-adm-ed-save" class="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-extrabold text-white shadow hover:bg-indigo-700">💾 저장 · 견적서 자동 반영</button>
           </div>
         </div>
         <div id="admin-agent-log" class="chat-scroll max-h-28 space-y-1.5 overflow-y-auto rounded-xl border border-slate-200 bg-slate-50 p-2.5 text-[11px] text-slate-600">
@@ -1635,7 +1683,7 @@
             ]
           },
           {
-            label: '배관 교체(1300)',
+            label: '배관 교체',
             options: [
               { label: '배관 유지', isSelected: (d) => !d.pipeReplace, apply: (d) => { d.pipeReplace = false; } },
               { label: '난방·수도 배관 교체', isSelected: (d) => d.pipeReplace, apply: (d) => { d.pipeReplace = true; } }
@@ -1708,8 +1756,8 @@
       },
       {
         id: 'q4',
-        title: '진행 방식 & 현장 감리',
-        botText: '그렇군요! 그럼 공사는 **모노플랜 책임 턴키**로 맡기실 생각이신가요, 아니면 공정을 직접 나누는 **반셀프 방식**을 보고 계신가요?',
+        title: '진행 방식',
+        botText: '그렇군요! 공사는 **전체 턴키(올수리)**, **반셀프(직영공사)**, **실속 부분수리** 중 어떤 방식으로 생각하고 계신가요? (부분수리를 고르시면 원하시는 공정만 따로 선택하실 수 있습니다!)',
         groups: [
           {
             label: '진행 방식',
@@ -1719,23 +1767,22 @@
               { label: '실속 부분수리', isSelected: (d) => d.mode === '부분수리', apply: (d) => { d.mode = '부분수리'; d.sash = 'none'; d.sashZones = []; d.expand = 'none'; d.expandZones = []; } }
             ]
           },
-
           {
-            label: '반셀프 시공 공정',
+            label: '부분수리 시공 공정 선택',
             multi: true,
-            when: (d) => d.mode === '반셀프(직영)',
+            when: (d) => d.mode === '부분수리',
             options: [
               ['100','확장'],['200','창호'],['300','도기'],['400','수전'],['500','타일'],
-              ['600','가구'],['700','전기'],['800','조명'],['900','도장'],['1000','바닥'],
-              ['1100','도배'],['1200','목공'],['1300','철거'],['1400','시트'],['1500','기타']
+              ['600','가구'],['700','전기'],['800','조명'],['900','철거'],['1000','바닥'],
+              ['1100','도배'],['1200','목공'],['1300','잡자재/보양'],['1400','인테리어필름'],['1500','도장/탄성']
             ].map(([code, nm]) => ({
-              label: `${code} ${nm}`,
+              label: nm,
               isSelected: (d) => d.halfSelfCats.includes(code),
               apply: (d) => toggleArr(d.halfSelfCats, code)
             }))
           }
         ],
-        summaryText: (d) => `${d.mode}${d.mode === '반셀프(직영)' ? ` (선택 ${d.halfSelfCats.length}공정)` : ''}`, 
+        summaryText: (d) => `${d.mode}${d.mode === '부분수리' ? ` (선택 ${d.halfSelfCats.length}공정)` : ''}`, 
         parseText: (txt, d) => {
           if (txt.includes('반셀프') || txt.includes('직영')) d.mode = '반셀프(직영)';
           else if (txt.includes('부분')) { d.mode = '부분수리'; d.sash = 'none'; d.sashZones = []; d.expand = 'none'; d.expandZones = []; }
@@ -1751,7 +1798,7 @@
         botText: '그럼 **창호(샷시)랑 발코니 쪽**은 어떻게 공사하시고 싶은가요?\n기존 샷시를 살릴지, 필요한 곳만 교체하거나 확장할지 골라주세요. (안 건드리실 거면 선택 없이 바로 넘어가셔도 됩니다!)',
         groups: [
           {
-            label: '샷시 부위(200)',
+            label: '샷시 부위',
             multi: true,
             options: [
               { label: '거실', isSelected: (d) => d.sashZones.includes('거실'), apply: (d) => toggleArr(d.sashZones, '거실') },
@@ -1762,7 +1809,7 @@
             ]
           },
           {
-            label: '확장 부위(100)',
+            label: '확장 부위',
             multi: true,
             options: [
               { label: '거실 확장', isSelected: (d) => d.expandZones.includes('거실'), apply: (d) => toggleArr(d.expandZones, '거실') },
@@ -1772,7 +1819,7 @@
             ]
           },
           {
-            label: '현관 중문(200)',
+            label: '현관 중문',
             options: [
               { label: '중문 설치', isSelected: (d) => d.middleDoor, apply: (d) => { d.middleDoor = true; } },
               { label: '중문 제외', isSelected: (d) => !d.middleDoor, apply: (d) => { d.middleDoor = false; } }
@@ -1860,7 +1907,7 @@
         botText: '욕실 방향이 잡혔네요! 그럼 **주방 싱크대나 신발장, 붙박이장** 같은 가구 쪽은 어떻게 하실 계획이신가요?',
         groups: [
           {
-            label: '가구 선택(600)',
+            label: '가구 선택',
             multi: true,
             options: [
               { label: '주방 싱크대', isSelected: (d) => d.kitchen, apply: (d) => { d.kitchen = !d.kitchen; } },
@@ -1868,7 +1915,7 @@
             ]
           },
           {
-            label: '붙박이장(600)',
+            label: '붙박이장',
             options: [
               { label: '없음', isSelected: (d) => d.wardrobeJa === 0, apply: (d) => { d.wardrobeJa = 0; } },
               { label: '3자', isSelected: (d) => d.wardrobeJa === 3, apply: (d) => { d.wardrobeJa = 3; } },
@@ -1905,7 +1952,7 @@
         botText: '좋습니다. 그럼 **바닥재랑 도배 벽지**는 어떤 마감으로 진행하고 싶으신가요?',
         groups: [
           {
-            label: '바닥재(1000)',
+            label: '바닥재',
             options: [
               { label: '친환경 강마루', isSelected: (d) => d.floorType === 'gangmaru', apply: (d) => { d.floorType = 'gangmaru'; } },
               { label: '강화마루', isSelected: (d) => d.floorType === 'ganghwa', apply: (d) => { d.floorType = 'ganghwa'; } },
@@ -1926,7 +1973,7 @@
             ]
           },
           {
-            label: '도배 벽지(1100)',
+            label: '도배 벽지',
             options: [
               { label: '친환경 실크', isSelected: (d) => d.wallType === 'silk', apply: (d) => { d.wallType = 'silk'; } },
               { label: '광폭 합지', isSelected: (d) => d.wallType === 'hapji', apply: (d) => { d.wallType = 'hapji'; } },
@@ -1975,7 +2022,7 @@
         botText: '마감이 깔끔해지겠네요! 그럼 **목공사(방문·몰딩·아트월·간접박스)**랑 **인테리어 필름, 베란다 탄성코트** 쪽은 어디까지 손보실까요?',
         groups: [
           {
-            label: '목공사(1200)',
+            label: '목공사',
             multi: true,
             options: [
               { label: '목문(도어·문틀) 교체', isSelected: (d) => d.woodItems.includes('목문'), apply: (d) => { toggleArr(d.woodItems, '목문'); d.woodDoors = d.woodItems.includes('목문'); } },
@@ -1989,8 +2036,8 @@
             label: '필름·도장',
             multi: true,
             options: [
-              { label: '시트 필름(1400)', isSelected: (d) => d.film, apply: (d) => { d.film = !d.film; } },
-              { label: '발코니 탄성(900)', isSelected: (d) => d.paint, apply: (d) => { d.paint = !d.paint; } }
+              { label: '시트 필름', isSelected: (d) => d.film, apply: (d) => { d.film = !d.film; } },
+              { label: '발코니 탄성', isSelected: (d) => d.paint, apply: (d) => { d.paint = !d.paint; } }
             ]
           }
         ],
@@ -2028,7 +2075,7 @@
             ]
           },
           {
-            label: '조명·전기(700·800)',
+            label: '조명·전기',
             options: [
               { label: '매입등·간접조명', isSelected: (d) => d.elecMode === 'full', apply: (d) => { d.elecMode = 'full'; } },
               { label: '기본 LED 면조명', isSelected: (d) => d.elecMode === 'basic', apply: (d) => { d.elecMode = 'basic'; } }
@@ -2167,10 +2214,11 @@
       const rows = [];
 
       const addRow = (code, name, spec, turnkeyBase) => {
-        const excluded = data.mode === '반셀프(직영)' && !data.halfSelfCats.includes(code);
+        const excluded = data.mode === '부분수리' && !data.halfSelfCats.includes(code);
+        const effTurnkey = excluded ? 0 : turnkeyBase;
         const selfFactor = (code === '200' || code === '1300') ? 0.96 : 0.92;
-        const halfSelf = excluded ? 0 : Math.round(turnkeyBase * selfFactor);
-        rows.push({ code, name, spec: excluded ? `${spec} (반셀프 제외)` : spec, halfSelf, turnkeyBase, excluded });
+        const halfSelf = excluded ? 0 : Math.round(effTurnkey * selfFactor);
+        rows.push({ code, name, spec: excluded ? '제외 (부분수리 미선택)' : spec, halfSelf, turnkeyBase: effTurnkey, excluded });
       };
 
       const expandPriceMap = { '거실': 3310000, '안방': 2100000, '작은방1': 1650000, '작은방2': 1650000 };
@@ -2395,7 +2443,6 @@
         const muted = r.turnkeyBase === 0 ? 'text-slate-400' : 'text-slate-800';
         return `
           <tr class="${flash}">
-            <td class="px-3 py-2 font-mono text-slate-400">${r.code}</td>
             <td class="px-3 py-2 font-semibold ${muted}">${r.name}</td>
             <td class="px-3 py-2 text-slate-500">${r.spec}</td>
             <td class="px-3 py-2 text-right font-medium text-emerald-700 tabular-nums">${fmtWon(r.halfSelf)}</td>
@@ -2406,23 +2453,23 @@
 
       document.getElementById('quote-tfoot').innerHTML = `
         <tr class="border-t border-slate-300">
-          <td colspan="3" class="px-3 py-2 text-right">순공사비 소계</td>
+          <td colspan="2" class="px-3 py-2 text-right">순공사비 소계</td>
           <td class="px-3 py-2 text-right text-emerald-700 tabular-nums">${fmtWon(res.rawHalfSelf)}</td>
           <td class="px-3 py-2 text-right tabular-nums">${fmtWon(res.rawTurnkey)}</td>
         </tr>
         <tr>
-          <td colspan="3" class="px-3 py-1.5 text-right text-slate-500">업체 이윤 (턴키 ${Math.round(adminConfig.turnkeyMarginRate * 100)}% / 반셀프 0%)</td>
+          <td colspan="2" class="px-3 py-1.5 text-right text-slate-500">업체 이윤 (턴키 ${Math.round(adminConfig.turnkeyMarginRate * 100)}% / 반셀프 0%)</td>
           <td class="px-3 py-1.5 text-right text-slate-400 tabular-nums">0원</td>
           <td class="px-3 py-1.5 text-right text-slate-600 tabular-nums">${fmtWon(res.marginAmt)}</td>
         </tr>
 
         <tr>
-          <td colspan="3" class="px-3 py-1.5 text-right text-slate-500">부가세 (턴키 10% / 반셀프 자재 일부)</td>
+          <td colspan="2" class="px-3 py-1.5 text-right text-slate-500">부가세 (턴키 10% / 반셀프 자재 일부)</td>
           <td class="px-3 py-1.5 text-right text-slate-500 tabular-nums">${fmtWon(res.vatHalfSelf)}</td>
           <td class="px-3 py-1.5 text-right text-slate-600 tabular-nums">${fmtWon(res.vatTurnkey)}</td>
         </tr>
         <tr class="bg-blue-50 text-slate-900">
-          <td colspan="3" class="px-3 py-2.5 text-right font-bold">최종 예상 견적 합계</td>
+          <td colspan="2" class="px-3 py-2.5 text-right font-bold">최종 예상 견적 합계</td>
           <td class="px-3 py-2.5 text-right font-bold text-emerald-700 tabular-nums">${fmtWon(res.finalHalfSelf)}</td>
           <td class="px-3 py-2.5 text-right font-bold text-blue-700 tabular-nums">${fmtWon(res.finalTurnkey)}</td>
         </tr>
@@ -2442,7 +2489,7 @@
       document.getElementById('fp-bay-badge').textContent = bay.toUpperCase();
       document.getElementById('fp-area').textContent = `${exclusiveSqm}㎡ (${data.pyeong}평)`;
       document.getElementById('fp-sash-cnt').textContent = data.sashZones.length ? `${data.sashZones.length}부위 (${data.sashZones.join('·')})` : '샷시 유지';
-      document.getElementById('fp-door-cnt').textContent = `${doorCount}조 (1200 목공사)`;
+      document.getElementById('fp-door-cnt').textContent = `${doorCount}조 (목공사)`;
       document.getElementById('fp-balcony').textContent = data.expandZones.length ? `${data.expandZones.join('·')} 확장` : '비확장 유지';
 
       document.querySelectorAll('.bay-preset-btn').forEach(btn => {
@@ -4065,7 +4112,7 @@
         `[인테리어 AI 상담 결과 - 반셀프 vs 턴키 비교]`,
         `조건: ${data.complexName || data.housingType} ${data.pyeong}평 (${data.bayType.toUpperCase()}) / ${data.age} / 방${data.rooms}·욕실${data.baths}`,
         `----------------------------------------`,
-        ...res.rows.map(r => `${r.code} ${r.name}: 반셀프 ${fmtWon(r.halfSelf)} / 턴키 ${fmtWon(r.turnkeyBase)} (${r.spec})`),
+        ...res.rows.map(r => `${r.name}: 반셀프 ${fmtWon(r.halfSelf)} / 턴키 ${fmtWon(r.turnkeyBase)} (${r.spec})`),
         `----------------------------------------`,
         `예상 공기: ${res.estDays}일`,
         `반셀프 예상 총액: ${fmtWon(res.finalHalfSelf)}`,
@@ -5431,7 +5478,8 @@
           ? '<span class="rounded bg-rose-100 px-1.5 py-0.5 text-[10px] font-bold text-rose-700">실측요청</span>'
           : '<span class="rounded bg-blue-100 px-1.5 py-0.5 text-[10px] font-bold text-blue-700">견적상담</span>';
         const dt = l.created_at ? new Date(l.created_at).toLocaleString('ko-KR') : '';
-        items.push(`<div class="rounded-lg border border-emerald-200 bg-white p-2 space-y-0.5"><div class="flex items-center justify-between gap-1">${badge}<span class="text-[10px] text-slate-400">${dt}</span></div><div class="whitespace-pre-line text-[11px] text-slate-700">${(l.summary || '').replace(/</g, '&lt;')}</div></div>`);
+        const reportHref = `/api/report?id=${encodeURIComponent(l.id)}`;
+        items.push(`<div class="rounded-lg border border-emerald-200 bg-white p-2 space-y-1.5"><div class="flex items-center justify-between gap-1"><div class="flex items-center gap-1.5">${badge}<span class="text-[10px] font-bold text-slate-600">#${l.id}</span></div><span class="text-[10px] text-slate-400">${dt}</span></div><div class="whitespace-pre-line text-[11px] text-slate-700">${(l.summary || '').replace(/</g, '&lt;')}</div><div class="flex flex-wrap gap-1.5 pt-1 border-t border-slate-100"><a href="${reportHref}" target="_blank" rel="noopener noreferrer" class="rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-[10.5px] font-bold text-slate-700 hover:bg-slate-100">📄 재·노·경 견적서 보기</a><button type="button" onclick="window.__openAdminReportEditor && window.__openAdminReportEditor(${Number(l.id)})" class="rounded-md bg-indigo-600 px-2 py-1 text-[10.5px] font-bold text-white hover:bg-indigo-700">✏️ 불러와 수정</button></div></div>`);
       });
       if (items.length === 0 && localSurveys.length > 0) {
         localSurveys.slice(0, 10).forEach(r => {
@@ -5519,13 +5567,181 @@
         setTimeout(() => { window.__notifyPendingApprovals(true); }, 300);
       });
 
-      // Open Admin AI modal automatically when accessed via /?admin=1 from alert link
+      // --- ADMIN 재·노·경 ESTIMATE EDITOR ---
+      let adminEditState = { id: null, items: [], marginRate: 0.07, includeVat: true, adminMemo: '' };
+
+      function recalcAdminEditorTotals() {
+        let mat = 0, lab = 0, exp = 0;
+        adminEditState.items.forEach((it, idx) => {
+          const m = Math.max(0, Math.round(Number(it.material) || 0));
+          const l = Math.max(0, Math.round(Number(it.labor) || 0));
+          const e = Math.max(0, Math.round(Number(it.expense) || 0));
+          mat += m; lab += l; exp += e;
+          const sumCell = document.getElementById(`adm-ed-rowsum-${idx}`);
+          if (sumCell) sumCell.textContent = `${(m + l + e).toLocaleString()}원`;
+        });
+        const raw = mat + lab + exp;
+        const mRate = (Number(document.getElementById('adm-ed-margin')?.value) || 0) / 100;
+        const incVat = !!document.getElementById('adm-ed-vat')?.checked;
+        adminEditState.marginRate = mRate;
+        adminEditState.includeVat = incVat;
+        const marginAmt = Math.round(raw * mRate);
+        const vatAmt = incVat ? Math.round((raw + marginAmt) * 0.1) : 0;
+        const finalAmt = Math.floor((raw + marginAmt + vatAmt) / 1000) * 1000;
+        const bar = document.getElementById('adm-ed-totals-bar');
+        if (bar) {
+          bar.innerHTML = `
+            <div><span class="text-slate-500 block text-[10px]">총 재료비</span><strong class="text-slate-800">${mat.toLocaleString()}원</strong></div>
+            <div><span class="text-slate-500 block text-[10px]">총 노무비</span><strong class="text-emerald-700">${lab.toLocaleString()}원</strong></div>
+            <div><span class="text-slate-500 block text-[10px]">총 경비</span><strong class="text-blue-700">${exp.toLocaleString()}원</strong></div>
+            <div><span class="text-amber-700 block text-[10px]">최종 합계 (이윤+VAT)</span><strong class="text-amber-900">${finalAmt.toLocaleString()}원</strong></div>
+          `;
+        }
+      }
+
+      function renderAdminEditorRows() {
+        const tbody = document.getElementById('adm-ed-tbody');
+        if (!tbody) return;
+        const escAttr = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+        tbody.innerHTML = adminEditState.items.map((it, idx) => {
+          const sum = (Number(it.material) || 0) + (Number(it.labor) || 0) + (Number(it.expense) || 0);
+          return `
+            <tr>
+              <td class="p-1"><input data-idx="${idx}" data-field="itemCode" value="${escAttr(it.itemCode)}" class="adm-ed-inp w-full rounded border border-slate-200 px-1 py-0.5 font-mono text-[10.5px]"></td>
+              <td class="p-1"><input data-idx="${idx}" data-field="catName" value="${escAttr(it.catName)}" class="adm-ed-inp w-full rounded border border-slate-200 px-1 py-0.5 text-[10.5px] font-semibold"></td>
+              <td class="p-1"><input data-idx="${idx}" data-field="name" value="${escAttr(it.name)}" class="adm-ed-inp w-full rounded border border-slate-200 px-1 py-0.5 text-[11px]"></td>
+              <td class="p-1"><input data-idx="${idx}" data-field="material" type="number" step="10000" min="0" value="${Math.round(Number(it.material) || 0)}" class="adm-ed-inp w-full rounded border border-slate-200 px-1 py-0.5 text-right tabular-nums text-[11px]"></td>
+              <td class="p-1"><input data-idx="${idx}" data-field="labor" type="number" step="10000" min="0" value="${Math.round(Number(it.labor) || 0)}" class="adm-ed-inp w-full rounded border border-slate-200 px-1 py-0.5 text-right tabular-nums text-[11px]"></td>
+              <td class="p-1"><input data-idx="${idx}" data-field="expense" type="number" step="10000" min="0" value="${Math.round(Number(it.expense) || 0)}" class="adm-ed-inp w-full rounded border border-slate-200 px-1 py-0.5 text-right tabular-nums text-[11px]"></td>
+              <td id="adm-ed-rowsum-${idx}" class="p-1 text-right font-bold text-slate-800 tabular-nums whitespace-nowrap">${sum.toLocaleString()}원</td>
+              <td class="p-1 text-center"><button type="button" data-del-idx="${idx}" class="adm-ed-del text-rose-500 hover:text-rose-700 font-bold">✕</button></td>
+            </tr>
+          `;
+        }).join('');
+
+        tbody.querySelectorAll('.adm-ed-inp').forEach(inp => {
+          inp.addEventListener('input', () => {
+            const idx = Number(inp.dataset.idx);
+            const field = inp.dataset.field;
+            if (!adminEditState.items[idx]) return;
+            if (['material', 'labor', 'expense'].includes(field)) {
+              adminEditState.items[idx][field] = Math.max(0, Number(inp.value) || 0);
+            } else {
+              adminEditState.items[idx][field] = inp.value;
+            }
+            recalcAdminEditorTotals();
+          });
+        });
+        tbody.querySelectorAll('.adm-ed-del').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const idx = Number(btn.dataset.delIdx);
+            adminEditState.items.splice(idx, 1);
+            renderAdminEditorRows();
+            recalcAdminEditorTotals();
+          });
+        });
+        recalcAdminEditorTotals();
+      }
+
+      window.__openAdminReportEditor = async function(reportId) {
+        const panel = document.getElementById('admin-report-editor-panel');
+        const statusEl = document.getElementById('adm-ed-status');
+        if (!panel) return;
+        panel.classList.remove('hidden');
+        if (statusEl) statusEl.textContent = `#${reportId} 견적서 재·노·경 내역을 불러오는 중...`;
+        try {
+          const res = await fetch(`/api/report?id=${encodeURIComponent(reportId)}&format=json`);
+          const j = await res.json();
+          if (!res.ok || !j.ok) {
+            if (statusEl) statusEl.textContent = j.error || '견적서를 불러오지 못했습니다.';
+            return;
+          }
+          adminEditState = {
+            id: j.id,
+            items: Array.isArray(j.detailedItems) ? j.detailedItems : [],
+            marginRate: j.marginRate !== undefined ? j.marginRate : 0.07,
+            includeVat: j.includeVat !== undefined ? j.includeVat : true,
+            adminMemo: j.adminMemo || ''
+          };
+          document.getElementById('adm-ed-doc-badge').textContent = `#${j.id}`;
+          const c = j.customer || {};
+          document.getElementById('adm-ed-customer-info').textContent =
+            `${c.name || '고객'} (${c.phone || '-'}) · ${c.address || '-'} · ${c.pyeong || '-'}`;
+          document.getElementById('adm-ed-open-link').href = `/api/report?id=${encodeURIComponent(j.id)}`;
+          document.getElementById('adm-ed-margin').value = String(Math.round(adminEditState.marginRate * 1000) / 10);
+          document.getElementById('adm-ed-vat').checked = !!adminEditState.includeVat;
+          document.getElementById('adm-ed-memo').value = adminEditState.adminMemo;
+          renderAdminEditorRows();
+          if (statusEl) statusEl.textContent = '항목별 재료비·노무비·경비를 수정한 뒤 [저장]을 누르면 견적서 링크에 자동 반영됩니다.';
+          panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        } catch (err) {
+          if (statusEl) statusEl.textContent = '불러오기 오류: ' + String(err);
+        }
+      };
+
+      document.getElementById('btn-adm-ed-close')?.addEventListener('click', () => {
+        document.getElementById('admin-report-editor-panel')?.classList.add('hidden');
+      });
+      document.getElementById('adm-ed-margin')?.addEventListener('input', recalcAdminEditorTotals);
+      document.getElementById('adm-ed-vat')?.addEventListener('change', recalcAdminEditorTotals);
+      document.getElementById('btn-adm-ed-add-row')?.addEventListener('click', () => {
+        const nextNum = adminEditState.items.length ? (parseInt(adminEditState.items[adminEditState.items.length - 1].itemCode, 10) || 1500) + 1 : 1501;
+        adminEditState.items.push({
+          catCode: '1500',
+          catName: '추가/특화공사',
+          itemCode: String(nextNum),
+          name: '신규 세부 항목',
+          spec: '-',
+          material: 0,
+          labor: 0,
+          expense: 0
+        });
+        renderAdminEditorRows();
+      });
+      document.getElementById('btn-adm-ed-save')?.addEventListener('click', async () => {
+        if (!adminEditState.id) return;
+        const pass = document.getElementById('admin-passcode-input')?.value?.trim() || '';
+        const statusEl = document.getElementById('adm-ed-status');
+        const saveBtn = document.getElementById('btn-adm-ed-save');
+        if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = '저장 중...'; }
+        try {
+          const res = await fetch('/api/report', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              id: adminEditState.id,
+              passcode: pass,
+              detailedItems: adminEditState.items,
+              marginRate: (Number(document.getElementById('adm-ed-margin')?.value) || 0) / 100,
+              includeVat: !!document.getElementById('adm-ed-vat')?.checked,
+              adminMemo: document.getElementById('adm-ed-memo')?.value || ''
+            })
+          });
+          const j = await res.json();
+          if (!res.ok || !j.ok) {
+            if (statusEl) statusEl.textContent = `⚠️ 저장 실패: ${j.error || '비밀번호를 확인해 주세요.'}`;
+          } else {
+            if (statusEl) statusEl.textContent = `✅ 저장 완료! 최종 합계 ${Number(j.totals?.finalTurnkey || 0).toLocaleString()}원 — 견적서 링크에 자동 반영되었습니다.`;
+            if (typeof showToast === 'function') showToast(`#${adminEditState.id} 재·노·경 견적서가 자동 반영되었습니다!`);
+          }
+        } catch (err) {
+          if (statusEl) statusEl.textContent = '⚠️ 저장 오류: ' + String(err);
+        } finally {
+          if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = '💾 저장 · 견적서 자동 반영'; }
+        }
+      });
+
+      // Open Admin AI modal automatically when accessed via /?admin=1 (and optionally &editReportId=...)
       try {
         const params = new URLSearchParams(window.location.search);
         if (params.get('admin') === '1') {
           setTimeout(() => {
             document.getElementById('modal-usage-guide')?.classList.add('hidden');
             document.getElementById('btn-admin-agent')?.click();
+            const editId = params.get('editReportId');
+            if (editId && typeof window.__openAdminReportEditor === 'function') {
+              setTimeout(() => window.__openAdminReportEditor(editId), 350);
+            }
           }, 450);
         }
       } catch (_) {}
