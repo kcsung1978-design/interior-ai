@@ -452,7 +452,7 @@
           <div class="rounded-xl border border-emerald-100 bg-emerald-50/70 p-3.5">
             <div class="text-[11px] font-semibold text-emerald-700">반셀프(직영) 예상</div>
             <div id="kpi-halfself" class="mt-1 text-xl font-bold text-slate-900 tabular-nums">0원</div>
-            <div id="kpi-halfself-sub" class="mt-0.5 text-[11px] text-slate-500">이윤 0% · 현장 감리비 포함</div>
+            <div id="kpi-halfself-sub" class="mt-0.5 text-[11px] text-slate-500">이윤 0% · 직영 발주 기준</div>
           </div>
           <div class="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
             <div class="text-[11px] font-semibold text-slate-600">반셀프 예상 절감액</div>
@@ -464,10 +464,7 @@
         <!-- Conditions Badge Row -->
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div id="condition-badges" class="flex flex-wrap gap-1.5 text-[11px]"></div>
-          <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-800 no-print">
-            <input id="chk-supervision" type="checkbox" checked class="h-3.5 w-3.5 accent-emerald-600 rounded">
-            <span>반셀프 현장 감리비(일 13만원)</span>
-          </label>
+
         </div>
 
         <!-- Comparison Table -->
@@ -488,7 +485,7 @@
         </div>
 
         <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 text-[11px] leading-relaxed text-slate-500">
-          <strong class="text-slate-700">안내:</strong> 목문(방문·문틀)은 <strong>1200 목공사</strong>에 포함되어 계산됩니다. 반셀프 금액은 업체 이윤(7%) 제외 및 자재 직구 절감분(약 5%)을 반영한 참고치이며, 현장 감리비는 선택 공종 기반 예상 공기(일)에 일 13만원을 곱해 산출하며, 본인 직접 감리 시 0원으로 조정할 수 있습니다.
+          <strong class="text-slate-700">안내:</strong> 목문(방문·문틀)은 <strong>1200 목공사</strong>에 포함되어 계산됩니다. 반셀프 금액은 업체 이윤(7%) 제외 및 자재 직구 절감분(약 5%)을 반영한 참고치입니다.
         </div>
         <!-- Quote-Gated Free Site Survey CTA -->
         <div id="quote-survey-cta-box" class="rounded-2xl border border-amber-200 bg-[#fbf7f0] p-4 space-y-2 no-print">
@@ -1722,13 +1719,7 @@
               { label: '실속 부분수리', isSelected: (d) => d.mode === '부분수리', apply: (d) => { d.mode = '부분수리'; d.sash = 'none'; d.sashZones = []; d.expand = 'none'; d.expandZones = []; } }
             ]
           },
-          {
-            label: '반셀프 감리비',
-            options: [
-              { label: '현장 감리비 포함 (일 13만원)', isSelected: (d) => d.includeSupervision, apply: (d) => { d.includeSupervision = true; } },
-              { label: '본인 직접 감리 (0원)', isSelected: (d) => !d.includeSupervision, apply: (d) => { d.includeSupervision = false; } }
-            ]
-          },
+
           {
             label: '반셀프 시공 공정',
             multi: true,
@@ -1744,7 +1735,7 @@
             }))
           }
         ],
-        summaryText: (d) => `${d.mode}${d.mode === '반셀프(직영)' ? ` (선택 ${d.halfSelfCats.length}공정)` : ''} · ${d.includeSupervision ? '현장 감리비 포함' : '본인 직접 감리'}`, 
+        summaryText: (d) => `${d.mode}${d.mode === '반셀프(직영)' ? ` (선택 ${d.halfSelfCats.length}공정)` : ''}`, 
         parseText: (txt, d) => {
           if (txt.includes('반셀프') || txt.includes('직영')) d.mode = '반셀프(직영)';
           else if (txt.includes('부분')) { d.mode = '부분수리'; d.sash = 'none'; d.sashZones = []; d.expand = 'none'; d.expandZones = []; }
@@ -2334,7 +2325,7 @@
       if (data.mode === '부분수리') estDays = Math.max(7, estDays - 4);
 
       data.supervisionDailyRate = adminConfig.supervisionDailyRate;
-      const supervisionFee = data.includeSupervision ? estDays * adminConfig.supervisionDailyRate : 0;
+      const supervisionFee = 0;
 
       const rawTurnkey = rows.reduce((a, r) => a + r.turnkeyBase, 0);
       const marginAmt = Math.round(rawTurnkey * adminConfig.turnkeyMarginRate);
@@ -2368,9 +2359,7 @@
       document.getElementById('kpi-turnkey').textContent = fmtWon(res.finalTurnkey);
       document.getElementById('kpi-turnkey-sub').textContent = data.includeVat ? `이윤 ${Math.round(adminConfig.turnkeyMarginRate * 100)}% + VAT 10% 포함` : '이윤 7% 포함 · VAT 별도';
       document.getElementById('kpi-halfself').textContent = fmtWon(res.finalHalfSelf);
-      document.getElementById('kpi-halfself-sub').textContent = data.includeSupervision
-        ? `이윤 0% · 감리비(${res.estDays}일) 포함`
-        : `이윤 0% · 본인 직접 감리`;
+      document.getElementById('kpi-halfself-sub').textContent = '이윤 0% · 직영 발주 기준';
       const chkSup = document.getElementById('chk-supervision');
       if (chkSup) chkSup.checked = data.includeSupervision;
       document.getElementById('kpi-savings').textContent = fmtWon(res.savings);
@@ -2426,11 +2415,7 @@
           <td class="px-3 py-1.5 text-right text-slate-400 tabular-nums">0원</td>
           <td class="px-3 py-1.5 text-right text-slate-600 tabular-nums">${fmtWon(res.marginAmt)}</td>
         </tr>
-        <tr>
-          <td colspan="3" class="px-3 py-1.5 text-right text-emerald-700">현장 감리비 (반셀프 예상 공기 ${res.estDays}일 × 일 ${fmtWon(data.supervisionDailyRate)})</td>
-          <td class="px-3 py-1.5 text-right font-medium text-emerald-700 tabular-nums">${data.includeSupervision ? fmtWon(res.supervisionFee) : '0원 (직접 감리)'}</td>
-          <td class="px-3 py-1.5 text-right text-slate-400 tabular-nums">0원 (업체 포함)</td>
-        </tr>
+
         <tr>
           <td colspan="3" class="px-3 py-1.5 text-right text-slate-500">부가세 (턴키 10% / 반셀프 자재 일부)</td>
           <td class="px-3 py-1.5 text-right text-slate-500 tabular-nums">${fmtWon(res.vatHalfSelf)}</td>
@@ -4082,7 +4067,7 @@
         `----------------------------------------`,
         ...res.rows.map(r => `${r.code} ${r.name}: 반셀프 ${fmtWon(r.halfSelf)} / 턴키 ${fmtWon(r.turnkeyBase)} (${r.spec})`),
         `----------------------------------------`,
-        `예상 공기: ${res.estDays}일 / 반셀프 현장 감리비: ${fmtWon(res.supervisionFee)}`,
+        `예상 공기: ${res.estDays}일`,
         `반셀프 예상 총액: ${fmtWon(res.finalHalfSelf)}`,
         `턴키 예상 총액: ${fmtWon(res.finalTurnkey)} (평당 ${fmtWon(res.perPyeongTurnkey)})`,
         `예상 절감액: ${fmtWon(res.savings)}`
@@ -4425,6 +4410,20 @@
         e.preventDefault();
         const inp = document.getElementById('chat-input');
         const val = inp.value;
+        if (!val.trim()) {
+          const nextBtn = document.getElementById('btn-pinned-next-step');
+          if (nextBtn && !nextBtn.classList.contains('hidden')) {
+            nextBtn.click();
+            return;
+          }
+          const yesBtn = document.getElementById('btn-pinned-yes');
+          const pinnedBar = document.getElementById('pinned-confirm-bar');
+          if (yesBtn && pinnedBar && !pinnedBar.classList.contains('hidden')) {
+            yesBtn.click();
+            return;
+          }
+          return;
+        }
         inp.value = '';
         handleFreeText(val);
       });
@@ -4877,7 +4876,7 @@
 
 
 
-      document.getElementById('chk-supervision').addEventListener('change', (e) => {
+      document.getElementById('chk-supervision')?.addEventListener('change', (e) => {
         data.includeSupervision = e.target.checked;
         renderQuote();
         if (QUESTIONS[stepIdx]?.id === 'q4') renderChat();
