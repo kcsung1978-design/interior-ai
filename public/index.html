@@ -2937,12 +2937,18 @@
         if (capLeft) capLeft.textContent = '기본 실사';
         if (capRight) capRight.textContent = `${preset.label}`;
 
-        const resolvedBaseUrl = (baseCache && baseCache.url) ? baseCache.url : await generateConceptBoardDataUrl('modern_white', room);
+        const aiBaseUrl = (baseCache && baseCache.isAi && baseCache.url)
+          ? baseCache.url
+          : (window.__lastGeneratedPreviewIsAi && window.__lastGeneratedPreviewUrl)
+            ? window.__lastGeneratedPreviewUrl
+            : '';
+        const resolvedBaseUrl = aiBaseUrl || (baseCache && baseCache.url) || await generateConceptBoardDataUrl('modern_white', room);
         leftImg.src = resolvedBaseUrl;
         const fpBaseImg = document.getElementById('fp-base-real-img');
         const fpBaseEmpty = document.getElementById('fp-base-real-empty');
-        if (fpBaseImg && resolvedBaseUrl) {
-          fpBaseImg.src = resolvedBaseUrl;
+        const fpDisplayUrl = aiBaseUrl || resolvedBaseUrl;
+        if (fpBaseImg && fpDisplayUrl) {
+          fpBaseImg.src = fpDisplayUrl;
           fpBaseImg.classList.remove('hidden');
           if (fpBaseEmpty) fpBaseEmpty.classList.add('hidden');
         }
@@ -4735,8 +4741,13 @@
           });
           const j = await res.json().catch(() => ({}));
           const url = (res.ok && j.imageDataUrl) ? j.imageDataUrl : await generateConceptBoardDataUrl('modern_white', room);
-          previewImageCache[cacheKey] = { url, isAi: Boolean(res.ok && j.imageDataUrl) };
-          if (res.ok && j.imageDataUrl) incDailyAiCount();
+          const isAiReal = Boolean(res.ok && j.imageDataUrl);
+          previewImageCache[cacheKey] = { url, isAi: isAiReal };
+          if (isAiReal) {
+            window.__lastGeneratedPreviewUrl = j.imageDataUrl;
+            window.__lastGeneratedPreviewIsAi = true;
+            incDailyAiCount();
+          }
           if (imgEl && url) {
             imgEl.src = url;
             imgEl.classList.remove('hidden');
@@ -4787,6 +4798,7 @@
             previewImageCache[buildPreviewCacheKey(style, room, pObj)] = { url: j.imageDataUrl, isAi: true };
             incDailyAiCount();
             window.__lastGeneratedPreviewUrl = j.imageDataUrl;
+            window.__lastGeneratedPreviewIsAi = true;
             imgEl.src = j.imageDataUrl;
             if (boxEl) boxEl.classList.remove('hidden');
             badgeEl.textContent = `Gemini AI 실사 렌더링 (${j.modelUsed || 'image'})`;
@@ -4803,7 +4815,7 @@
               const roomFb = document.getElementById('prev-room').value;
               const pObjFb = CONCEPT_PRESETS[styleKeyFb] || CONCEPT_PRESETS.modern_white;
               previewImageCache[buildPreviewCacheKey(styleKeyFb, roomFb, pObjFb)] = { url: fallbackUrl, isAi: false };
-              window.__lastGeneratedPreviewUrl = fallbackUrl;
+              if (!window.__lastGeneratedPreviewIsAi) window.__lastGeneratedPreviewUrl = fallbackUrl;
               imgEl.src = fallbackUrl;
               if (boxEl) boxEl.classList.remove('hidden');
               badgeEl.textContent = '내장 컨셉 시안 (AI 무료 한도 대체)';
