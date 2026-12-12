@@ -10,7 +10,8 @@ export default async function handler(req, res) {
   const prompt = `당신은 한국 아파트 평면도 전문 분석 AI입니다. 첨부된 아파트 평면도 이미지를 꼼꼼히 읽고 아래 순수 JSON 형식으로만 응답하세요.
 
 주의사항:
-1. 도면 위에 적힌 '침실', '안방', '작은방', '알파룸', '서재' 글자를 위·아래·좌·우 하나씩 빠짐없이 세어 rooms에 정확한 개수를 넣으세요. (거실, 주방, 드레스룸, 다용도실, 현관, 발코니는 방 개수에서 제외)
+0. 모바일 캡처(상단 상태바/하단 브라우저 버튼 등)가 포함되어 있어도 주변 UI는 무시하고 중앙 평면도 내부만 판독하세요.
+1. 도면 위에 적힌 '침실', '안방', '작은방', '알파룸', '서재' 글자를 위·아래·좌·우 하나씩 빠짐없이 세어 rooms에 정확한 개수를 넣으세요. (거실, 주방/식당, 드레스룸, 다용도실, 현관, 발코니, 실외기실, 대피공간은 방 개수에서 제외)
 2. 도면 위에 적힌 '욕실', '화장실' 개수를 세어 baths에 넣으세요.
 3. 전면(거실 방향)에 방+거실이 나란히 몇 칸 배치되어 있는지로 bayType("3bay", "4bay", "tower")을 판별하세요.
 
@@ -27,7 +28,7 @@ export default async function handler(req, res) {
 
   try {
     const gRes = await fetch(
-      'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent',
+      'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent',
       {
         method: 'POST',
         headers: {
