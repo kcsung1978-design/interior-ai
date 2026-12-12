@@ -66,6 +66,9 @@
         <a href="tel:01040903204" class="brand-dark text-white px-3 py-1.5 rounded-full text-xs font-bold inline-flex items-center gap-1.5 hover:opacity-90 shrink-0 shadow-sm">
           <span class="text-amber-400">📞</span> 직통 상담 010-4090-3204
         </a>
+        <button type="button" onclick="openSurveyModalAfterQuote()" class="brand-brown text-white px-3 py-1.5 rounded-full text-xs font-extrabold inline-flex items-center gap-1 hover:opacity-90 shrink-0 shadow-sm cursor-pointer">
+          <span>📐 실측 요청하기</span>
+        </button>
         <span id="progress-pill" class="hidden rounded-full bg-amber-50 border border-amber-200 px-3 py-1 text-xs font-semibold brand-brown-text xl:inline-flex">
           맞춤 상담 중
         </span>
@@ -655,8 +658,12 @@
           </div>
         </div>
 
-        <div class="rounded-xl border border-amber-200 bg-amber-50/70 p-3 text-[11px] leading-relaxed text-amber-900">
-          <strong>안내:</strong> 취향 컨셉을 정해 자재를 견적에 반영한 뒤, <strong>3번 탭(공사 후 예상 이미지)</strong>에서 공간별 세부 시안도 확인하실 수 있습니다.
+        <div class="rounded-2xl border border-amber-200 bg-[#fbf7f0] p-3.5 flex flex-wrap items-center justify-between gap-2 no-print">
+          <div>
+            <div class="text-xs font-extrabold text-stone-900">📐 도면·물량 확인이 끝나셨나요?</div>
+            <div class="text-[11px] text-stone-600 mt-0.5">확인하신 조건 그대로 무료 현장 실측을 신청해 보세요.</div>
+          </div>
+          <button type="button" onclick="openSurveyModalAfterQuote()" class="rounded-xl brand-brown px-4 py-2 text-xs font-extrabold text-white shadow-sm hover:opacity-95 cursor-pointer">📐 무료 실측 요청하기</button>
         </div>
       </div>
 
@@ -767,7 +774,15 @@
         </div>
 
         <!-- Applied Specs Summary for Preview -->
-        <div id="preview-spec-summary" class="rounded-xl border border-slate-200 bg-white p-3.5 text-xs text-slate-700 space-y-1.5"></div>      </div>
+        <div id="preview-spec-summary" class="rounded-xl border border-slate-200 bg-white p-3.5 text-xs text-slate-700 space-y-1.5"></div>
+        <div class="rounded-2xl border border-amber-200 bg-[#fbf7f0] p-3.5 flex flex-wrap items-center justify-between gap-2 no-print">
+          <div>
+            <div class="text-xs font-extrabold text-stone-900">📐 이 디자인으로 시공을 원하시나요?</div>
+            <div class="text-[11px] text-stone-600 mt-0.5">선택하신 컨셉과 견적 조건 그대로 무료 현장 실측을 요청해 보세요.</div>
+          </div>
+          <button type="button" onclick="openSurveyModalAfterQuote()" class="rounded-xl brand-brown px-4 py-2 text-xs font-extrabold text-white shadow-sm hover:opacity-95 cursor-pointer">📐 무료 실측 요청하기</button>
+        </div>
+      </div>
     </section>
 
   </main>
@@ -790,6 +805,7 @@
           <input id="cs-cust-phone" type="text" placeholder="연락처 (선택)" class="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs">
           <input id="cs-cust-date" type="text" placeholder="희망 시공월 (예: 내년 3월)" class="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs">
         </div>
+        <button id="btn-cs-request-survey" type="button" class="w-full rounded-xl brand-brown py-2.5 text-xs font-extrabold text-white shadow-sm hover:opacity-95 cursor-pointer">📐 이 견적으로 무료 실측 요청하기</button>
         <div class="grid grid-cols-2 gap-2">
           <button id="btn-cs-copy-kakao" type="button" class="rounded-xl bg-emerald-600 py-2.5 text-xs font-bold text-white hover:bg-emerald-700">📱 카톡·문자용 복사</button>
           <button id="btn-cs-print" type="button" class="rounded-xl bg-blue-600 py-2.5 text-xs font-bold text-white hover:bg-blue-700">🖨️ 인쇄 / PDF 저장</button>
@@ -5356,6 +5372,17 @@
         const m = document.getElementById('modal-consult-summary');
         m.classList.add('hidden');
         m.classList.remove('flex');
+      });
+      document.getElementById('btn-cs-request-survey')?.addEventListener('click', () => {
+        const nameVal = (document.getElementById('cs-cust-name')?.value || '').trim();
+        const phoneVal = (document.getElementById('cs-cust-phone')?.value || '').trim();
+        const sName = document.getElementById('survey-name');
+        const sPhone = document.getElementById('survey-phone');
+        if (nameVal && sName && !sName.value) sName.value = nameVal;
+        if (phoneVal && sPhone && !sPhone.value) sPhone.value = phoneVal;
+        const m = document.getElementById('modal-consult-summary');
+        if (m) { m.classList.add('hidden'); m.classList.remove('flex'); }
+        openSurveyModalAfterQuote();
       });
       document.getElementById('btn-cs-print').addEventListener('click', () => {
         document.getElementById('modal-consult-summary').classList.add('hidden');
