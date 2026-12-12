@@ -30,7 +30,7 @@ function buildAlertMessage(type, payload = {}, reportUrl = '', adminUrl = '') {
   }
   if (type === 'survey_request') {
     return [
-      '🔔 [모노플랜] 무료 실측·방문 요청 접수!',
+      '🔔 [모노플랜] 방문 실측 요청 접수!',
       `• 접수시각: ${kst}`,
       `• 성함/연락처: ${payload.name || '-'} / ${payload.phone || '-'}`,
       `• 현장주소: ${payload.address || '-'}`,
