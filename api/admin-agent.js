@@ -3,7 +3,7 @@ import { createClient } from '@supabase/supabase-js';
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
 
-  const { action, command, passcode, unitPrices, unitSpecs, turnkeyMarginRate, proposalTitle, proposalDetail, userIdea, history, proposalId, status, proposal, leadId, leadStatus, leadMemo } = req.body || {};
+  const { action, command, passcode, unitPrices, unitSpecs, turnkeyMarginRate, proposalTitle, proposalDetail, userIdea, history, proposalId, status, proposal, leadId, leadStatus, leadMemo, customQuestions } = req.body || {};
   if (process.env.ADMIN_PASSCODE && passcode !== process.env.ADMIN_PASSCODE.trim()) {
     return res.status(401).json({ error: '관리자 비밀번호가 일치하지 않습니다.' });
   }
@@ -11,6 +11,31 @@ export default async function handler(req, res) {
   const supabase = (process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY)
     ? createClient(process.env.SUPABASE_URL.trim(), process.env.SUPABASE_SERVICE_ROLE_KEY.trim())
     : null;
+
+  // Save custom customer-chatbot questions (q1~q10) edited by Admin (v63)
+  if (action === 'save_custom_questions') {
+    try {
+      if (supabase) {
+        let currentCfg = { supervision_daily_rate: 130000, turnkey_margin_rate: 0.07, lino_3t_price: 58000, extra_wood_items: [] };
+        const { data } = await supabase.from('admin_config').select('*').eq('id', 'default').single();
+        if (data) currentCfg = data;
+        const rawWood = Array.isArray(currentCfg.extra_wood_items) ? currentCfg.extra_wood_items : [];
+        const others = rawWood.filter(x => x && x.__type !== 'custom_questions');
+        await supabase.from('admin_config').upsert({
+          id: 'default',
+          supervision_daily_rate: currentCfg.supervision_daily_rate,
+          turnkey_margin_rate: currentCfg.turnkey_margin_rate,
+          lino_3t_price: currentCfg.lino_3t_price,
+          extra_wood_items: [...others, { __type: 'custom_questions', items: customQuestions || {} }],
+          updated_at: new Date().toISOString()
+        });
+      }
+      return res.status(200).json({ ok: true, summary: '고객 상담 챗봇 질문이 서버 DB에 저장되었습니다.' });
+    } catch (err) {
+      console.error('save_custom_questions error:', err);
+      return res.status(500).json({ error: '상담 질문 저장 실패', detail: String(err) });
+    }
+  }
 
   // Save customer lead pipeline status & 1-line memo (v59)
   if (action === 'save_lead_status') {
@@ -168,6 +193,12 @@ export default async function handler(req, res) {
 [이전 대화]
 ${histText}
 
+[관리자 AI 에이전트의 권한 및 수행 가능 범위 — 반드시 숙지]
+- 수행 가능: ① 공정별 단가·세부사양 수정 제안, ② 턴키 이윤율·감리비 조정, ③ 1200 목공사 신규 항목 추가, ④ 승인형 제안함 항목의 장단점 비교 및 제안 내용 수정.
+- 수행 불가 (코드·인프라 변경 영역): ① 웹사이트 UI 레이아웃·버튼·표 칼럼·새 팝업·캘린더 등 화면 코드 수정, ② 타 공종(전기·타일·욕실 등) 선택 버튼 코드 자동 생성, ③ 텔레그램/이메일 발송 시간·Vercel 환경변수·GitHub 배포, ④ 2D/3D 도면 렌더링 엔진 수정.
+
+만약 관리자가 위 "수행 불가" 영역(예: 화면에 버튼/표 칼럼 추가, 디자인 변경, 새 기능 개발, 발송 시간 변경 등)을 요구하면, 억지로 처리한 척하지 말고 반드시 "is_unsupported": true 로 설정하고 "unsupported_reason"에 "에이전트가 직접 수행할 수 없는 업무입니다. (사유 + Gemini 개발 채팅방에 요청하라는 안내)"를 명확히 작성하세요.
+
 [관리자의 추가/제외/수정 질문]
 "${userIdea || '이 항목을 추가하거나 제외했을 때의 장단점을 비교해 주세요.'}"
 
@@ -175,6 +206,8 @@ ${histText}
 
 반드시 아래 순수 JSON 형식으로만 응답하세요 (마크다운 코드블록 금지):
 {
+  "is_unsupported": true 또는 false,
+  "unsupported_reason": "수행 불가 시 사유 및 대안 안내 (가능한 업무면 빈 문자열)",
   "reply": "관리자 질문에 대한 핵심 답변 요약 (2~3문장, 실무 수치·고객 체감 관점 포함)",
   "apply_pros": ["적용/추가/수정 시 장점 1", "적용/추가/수정 시 장점 2"],
   "apply_cons": ["적용/추가/수정 시 단점 또는 리스크 1", "적용/추가/수정 시 단점 2"],
@@ -233,9 +266,13 @@ ${histText}
 현재 설정: ${JSON.stringify(currentCfg)}
 관리자 수정 지시: "${command}"
 
+[수행 가능 범위] 감리비, 턴키 이윤율, 3T 장판 단가, 목공사 신규 항목 추가만 직접 실행 가능합니다.
+화면 UI/버튼/표 구조 변경, 타 공종 버튼 코드 생성, 디자인 변경 등 코드 수정이 필요한 지시라면 절대 실행한 척하지 말고 "unsupported": true 로 응답하세요.
+
 아래 순수 JSON으로만 응답하세요:
 {
-  "summary": "변경 내역 한국어 요약",
+  "unsupported": true 또는 false,
+  "summary": "변경 내역 또는 수행 불가 사유 한국어 요약",
   "patch": {
     "supervision_daily_rate": 숫자 또는 null,
     "turnkey_margin_rate": 소수(예 0.08) 또는 null,
