@@ -10,9 +10,13 @@ function formatKstTime(iso) {
 }
 
 function getBaseUrl(req) {
-  const proto = req.headers['x-forwarded-proto'] || 'https';
-  const host = req.headers['x-forwarded-host'] || req.headers.host || 'interior-ai-peach.vercel.app';
-  return `${proto}://${host}`;
+  if (process.env.PUBLIC_APP_URL) return process.env.PUBLIC_APP_URL.trim().replace(/\/$/, '');
+  const host = req.headers['x-forwarded-host'] || req.headers.host || '';
+  if (host && !host.includes('-kcsung1978-design.vercel.app') && !host.includes('localhost')) {
+    const proto = req.headers['x-forwarded-proto'] || 'https';
+    return `${proto}://${host}`;
+  }
+  return 'https://interior-ai-peach.vercel.app';
 }
 
 function buildAlertMessage(type, payload = {}, reportUrl = '', adminUrl = '') {

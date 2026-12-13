@@ -3,7 +3,7 @@ import { createClient } from '@supabase/supabase-js';
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
 
-  const { action, command, passcode, unitPrices, turnkeyMarginRate, proposalTitle, proposalDetail, userIdea, history, proposalId, status } = req.body || {};
+  const { action, command, passcode, unitPrices, turnkeyMarginRate, proposalTitle, proposalDetail, userIdea, history, proposalId, status, proposal } = req.body || {};
   if (process.env.ADMIN_PASSCODE && passcode !== process.env.ADMIN_PASSCODE.trim()) {
     return res.status(401).json({ error: '관리자 비밀번호가 일치하지 않습니다.' });
   }
@@ -11,6 +11,43 @@ export default async function handler(req, res) {
   const supabase = (process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY)
     ? createClient(process.env.SUPABASE_URL.trim(), process.env.SUPABASE_SERVICE_ROLE_KEY.trim())
     : null;
+
+  // Verify admin passcode for 2-factor lock screen (v55)
+  if (action === 'verify_passcode') {
+    return res.status(200).json({ ok: true });
+  }
+
+  // Upsert a proposal revised or created through Admin AI conversation (v55)
+  if (action === 'upsert_cron_proposal') {
+    if (!proposal || !proposal.id) return res.status(400).json({ error: 'proposal is required' });
+    try {
+      if (supabase) {
+        let currentCfg = { supervision_daily_rate: 130000, turnkey_margin_rate: 0.07, lino_3t_price: 58000, extra_wood_items: [] };
+        const { data } = await supabase.from('admin_config').select('*').eq('id', 'default').single();
+        if (data) currentCfg = data;
+        const rawWood = Array.isArray(currentCfg.extra_wood_items) ? currentCfg.extra_wood_items : [];
+        const prevEntry = rawWood.find(x => x && x.__type === 'cron_proposals');
+        const prevItems = Array.isArray(prevEntry?.items) ? prevEntry.items : [];
+        const exists = prevItems.some(it => it && it.id === proposal.id);
+        const nextItems = exists
+          ? prevItems.map(it => it && it.id === proposal.id ? { ...it, ...proposal, status: 'pending', revisedByChat: true } : it)
+          : [{ ...proposal, status: 'pending', revisedByChat: true }, ...prevItems].slice(0, 15);
+        const otherEntries = rawWood.filter(x => x && x.__type !== 'cron_proposals');
+        await supabase.from('admin_config').upsert({
+          id: 'default',
+          supervision_daily_rate: currentCfg.supervision_daily_rate,
+          turnkey_margin_rate: currentCfg.turnkey_margin_rate,
+          lino_3t_price: currentCfg.lino_3t_price,
+          extra_wood_items: [...otherEntries, { __type: 'cron_proposals', items: nextItems }],
+          updated_at: new Date().toISOString()
+        });
+      }
+      return res.status(200).json({ ok: true, proposal });
+    } catch (err) {
+      console.error('upsert_cron_proposal error:', err);
+      return res.status(500).json({ error: '제안 수정 저장 실패', detail: String(err) });
+    }
+  }
 
   // Direct bulk save of editable unit price table (no schema migration required)
   if (action === 'save_unit_prices') {
@@ -106,6 +143,8 @@ ${histText}
 [관리자의 추가/제외/수정 질문]
 "${userIdea || '이 항목을 추가하거나 제외했을 때의 장단점을 비교해 주세요.'}"
 
+관리자가 특정 단가 변경, 항목 추가·제외, 조건 수정을 제안하거나 "이대로 수정해줘 / 결정할게 / 반영안 만들어줘"라고 하면, 아래 JSON의 revised_proposal.should_update를 true로 설정해 승인형 제안함 카드를 바로 수정할 수 있게 만들어 주세요.
+
 반드시 아래 순수 JSON 형식으로만 응답하세요 (마크다운 코드블록 금지):
 {
   "reply": "관리자 질문에 대한 핵심 답변 요약 (2~3문장, 실무 수치·고객 체감 관점 포함)",
@@ -114,7 +153,16 @@ ${histText}
   "skip_pros": ["제외/현행 유지 시 장점 1", "제외/현행 유지 시 장점 2"],
   "skip_cons": ["제외/현행 유지 시 단점 또는 리스크 1", "제외/현행 유지 시 단점 2"],
   "recommendation": "성현건설 실무 기준 최종 추천안 (1~2문장)",
-  "ready_command": "이 추천안대로 바로 반영할 때 관리자 AI에 보낼 한 줄 명령어 (없으면 빈 문자열)"
+  "ready_command": "승인 버튼 클릭 시 실행할 한 줄 반영 명령어 (없으면 빈 문자열)",
+  "revised_proposal": {
+    "should_update": true 또는 false,
+    "category": "소속 공종 (예: 목공사, 전기공사, 바닥공사)",
+    "title": "대화로 수정·확정된 제안 제목 (22자 이내)",
+    "price_text": "수정된 단가 표기 (예: 개소당 20만 원)",
+    "price_num": 숫자(원 단위, 예: 200000),
+    "detail": "대화로 결정된 최종 반영 내용과 이유 (1~2문장)",
+    "command": "승인 버튼 클릭 시 실행할 한 줄 반영 명령어"
+  }
 }`;
 
       const gRes = await fetch(
