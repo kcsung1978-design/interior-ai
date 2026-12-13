@@ -1086,12 +1086,44 @@
             <button type="button" id="btn-adm-ed-save" class="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-extrabold text-white shadow hover:bg-indigo-700">💾 저장 · 견적서 자동 반영</button>
           </div>
         </div>
-        <div id="admin-agent-log" class="chat-scroll max-h-28 space-y-1.5 overflow-y-auto rounded-xl border border-slate-200 bg-slate-50 p-2.5 text-[11px] text-slate-600">
-          <div class="text-slate-400">수정 이력이 여기에 표시됩니다.</div>
+        <div class="rounded-xl border border-slate-200 bg-slate-50 p-2.5 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] font-extrabold text-slate-800">🕒 최근 반영 기록 (최신 3건)</span>
+            <button id="btn-open-admin-history" type="button" class="rounded-md border border-slate-300 bg-white px-2 py-0.5 text-[10px] font-bold text-slate-700 hover:bg-slate-100">📜 전체 반영 이력 보기</button>
+          </div>
+          <div id="admin-agent-log" class="space-y-1.5 text-[11px] text-slate-600">
+            <div class="text-slate-400">최근 반영된 기록이 여기에 최대 3건 표시됩니다.</div>
+          </div>
         </div>
         <div class="flex justify-between items-center pt-1">
           <button id="btn-reset-admin-config" type="button" class="text-[11px] font-semibold text-rose-600 hover:underline">기본 단가·설정으로 초기화</button>
           <span class="text-[11px] text-slate-400">자동 저장(로컬/2단계 DB)</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Admin Full History Popup Modal (v62) -->
+  <div id="modal-admin-history" class="fixed inset-0 z-[60] hidden items-center justify-center bg-slate-900/60 p-3 sm:p-4 backdrop-blur-sm no-print">
+    <div class="w-full max-w-2xl max-h-[88vh] flex flex-col rounded-2xl border border-slate-200 bg-white shadow-2xl overflow-hidden">
+      <div class="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-4 py-3">
+        <div class="flex items-center gap-2">
+          <span class="text-base">📜</span>
+          <h3 class="text-sm font-extrabold text-slate-900">전체 승인·반영 이력</h3>
+        </div>
+        <button id="btn-close-admin-history" type="button" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-bold text-slate-600 hover:bg-slate-100">닫기</button>
+      </div>
+      <div class="overflow-y-auto chat-scroll p-4 space-y-4 text-xs">
+        <div class="space-y-2">
+          <div class="text-xs font-extrabold text-emerald-900">✅ 승인·반영 완료된 제안 목록</div>
+          <div id="admin-history-approved-list" class="space-y-1.5"></div>
+        </div>
+        <div class="space-y-2 pt-2 border-t border-slate-200">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold text-slate-800">🕒 전체 수정·반영 로그</span>
+            <button id="btn-clear-admin-history-logs" type="button" class="text-[10.5px] font-semibold text-rose-600 hover:underline">로그 비우기</button>
+          </div>
+          <div id="admin-history-full-logs" class="space-y-1.5"></div>
         </div>
       </div>
     </div>
@@ -4042,14 +4074,106 @@
       } catch (e) {}
     }
 
-    function logAdminAction(msg) {
-        const logEl = document.getElementById('admin-agent-log');
-        if (logEl.querySelector('.text-slate-400')) logEl.innerHTML = '';
-        const div = document.createElement('div');
-        div.className = 'rounded-lg bg-white border border-amber-200 px-2.5 py-1.5 text-slate-700';
-        div.innerHTML = `<strong class="text-amber-700">[반영 완료]</strong> ${msg}`;
-        logEl.prepend(div);
+    const ADMIN_HISTORY_KEY = 'monoplan_admin_history_v1';
+
+    function loadAdminHistoryLogs() {
+      try {
+        const arr = JSON.parse(localStorage.getItem(ADMIN_HISTORY_KEY) || '[]');
+        return Array.isArray(arr) ? arr : [];
+      } catch (e) {
+        return [];
       }
+    }
+
+    function renderAdminRecentLogs() {
+      const logEl = document.getElementById('admin-agent-log');
+      const openBtn = document.getElementById('btn-open-admin-history');
+      if (!logEl) return;
+      const logs = loadAdminHistoryLogs();
+      const recent = logs.slice(0, 3);
+      if (openBtn) {
+        openBtn.textContent = logs.length ? `📜 전체 반영 이력 보기 (${logs.length}건)` : '📜 전체 반영 이력 보기';
+      }
+      if (!recent.length) {
+        logEl.innerHTML = '<div class="text-slate-400">최근 반영된 기록이 여기에 최대 3건 표시됩니다.</div>';
+        return;
+      }
+      logEl.innerHTML = recent.map(it => `
+        <div class="rounded-lg bg-white border border-amber-200 px-2.5 py-1.5 text-slate-700 flex items-start justify-between gap-2">
+          <div class="min-w-0"><strong class="text-amber-700">[반영 완료]</strong> ${it.msg}</div>
+          <span class="shrink-0 text-[9.5px] text-slate-400">${it.at || ''}</span>
+        </div>
+      `).join('');
+    }
+
+    function openAdminHistoryModal() {
+      const modal = document.getElementById('modal-admin-history');
+      const apprEl = document.getElementById('admin-history-approved-list');
+      const fullEl = document.getElementById('admin-history-full-logs');
+      if (!modal) return;
+
+      let approvedIds = [];
+      try { approvedIds = JSON.parse(localStorage.getItem('seonghyeon_approved_learning_v1') || '[]'); } catch (e) {}
+
+      const doneCron = (Array.isArray(serverCronProposals) ? serverCronProposals : []).filter(
+        it => it && (it.status === 'approved' || approvedIds.includes(it.id))
+      );
+      const doneStatic = (typeof LEARNING_PROPOSALS !== 'undefined' ? LEARNING_PROPOSALS : []).filter(
+        it => approvedIds.includes(it.id)
+      );
+
+      if (apprEl) {
+        const rows = [
+          ...doneCron.map(it => `
+            <div class="rounded-lg border border-emerald-200 bg-emerald-50/40 p-2.5 space-y-0.5">
+              <div class="flex flex-wrap items-center justify-between gap-1">
+                <div class="flex items-center gap-1.5">
+                  <span class="rounded bg-emerald-600 px-1.5 py-0.5 text-[10px] font-bold text-white">반영됨 ✓</span>
+                  <span class="font-bold text-slate-900">${escapeAdvHtml(it.title)}</span>
+                  ${it.priceText ? `<span class="text-[10px] font-bold text-emerald-700">(${escapeAdvHtml(it.priceText)})</span>` : ''}
+                </div>
+                <span class="text-[10px] text-slate-400">${escapeAdvHtml(it.createdAt || it.date || '')}</span>
+              </div>
+              <div class="text-[10.5px] text-slate-600">${escapeAdvHtml(it.detail || '')}</div>
+            </div>
+          `),
+          ...doneStatic.map(it => `
+            <div class="rounded-lg border border-emerald-200 bg-emerald-50/40 p-2.5 space-y-0.5">
+              <div class="flex items-center gap-1.5">
+                <span class="rounded bg-emerald-600 px-1.5 py-0.5 text-[10px] font-bold text-white">반영됨 ✓</span>
+                <span class="font-bold text-slate-900">${escapeAdvHtml(it.title)}</span>
+              </div>
+              <div class="text-[10.5px] text-slate-600">${escapeAdvHtml(it.detail || '')}</div>
+            </div>
+          `)
+        ];
+        apprEl.innerHTML = rows.length ? rows.join('') : '<div class="rounded-lg border border-slate-200 bg-slate-50 p-3 text-center text-slate-400">아직 승인 완료된 제안이 없습니다.</div>';
+      }
+
+      if (fullEl) {
+        const logs = loadAdminHistoryLogs();
+        fullEl.innerHTML = logs.length
+          ? logs.map(it => `
+              <div class="rounded-lg border border-slate-200 bg-white px-2.5 py-2 flex items-start justify-between gap-2">
+                <div class="text-slate-700"><strong class="text-amber-700">[반영 완료]</strong> ${it.msg}</div>
+                <span class="shrink-0 text-[10px] text-slate-400">${it.at || ''}</span>
+              </div>
+            `).join('')
+          : '<div class="rounded-lg border border-slate-200 bg-slate-50 p-3 text-center text-slate-400">저장된 수정·반영 로그가 없습니다.</div>';
+      }
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function logAdminAction(msg) {
+      const logs = loadAdminHistoryLogs();
+      const now = new Date();
+      const at = `${now.getMonth() + 1}/${now.getDate()} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      logs.unshift({ msg: String(msg || ''), at });
+      try { localStorage.setItem(ADMIN_HISTORY_KEY, JSON.stringify(logs.slice(0, 100))); } catch (e) {}
+      renderAdminRecentLogs();
+    }
 
       async function runAdminAgentCommand(cmd) {
         const t = cmd.trim();
@@ -4132,6 +4256,20 @@
         adminModalEl.classList.remove('hidden');
         adminModalEl.classList.add('flex');
       });
+      document.getElementById('btn-open-admin-history')?.addEventListener('click', openAdminHistoryModal);
+      document.getElementById('btn-close-admin-history')?.addEventListener('click', () => {
+        const m = document.getElementById('modal-admin-history');
+        m?.classList.add('hidden');
+        m?.classList.remove('flex');
+      });
+      document.getElementById('btn-clear-admin-history-logs')?.addEventListener('click', () => {
+        try { localStorage.removeItem(ADMIN_HISTORY_KEY); } catch (e) {}
+        renderAdminRecentLogs();
+        openAdminHistoryModal();
+        showToast('수정·반영 로그를 비웠습니다.');
+      });
+      renderAdminRecentLogs();
+
       document.getElementById('btn-close-admin-modal').addEventListener('click', () => {
         adminModalEl.classList.add('hidden');
         adminModalEl.classList.remove('flex');
@@ -6158,7 +6296,7 @@
       try { dismissed = JSON.parse(localStorage.getItem('seonghyeon_dismissed_learning_v1') || '[]'); } catch (e) {}
 
       const activeCronItems = (Array.isArray(serverCronProposals) ? serverCronProposals : []).filter(
-        it => it && it.status !== 'dismissed' && !dismissed.includes(it.id)
+        it => it && it.status !== 'dismissed' && it.status !== 'approved' && !dismissed.includes(it.id) && !approved.includes(it.id)
       );
 
       const cronHtml = activeCronItems.map(item => {
@@ -6186,7 +6324,7 @@
         `;
       }).join('');
 
-      const staticHtml = LEARNING_PROPOSALS.map(item => {
+      const staticHtml = LEARNING_PROPOSALS.filter(item => !approved.includes(item.id)).map(item => {
         const isDone = approved.includes(item.id);
         return `
           <div class="flex items-start justify-between gap-2 rounded-lg border border-amber-200 bg-white p-2">
@@ -6207,7 +6345,8 @@
         `;
       }).join('');
 
-      queueEl.innerHTML = cronHtml + staticHtml;
+      const combinedQueue = (cronHtml + staticHtml).trim();
+      queueEl.innerHTML = combinedQueue || `<div class="rounded-lg border border-emerald-200 bg-white px-3 py-3 text-center text-[11px] text-slate-500">✅ 현재 대기 중인 승인 요청이 없습니다. 반영된 항목은 아래 <strong>[📜 전체 반영 이력 보기]</strong>에서 확인하실 수 있습니다.</div>`;
 
       const updateCronProposalStatus = async (proposalId, status) => {
         const target = serverCronProposals.find(x => x && x.id === proposalId);
@@ -6288,10 +6427,7 @@
             if (!cur.includes(item.id)) cur.push(item.id);
             localStorage.setItem('seonghyeon_approved_learning_v1', JSON.stringify(cur));
           } catch (e) {}
-          const logEl = document.getElementById('admin-agent-log');
-          if (logEl) {
-            logEl.innerHTML = `<div class="font-semibold text-emerald-700">✅ [승인 반영] ${item.title}</div>` + logEl.innerHTML;
-          }
+          logAdminAction(`[승인 반영] ${item.title}`);
           renderAdminLearningQueue();
         });
       });
@@ -6343,7 +6479,8 @@
       const wonM = userIdea.match(/(\d[\d,]*)\s*(만)?\s*원/);
       const parsedWon = wonM ? parseInt(wonM[1].replace(/,/g, ''), 10) * (wonM[2] ? 10000 : 1) : null;
 
-      const revised = (isDecide || parsedWon) ? {
+      const explicitFinalize = /수정해|결정할게|확정|이대로\s*제안|제안\s*수정|제안함|반영안\s*만들|업데이트해/.test(userIdea);
+      const revised = explicitFinalize ? {
         should_update: true,
         category: (proposal && proposal.category) || '표준공종',
         title: proposal ? proposal.title.replace(/\s*\([^)]*\)$/, '') : (userIdea.slice(0, 18) || '대화 수정 제안'),
@@ -6516,9 +6653,11 @@
       document.getElementById(loadingId)?.remove();
       advisorState.history.push({ role: 'ai', text: `${resData.reply || ''} 추천: ${resData.recommendation || ''}` });
 
-      // Automatically update proposal queue card if conversation revised/decided the proposal
+      // Only update proposal queue card when user explicitly asks to finalize/revise the proposal (v61)
+      const userAskedToFinalize = /수정해|결정할게|확정|이대로\s*제안|제안\s*수정|제안함|반영안\s*만들|업데이트해/.test(q);
       let revisedCard = null;
-      if (resData.revised_proposal && resData.revised_proposal.should_update) {
+      const hasDraftRevision = !!(resData.revised_proposal && resData.revised_proposal.title);
+      if (resData.revised_proposal && resData.revised_proposal.should_update && userAskedToFinalize) {
         revisedCard = await applyRevisedProposalFromChat(resData.revised_proposal);
       }
 
@@ -6549,9 +6688,21 @@
         <div class="rounded-lg bg-violet-100/70 px-2.5 py-1.5 text-[10px] text-violet-950">
           <strong>💡 실무 추천:</strong> ${escapeAdvHtml(resData.recommendation)}
         </div>
-        ${revisedCard ? `<div class="rounded-lg border border-emerald-300 bg-emerald-50 px-2.5 py-2 text-[11px] font-bold text-emerald-900">📝 아래 [승인형 제안함]에 "${escapeAdvHtml(revisedCard.title)}${revisedCard.priceText ? ` (${escapeAdvHtml(revisedCard.priceText)})` : ''}" 내용으로 수정 반영했습니다. 확인 후 <strong>[승인 후 반영]</strong> 버튼만 눌러 주세요!</div>` : ''}
+        ${revisedCard
+          ? `<div class="rounded-lg border border-emerald-300 bg-emerald-50 px-2.5 py-2 text-[11px] font-bold text-emerald-900">📝 아래 [승인형 제안함]에 "${escapeAdvHtml(revisedCard.title)}${revisedCard.priceText ? ` (${escapeAdvHtml(revisedCard.priceText)})` : ''}" 내용으로 수정 반영했습니다. 확인 후 <strong>[승인 후 반영]</strong> 버튼만 눌러 주세요!</div>`
+          : (hasDraftRevision ? `<div class="flex justify-end pt-0.5"><button type="button" class="btn-apply-draft-rev rounded-lg border border-violet-300 bg-white px-2.5 py-1 text-[10px] font-bold text-violet-800 hover:bg-violet-100">📝 이 내용으로 아래 제안함 수정하기</button></div>` : '')}
       `;
       logEl.appendChild(card);
+      card.querySelector('.btn-apply-draft-rev')?.addEventListener('click', async (ev) => {
+        const b = ev.currentTarget;
+        b.disabled = true;
+        b.textContent = '제안함에 반영 중...';
+        const done = await applyRevisedProposalFromChat({ ...resData.revised_proposal, should_update: true });
+        if (done) {
+          b.textContent = '✅ 제안함 수정 완료 (아래에서 승인 클릭)';
+          showToast('아래 승인형 제안함 내용이 수정되었습니다.');
+        }
+      });
 
       logEl.scrollTop = logEl.scrollHeight;
       if (sendBtn) { sendBtn.disabled = false; sendBtn.textContent = '💬 보내기'; }
@@ -7092,6 +7243,7 @@
           relockBtnEl?.classList.remove('hidden');
           lockErrEl?.classList.add('hidden');
           if (typeof renderAdminLearningQueue === 'function') renderAdminLearningQueue();
+          if (typeof renderAdminRecentLogs === 'function') renderAdminRecentLogs();
           if (typeof loadSharedDbFromServer === 'function') loadSharedDbFromServer();
         } else {
           if (hiddenPassInp) hiddenPassInp.value = '';
