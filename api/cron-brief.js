@@ -163,8 +163,12 @@ proposals는 정확히 3건으로 작성하세요.`;
     status: 'pending'
   }));
 
+  res.setHeader('Cache-Control', 'no-store');
+  const isSilent = req.query?.silent === '1';
+
   // Save proposals to Supabase admin_config so Admin AI Approval Queue displays them immediately
   let dbSaved = false;
+  let dbError = null;
   if (process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY) {
     try {
       const supabase = createClient(
@@ -188,7 +192,7 @@ proposals는 정확히 3건으로 작성하세요.`;
       const otherEntries = rawWood.filter(x => x && x.__type !== 'cron_proposals');
       const nextWood = [...otherEntries, { __type: 'cron_proposals', items: mergedItems }];
 
-      await supabase.from('admin_config').upsert({
+      const { error: upsertErr } = await supabase.from('admin_config').upsert({
         id: 'default',
         supervision_daily_rate: currentCfg.supervision_daily_rate,
         turnkey_margin_rate: currentCfg.turnkey_margin_rate,
@@ -196,10 +200,18 @@ proposals는 정확히 3건으로 작성하세요.`;
         extra_wood_items: nextWood,
         updated_at: new Date().toISOString()
       });
-      dbSaved = true;
+      if (upsertErr) {
+        dbError = upsertErr.message || String(upsertErr);
+        console.error('cron-brief supabase upsert error:', upsertErr);
+      } else {
+        dbSaved = true;
+      }
     } catch (e) {
+      dbError = String(e);
       console.error('cron-brief supabase save error:', e);
     }
+  } else {
+    dbError = 'SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY missing';
   }
 
   const headerTitle = isWeekly
@@ -226,21 +238,29 @@ proposals는 정확히 3건으로 작성하세요.`;
     adminUrl
   ].filter(Boolean).join('\n');
 
-  const tgRes = await fetch(`https://api.telegram.org/bot${tgToken}/sendMessage`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ chat_id: tgChatId, text: telegramMsg })
-  });
-  const tgJson = await tgRes.json().catch(() => ({}));
+  let tgOk = true;
+  let tgErr = null;
+  if (!isSilent) {
+    const tgRes = await fetch(`https://api.telegram.org/bot${tgToken}/sendMessage`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ chat_id: tgChatId, text: telegramMsg })
+    });
+    const tgJson = await tgRes.json().catch(() => ({}));
+    tgOk = tgRes.ok;
+    tgErr = tgRes.ok ? null : (tgJson.description || 'telegram send failed');
+  }
 
-  return res.status(tgRes.ok ? 200 : 502).json({
-    ok: tgRes.ok,
+  return res.status(tgOk ? 200 : 502).json({
+    ok: tgOk,
     mode: isWeekly ? 'weekly' : 'daily',
     modelUsed,
     dbSaved,
+    dbError,
     proposalCount: newProposals.length,
+    proposals: newProposals,
     adminUrl,
-    telegramOk: tgRes.ok,
-    telegramError: tgRes.ok ? null : (tgJson.description || 'telegram send failed')
+    telegramOk: tgOk,
+    telegramError: tgErr
   });
 }
