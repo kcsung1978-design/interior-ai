@@ -3,7 +3,7 @@ import { createClient } from '@supabase/supabase-js';
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
 
-  const { action, command, passcode, unitPrices, turnkeyMarginRate, proposalTitle, proposalDetail, userIdea, history, proposalId, status, proposal } = req.body || {};
+  const { action, command, passcode, unitPrices, unitSpecs, turnkeyMarginRate, proposalTitle, proposalDetail, userIdea, history, proposalId, status, proposal, leadId, leadStatus, leadMemo } = req.body || {};
   if (process.env.ADMIN_PASSCODE && passcode !== process.env.ADMIN_PASSCODE.trim()) {
     return res.status(401).json({ error: '관리자 비밀번호가 일치하지 않습니다.' });
   }
@@ -11,6 +11,34 @@ export default async function handler(req, res) {
   const supabase = (process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY)
     ? createClient(process.env.SUPABASE_URL.trim(), process.env.SUPABASE_SERVICE_ROLE_KEY.trim())
     : null;
+
+  // Save customer lead pipeline status & 1-line memo (v59)
+  if (action === 'save_lead_status') {
+    if (!leadId) return res.status(400).json({ error: 'leadId is required' });
+    try {
+      if (supabase) {
+        let currentCfg = { supervision_daily_rate: 130000, turnkey_margin_rate: 0.07, lino_3t_price: 58000, extra_wood_items: [] };
+        const { data } = await supabase.from('admin_config').select('*').eq('id', 'default').single();
+        if (data) currentCfg = data;
+        const rawWood = Array.isArray(currentCfg.extra_wood_items) ? currentCfg.extra_wood_items : [];
+        const prevEntry = rawWood.find(x => x && x.__type === 'lead_statuses');
+        const nextMap = { ...(prevEntry?.map || {}), [String(leadId)]: { status: leadStatus || '신규', memo: String(leadMemo || '').slice(0, 120), updatedAt: new Date().toISOString() } };
+        const others = rawWood.filter(x => x && x.__type !== 'lead_statuses');
+        await supabase.from('admin_config').upsert({
+          id: 'default',
+          supervision_daily_rate: currentCfg.supervision_daily_rate,
+          turnkey_margin_rate: currentCfg.turnkey_margin_rate,
+          lino_3t_price: currentCfg.lino_3t_price,
+          extra_wood_items: [...others, { __type: 'lead_statuses', map: nextMap }],
+          updated_at: new Date().toISOString()
+        });
+      }
+      return res.status(200).json({ ok: true, leadId, status: leadStatus || '신규', memo: leadMemo || '' });
+    } catch (err) {
+      console.error('save_lead_status error:', err);
+      return res.status(500).json({ error: '고객 상태 저장 실패', detail: String(err) });
+    }
+  }
 
   // Verify admin passcode for 2-factor lock screen (v55)
   if (action === 'verify_passcode') {
@@ -60,7 +88,7 @@ export default async function handler(req, res) {
       const existingWood = Array.isArray(currentCfg.extra_wood_items)
         ? currentCfg.extra_wood_items.filter(x => x && x.__type !== 'unit_prices')
         : [];
-      const nextWood = [...existingWood, { __type: 'unit_prices', prices: unitPrices || {} }];
+      const nextWood = [...existingWood, { __type: 'unit_prices', prices: unitPrices || {}, specs: unitSpecs || {} }];
       const nextMargin = (typeof turnkeyMarginRate === 'number' && turnkeyMarginRate >= 0 && turnkeyMarginRate <= 0.5)
         ? turnkeyMarginRate
         : currentCfg.turnkey_margin_rate;

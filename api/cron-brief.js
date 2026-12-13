@@ -25,6 +25,32 @@ export default async function handler(req, res) {
   const prodBase = (process.env.PUBLIC_APP_URL || 'https://interior-ai-peach.vercel.app').trim().replace(/\/$/, '');
   const adminUrl = `${prodBase}/?admin=1`;
 
+  // Load already-proposed items AND recent customer consultation logs from Supabase (v59)
+  let excludedTitles = ['인덕션 전용선', '보일러 분배기 교체', '에어컨 단내림'];
+  let recentCustomerContext = '';
+  if (process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    try {
+      const sbPre = createClient(process.env.SUPABASE_URL.trim(), process.env.SUPABASE_SERVICE_ROLE_KEY.trim());
+      const [{ data: preCfg }, { data: recentLogs }] = await Promise.all([
+        sbPre.from('admin_config').select('extra_wood_items').eq('id', 'default').single(),
+        sbPre.from('consult_logs').select('event_type, pyeong, summary').order('created_at', { ascending: false }).limit(15)
+      ]);
+      const rawPre = Array.isArray(preCfg?.extra_wood_items) ? preCfg.extra_wood_items : [];
+      const cronPre = rawPre.find(x => x && x.__type === 'cron_proposals');
+      if (Array.isArray(cronPre?.items)) {
+        cronPre.items.forEach(it => { if (it && it.title) excludedTitles.push(it.title); });
+      }
+      rawPre.filter(x => x && !x.__type && x.name).forEach(it => excludedTitles.push(it.name));
+      excludedTitles = [...new Set(excludedTitles)].slice(0, 25);
+
+      if (Array.isArray(recentLogs) && recentLogs.length > 0) {
+        const snippets = recentLogs.slice(0, 10).map(l => `- [${l.event_type === 'survey_request' ? '실측요청' : '상담'}] ${l.pyeong || '?'}평: ${(l.summary || '').replace(/\s+/g, ' ').slice(0, 90)}`);
+        recentCustomerContext = `\n[최근 실제 고객 상담·실측 요청 패턴 (${recentLogs.length}건 분석) — 이 고객들이 자주 찾거나 고민하는 부분을 제안에 적극 반영]:\n${snippets.join('\n')}`;
+      }
+    } catch (_) {}
+  }
+  const excludeNote = `[이미 반영·제안·제외된 항목 — 아래 항목과 중복되는 제안은 절대 제외하고 새로운 실무 항목만 제안]: ${excludedTitles.join(', ')}${recentCustomerContext}`;
+
   const prompt = isWeekly
     ? `당신은 대한민국 수도권(경기도 화성시 기준) 아파트 인테리어 표준견적 전담 AI 에이전트입니다.
 오늘 날짜(${kstStr}) 기준으로 최신 수도권 자재·인건비 시세와 모노플랜 15개 공종 표준견적서 누락 항목을 점검해 주세요.
@@ -45,7 +71,8 @@ export default async function handler(req, res) {
     }
   ]
 }
-proposals는 중복 없이 실무 가치가 높은 3건으로 작성하세요.`
+${excludeNote}
+proposals는 위 제외 목록과 중복 없이 실무 가치가 높은 3건으로 작성하세요.`
     : `당신은 대한민국 수도권(경기도 화성시 기준) 아파트 인테리어 표준견적 전담 AI 에이전트입니다.
 오늘 날짜(${kstStr}) 기준으로 모노플랜 15개 공종 표준견적서(철거·설비, 샤시·확장·중문, 욕실, 가구, 전기, 조명, 도장, 바닥, 도배, 목공, 시트필름, 기타공사 + 특화시공)에서 실무상 누락되기 쉽거나 추가금 분쟁이 잦은 세부 항목 3가지를 발굴해 주세요.
 (참고: 이미 반영된 항목인 인덕션 전용선 30만, 보일러 분배기 교체 35만, 에어컨 단내림 개소당 20만은 가급적 제외하고 새로운 실무 항목 위주로 제안하세요.)
@@ -65,7 +92,8 @@ proposals는 중복 없이 실무 가치가 높은 3건으로 작성하세요.`
     }
   ]
 }
-proposals는 정확히 3건으로 작성하세요.`;
+${excludeNote}
+proposals는 위 제외 목록과 중복 없이 정확히 3건으로 작성하세요.`;
 
   let parsed = null;
   let modelUsed = 'fallback';
