@@ -279,12 +279,77 @@ proposals는 위 제외 목록과 중복 없이 정확히 3건으로 작성하�
     tgErr = tgRes.ok ? null : (tgJson.description || 'telegram send failed');
   }
 
+  // Send anonymized consultation + unit-price + proposal report to Gmail for Gemini automatic review (v60)
+  let emailSent = false;
+  let emailError = null;
+  const emailWebhook = (process.env.EMAIL_WEBHOOK_URL || '').trim();
+  const resendKey = (process.env.RESEND_API_KEY || '').trim();
+  const reportToEmail = (process.env.REPORT_TO_EMAIL || 'kcsung1978@gmail.com').trim();
+
+  if (!isSilent && (emailWebhook || resendKey)) {
+    const emailSubject = `[모노플랜 리포트] ${dateTag} ${isWeekly ? '주간' : '일간'} 고객 상담 패턴·시세·개선 요약`;
+    const maskPii = (s) => String(s || '')
+      .replace(/01[016789]-?\d{3,4}-?\d{4}/g, '[연락처 비공개]')
+      .replace(/[가-힣]{2,4}\s*\(\[연락처 비공개\]\)/g, '고객([연락처 비공개])');
+
+    const emailBody = [
+      `모노플랜(성현건설) ${isWeekly ? '주간' : '일간'} 자동 운영 리포트`,
+      `• 기준시각: ${kstStr}`,
+      `• 관리자 전용 주소: ${adminUrl}`,
+      '',
+      `[1. 시장·실무 요약]`,
+      parsed.market_note || '-',
+      '',
+      `[2. 이번 회차 에이전트 승인 제안 (${newProposals.length}건)]`,
+      ...newProposals.map((p, i) => `${i + 1}. [${p.category}] ${p.title} (${p.priceText})
+   - 이유: ${p.detail}`),
+      '',
+      `[3. 최근 실제 고객 상담·실측 패턴 요약 (개인정보 비공개)]`,
+      recentCustomerContext ? maskPii(recentCustomerContext.trim()) : '- 최근 누적 상담 기록 없음',
+      '',
+      `[4. 이미 반영·검토된 항목 목록]`,
+      excludedTitles.join(', ')
+    ].join('\n');
+
+    try {
+      if (emailWebhook) {
+        const eRes = await fetch(emailWebhook, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ to: reportToEmail, subject: emailSubject, body: emailBody })
+        });
+        emailSent = eRes.ok;
+        if (!eRes.ok) emailError = `webhook HTTP ${eRes.status}`;
+      } else if (resendKey) {
+        const eRes = await fetch('https://api.resend.com/emails', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${resendKey}`
+          },
+          body: JSON.stringify({
+            from: process.env.RESEND_FROM || 'Monoplan Report <onboarding@resend.dev>',
+            to: [reportToEmail],
+            subject: emailSubject,
+            text: emailBody
+          })
+        });
+        emailSent = eRes.ok;
+        if (!eRes.ok) emailError = await eRes.text().catch(() => `resend HTTP ${eRes.status}`);
+      }
+    } catch (e) {
+      emailError = String(e);
+    }
+  }
+
   return res.status(tgOk ? 200 : 502).json({
     ok: tgOk,
     mode: isWeekly ? 'weekly' : 'daily',
     modelUsed,
     dbSaved,
     dbError,
+    emailSent,
+    emailError,
     proposalCount: newProposals.length,
     proposals: newProposals,
     adminUrl,
