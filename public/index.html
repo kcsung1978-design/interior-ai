@@ -869,11 +869,49 @@
       </div>
       <div class="space-y-3.5 p-4 text-xs overflow-y-auto chat-scroll">
         <p class="text-slate-600 leading-relaxed">원하는 단가 변경, 신규 항목 추가, 이윤율·감리비 조정을 자연어로 입력하면 즉시 견적서와 상담 메뉴에 반영됩니다. (2단계 서버 배포 시 공용 DB에 자동 저장)</p>
-        <div class="flex flex-wrap gap-1.5">
-          <button type="button" data-cmd="현장 감리비를 일 15만원으로 올려줘" class="admin-sample-cmd rounded-full border border-amber-200 bg-amber-50/70 px-2.5 py-1 text-[11px] font-medium text-amber-900 hover:bg-amber-100">감리비 일 15만원</button>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button id="btn-toggle-unit-price-panel" type="button" class="rounded-full border border-blue-300 bg-blue-600 px-3 py-1 text-[11px] font-bold text-white shadow-xs hover:bg-blue-700">📊 현재 공정별 단가표 보기 · 수정</button>
+          <button id="btn-toggle-advisor-panel" type="button" class="rounded-full border border-violet-300 bg-violet-600 px-3 py-1 text-[11px] font-bold text-white shadow-xs hover:bg-violet-700">💬 추가/제외 장단점 비교 대화</button>
+          <button type="button" data-cmd="현재 반영 중인 공정별 단가표 보여줘" class="admin-sample-cmd rounded-full border border-blue-200 bg-blue-50 px-2.5 py-1 text-[11px] font-semibold text-blue-800 hover:bg-blue-100">단가표 보여줘</button>
           <button type="button" data-cmd="장판 3T 단가를 62000원으로 변경해줘" class="admin-sample-cmd rounded-full border border-amber-200 bg-amber-50/70 px-2.5 py-1 text-[11px] font-medium text-amber-900 hover:bg-amber-100">장판 3T 단가 6.2만</button>
           <button type="button" data-cmd="목공사에 실링팬 보강 항목 추가해줘" class="admin-sample-cmd rounded-full border border-amber-200 bg-amber-50/70 px-2.5 py-1 text-[11px] font-medium text-amber-900 hover:bg-amber-100">목공 실링팬 보강 추가</button>
           <button type="button" data-cmd="턴키 기업 이윤을 8%로 변경해줘" class="admin-sample-cmd rounded-full border border-amber-200 bg-amber-50/70 px-2.5 py-1 text-[11px] font-medium text-amber-900 hover:bg-amber-100">턴키 이윤 8%</button>
+        </div>
+        <!-- Live Editable Unit Price Table Panel (v52) -->
+        <div id="admin-unit-price-panel" class="hidden rounded-xl border-2 border-blue-200 bg-blue-50/40 p-3 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div class="text-xs font-extrabold text-blue-950">📊 현재 반영 중인 공정별 표준 단가표 <span id="up-modified-badge" class="hidden ml-1 rounded-full bg-amber-500 px-1.5 py-0.5 text-[10px] font-bold text-white">수정됨</span></div>
+              <div class="text-[10px] text-slate-600 mt-0.5">숫자(원)를 직접 수정 후 <strong>[수정 단가 즉시 반영·저장]</strong>을 누르면 견적서와 공용 서버 DB에 즉시 반영됩니다.</div>
+            </div>
+            <button id="btn-close-unit-price-panel" type="button" class="rounded-lg border border-slate-300 bg-white px-2 py-1 text-[11px] font-semibold text-slate-600 hover:bg-slate-100">접기</button>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 rounded-lg border border-blue-200 bg-white px-2.5 py-2">
+            <input id="unit-price-search" type="text" placeholder="공종·항목 검색 (예: 강마루, 샷시, 실크, 에어컨)..." class="flex-1 min-w-[160px] rounded-md border border-slate-300 px-2 py-1 text-[11px] focus:border-blue-500 focus:outline-none">
+            <div class="flex items-center gap-1.5 text-[11px]">
+              <label for="up-turnkey-margin" class="font-bold text-slate-700">턴키 이윤율:</label>
+              <input id="up-turnkey-margin" type="number" min="0" max="50" step="0.5" value="7" class="w-16 rounded-md border border-slate-300 px-2 py-1 text-right font-bold text-blue-700 focus:border-blue-500 focus:outline-none">
+              <span class="text-slate-600 font-semibold">%</span>
+            </div>
+          </div>
+          <div class="max-h-72 overflow-y-auto rounded-lg border border-slate-200 bg-white chat-scroll">
+            <table class="w-full text-[11px]">
+              <thead class="sticky top-0 bg-slate-100 text-slate-700 z-10">
+                <tr>
+                  <th class="px-2 py-1.5 text-left w-24">공종</th>
+                  <th class="px-2 py-1.5 text-left">세부 항목</th>
+                  <th class="px-2 py-1.5 text-center w-12">단위</th>
+                  <th class="px-2 py-1.5 text-right w-32">반영 단가 (원)</th>
+                  <th class="px-2 py-1.5 text-right w-24">기본값</th>
+                </tr>
+              </thead>
+              <tbody id="admin-unit-price-tbody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <button id="btn-reset-unit-prices" type="button" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-100">↺ 기본 단가로 초기화</button>
+            <button id="btn-save-unit-prices" type="button" class="rounded-lg bg-blue-600 px-3.5 py-1.5 text-[11px] font-bold text-white shadow-xs hover:bg-blue-700">💾 수정 단가 즉시 반영·저장</button>
+          </div>
         </div>
         <div class="flex items-center gap-2">
           <label class="text-[11px] font-semibold text-slate-600 shrink-0">관리자 비밀번호:</label>
@@ -889,7 +927,33 @@
             <button id="btn-refresh-learning-queue" type="button" class="rounded-md border border-amber-300 bg-white px-2 py-0.5 text-[10px] font-bold text-amber-900 hover:bg-amber-100">상담·시세 새로 분석</button>
           </div>
           <div id="admin-chat-insights" class="text-[11px] text-stone-600">최근 고객 상담 키워드를 분석 중...</div>
-          <div id="admin-learning-queue" class="chat-scroll max-h-36 space-y-1.5 overflow-y-auto"></div>
+          <div id="admin-learning-queue" class="chat-scroll max-h-56 space-y-1.5 overflow-y-auto"></div>
+        </div>
+        <!-- Interactive Pros/Cons Advisor Panel before Approval (v52) -->
+        <div id="admin-approval-advisor-panel" class="hidden rounded-xl border-2 border-violet-200 bg-violet-50/40 p-3 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div class="text-xs font-extrabold text-violet-950">💬 승인 전 추가·제외 장단점 대화형 검토 <span id="advisor-target-badge" class="ml-1 rounded-full bg-violet-600 px-2 py-0.5 text-[10px] font-bold text-white">자유 주제</span></div>
+              <div id="advisor-target-desc" class="text-[10px] text-slate-600 mt-0.5">항목을 더하거나 뺄 때의 장단점·수주율·마진·분쟁 리스크를 대화로 비교한 뒤 바로 승인 반영할 수 있습니다.</div>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button id="btn-advisor-reset" type="button" class="rounded-lg border border-violet-200 bg-white px-2 py-1 text-[10px] font-semibold text-violet-700 hover:bg-violet-50">새 주제</button>
+              <button id="btn-close-advisor-panel" type="button" class="rounded-lg border border-slate-300 bg-white px-2 py-1 text-[10px] font-semibold text-slate-600 hover:bg-slate-100">접기</button>
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" data-adv-q="이 항목을 그대로 추가하면 장단점이 뭐야?" class="advisor-quick-q rounded-full border border-violet-200 bg-white px-2.5 py-1 text-[10px] font-semibold text-violet-800 hover:bg-violet-100">➕ 추가 시 장단점</button>
+            <button type="button" data-adv-q="이 항목을 빼고 기존대로 유지하면 어떤 장단점과 리스크가 있어?" class="advisor-quick-q rounded-full border border-violet-200 bg-white px-2.5 py-1 text-[10px] font-semibold text-violet-800 hover:bg-violet-100">➖ 제외 시 리스크</button>
+            <button type="button" data-adv-q="단가를 10~15% 낮춰서 넣는 것과 표준 단가로 넣는 것의 장단점을 비교해줘" class="advisor-quick-q rounded-full border border-violet-200 bg-white px-2.5 py-1 text-[10px] font-semibold text-violet-800 hover:bg-violet-100">💰 단가 조정 비교</button>
+            <button type="button" data-adv-q="고객 선택 옵션으로 빼는 것과 기본 포함으로 넣는 것의 장단점은?" class="advisor-quick-q rounded-full border border-violet-200 bg-white px-2.5 py-1 text-[10px] font-semibold text-violet-800 hover:bg-violet-100">🔀 기본 포함 vs 선택 옵션</button>
+          </div>
+          <div id="advisor-chat-log" class="chat-scroll max-h-64 space-y-2 overflow-y-auto rounded-lg border border-violet-100 bg-white p-2.5 text-[11px]">
+            <div class="text-slate-500">검토할 승인 항목의 <strong>[💬 장단점 비교]</strong>를 누르거나, 아래에 "A는 넣고 B는 빼면 어때?"처럼 자유롭게 질문해 보세요.</div>
+          </div>
+          <form id="advisor-chat-form" class="flex items-center gap-2">
+            <input id="advisor-chat-input" type="text" placeholder="예: 보일러 분배기는 빼고 인덕션 전용선만 25만원으로 넣으면 장단점이 어때?" class="flex-1 rounded-xl border border-violet-300 bg-white px-3 py-2 text-xs focus:border-violet-500 focus:outline-none">
+            <button id="btn-advisor-send" type="submit" class="rounded-xl bg-violet-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-violet-700 shrink-0">장단점 비교</button>
+          </form>
         </div>
         <div class="rounded-xl border border-emerald-200 bg-emerald-50/50 p-3 space-y-2">
           <div class="flex items-center justify-between gap-2">
@@ -1171,19 +1235,69 @@
       { keywords: ['타워', '주상복합', '롯데캐슬', '파크리오', '트리마제'], name: '주상복합 타워형 (예시)', pyeong: 42, age: '10~20년', rooms: 4, baths: 2, bay: 'tower', sashCount: 8, balcony: '확장형', pipeReplace: false }
     ];
 
+    const UNIT_PRICE_CATALOG = [
+      { key: 'expandLiving', group: '100 확장공사', label: '거실 확장', unit: '식', def: 3310000 },
+      { key: 'expandMaster', group: '100 확장공사', label: '안방 확장', unit: '식', def: 2100000 },
+      { key: 'expandSmall', group: '100 확장공사', label: '작은방 확장', unit: '식', def: 1650000 },
+      { key: 'sashLiving', group: '200 창호공사', label: '거실 샷시 (32평 기준)', unit: '식', def: 3800000 },
+      { key: 'sashMaster', group: '200 창호공사', label: '안방 샷시 (32평 기준)', unit: '식', def: 2600000 },
+      { key: 'sashSmall', group: '200 창호공사', label: '작은방 샷시 (32평 기준)', unit: '식', def: 2100000 },
+      { key: 'sashKitchen', group: '200 창호공사', label: '주방·다용도실 샷시 (32평 기준)', unit: '식', def: 1900000 },
+      { key: 'middleDoor', group: '200 창호공사', label: '현관 중문', unit: '식', def: 1250000 },
+      { key: 'bathDogi', group: '300 도기공사', label: '도기 세트 (양변기·세면기)', unit: '조', def: 810000 },
+      { key: 'bathSujeonFull', group: '400 수전공사', label: '욕실 올수리 수전·악세사리', unit: '개소', def: 1520000 },
+      { key: 'bathSujeonFix', group: '400 수전공사', label: '도기·수전만 부분 교체', unit: '개소', def: 850000 },
+      { key: 'bathTileFull', group: '500 타일공사', label: '욕실 올수리 타일', unit: '개소', def: 1850000 },
+      { key: 'porcelainArtwall', group: '500 타일공사', label: '포세린 아트월 (특화)', unit: '식', def: 1200000 },
+      { key: 'wardrobePerJa', group: '600 가구공사', label: '붙박이장 자당 단가', unit: '자', def: 220000 },
+      { key: 'islandKitchen', group: '600 가구공사', label: '대면형 아일랜드 주방 (특화)', unit: '식', def: 1800000 },
+      { key: 'inductionLine', group: '700 전기공사', label: '인덕션 전용선 (4sq·30A)', unit: '식', def: 300000 },
+      { key: 'lineLight', group: '800 조명공사', label: '라인조명 (특화)', unit: '식', def: 950000 },
+      { key: 'ceilingFan', group: '800 조명공사', label: '실링팬 설치 (특화)', unit: '식', def: 450000 },
+      { key: 'floorGangmaru', group: '1000 바닥공사', label: '친환경 강마루', unit: '평', def: 105000 },
+      { key: 'floorGanghwa', group: '1000 바닥공사', label: '강화마루', unit: '평', def: 78000 },
+      { key: 'floorLino22', group: '1000 바닥공사', label: '장판 2.2T', unit: '평', def: 42000 },
+      { key: 'floorLino32', group: '1000 바닥공사', label: '장판 3.2T', unit: '평', def: 58000 },
+      { key: 'floorPorcelain', group: '1000 바닥공사', label: '포세린 타일 바닥', unit: '평', def: 215000 },
+      { key: 'floorHardwood', group: '1000 바닥공사', label: '원목마루', unit: '평', def: 270000 },
+      { key: 'wallSilk', group: '1100 도배공사', label: '전체 실크 도배', unit: '평', def: 111000 },
+      { key: 'wallMixed', group: '1100 도배공사', label: '공용 실크 + 방 합지', unit: '평', def: 78000 },
+      { key: 'wallHapji', group: '1100 도배공사', label: '전체 광폭합지', unit: '평', def: 48000 },
+      { key: 'wallDiamant', group: '1100 도배공사', label: '프리미엄 실크 (디아망)', unit: '평', def: 165000 },
+      { key: 'woodDoor', group: '1200 목공사', label: '목문 (도어·문틀)', unit: '조', def: 380000 },
+      { key: 'acDrop', group: '1200 목공사', label: '시스템에어컨 단내림 (목공 마감)', unit: '개소', def: 200000 },
+      { key: 'noMolding', group: '1200 목공사', label: '무몰딩·마이너스 몰딩 (특화)', unit: '식', def: 850000 },
+      { key: 'hiddenDoor', group: '1200 목공사', label: '히든도어·무문선 (특화)', unit: '식', def: 1400000 },
+      { key: 'oldPipe', group: '1300 철거·설비', label: '구축 난방배관 교체', unit: '평', def: 170000 },
+      { key: 'boilerDistributor', group: '1300 철거·설비', label: '보일러 분배기 교체', unit: '식', def: 350000 }
+    ];
+    const DEFAULT_UNIT_PRICES = Object.fromEntries(UNIT_PRICE_CATALOG.map(x => [x.key, x.def]));
+
     const DEFAULT_ADMIN_CONFIG = {
       supervisionDailyRate: 130000,
       turnkeyMarginRate: 0.07,
       lino3TPrice: 58000,
-      extraWoodItems: []
+      extraWoodItems: [],
+      unitPrices: {}
     };
+
+    function getUP(key) {
+      const custom = adminConfig && adminConfig.unitPrices && adminConfig.unitPrices[key];
+      if (typeof custom === 'number' && !isNaN(custom) && custom >= 0) return custom;
+      if (key === 'floorLino32' && adminConfig && typeof adminConfig.lino3TPrice === 'number' && adminConfig.lino3TPrice > 0) {
+        return adminConfig.lino3TPrice;
+      }
+      return DEFAULT_UNIT_PRICES[key] ?? 0;
+    }
 
     function loadAdminConfig() {
       try {
         const saved = JSON.parse(localStorage.getItem('interior_admin_config_v1') || 'null');
-        return saved ? { ...DEFAULT_ADMIN_CONFIG, ...saved, extraWoodItems: saved.extraWoodItems || [] } : { ...DEFAULT_ADMIN_CONFIG, extraWoodItems: [] };
+        return saved
+          ? { ...DEFAULT_ADMIN_CONFIG, ...saved, extraWoodItems: (saved.extraWoodItems || []).filter(x => x && x.__type !== 'unit_prices' && x.__type !== 'cron_proposals'), unitPrices: { ...(saved.unitPrices || {}) } }
+          : { ...DEFAULT_ADMIN_CONFIG, extraWoodItems: [], unitPrices: {} };
       } catch (e) {
-        return { ...DEFAULT_ADMIN_CONFIG, extraWoodItems: [] };
+        return { ...DEFAULT_ADMIN_CONFIG, extraWoodItems: [], unitPrices: {} };
       }
     }
 
@@ -1201,6 +1315,8 @@
       pyeong: 0,
       age: '10~20년',
       pipeReplace: false,
+      boilerDistributor: false,
+      inductionLine: false,
       rooms: 3,
       baths: 2,
       mode: '턴키(올수리)',
@@ -1754,17 +1870,25 @@
               { label: '배관 유지', isSelected: (d) => !d.pipeReplace, apply: (d) => { d.pipeReplace = false; } },
               { label: '난방·수도 배관 교체', isSelected: (d) => d.pipeReplace, apply: (d) => { d.pipeReplace = true; } }
             ]
+          },
+          {
+            label: '설비 추가 옵션',
+            multi: true,
+            options: [
+              { label: '보일러 분배기 교체 (+35만)', isSelected: (d) => !!d.boilerDistributor, apply: (d) => { d.boilerDistributor = !d.boilerDistributor; } }
+            ]
           }
         ],
-        summaryText: (d) => `${d.age} · ${d.pipeReplace ? '배관 교체 포함' : '배관 유지'}`,
+        summaryText: (d) => `${d.age} · ${d.pipeReplace ? '배관 교체 포함' : '배관 유지'}${d.boilerDistributor ? ' · 보일러 분배기 교체' : ''}`,
         parseText: (txt, d) => {
+          if (txt.includes('분배기')) d.boilerDistributor = !txt.includes('제외');
           if (txt.includes('20') || txt.includes('구축')) {
             d.age = '20년+ 구축';
             d.pipeReplace = !txt.includes('유지') && !txt.includes('제외');
           } else if (txt.includes('10년 미만') || txt.includes('신축')) {
             d.age = '10년 미만'; d.pipeReplace = false;
           } else {
-            d.age = '10~20년'; d.pipeReplace = txt.includes('교체');
+            d.age = '10~20년'; d.pipeReplace = txt.includes('교체') && !txt.includes('분배기만');
           }
           return true;
         },
@@ -2165,6 +2289,13 @@
             ]
           },
           {
+            label: '전기 추가 옵션',
+            multi: true,
+            options: [
+              { label: '인덕션 전용선 신설 (+30만)', isSelected: (d) => !!d.inductionLine, apply: (d) => { d.inductionLine = !d.inductionLine; } }
+            ]
+          },
+          {
             label: '부가세(VAT)',
             options: [
               { label: 'VAT 포함', isSelected: (d) => d.includeVat, apply: (d) => { d.includeVat = true; } },
@@ -2172,10 +2303,11 @@
             ]
           }
         ],
-        summaryText: (d) => `${d.grade === 'basic' ? '실속형' : d.grade === 'premium' ? '프리미엄' : '표준형'} · ${d.elecMode === 'full' ? '매입·간접등' : '기본 LED'} · ${d.includeVat ? 'VAT 포함' : 'VAT 별도'}`,
+        summaryText: (d) => `${d.grade === 'basic' ? '실속형' : d.grade === 'premium' ? '프리미엄' : '표준형'} · ${d.elecMode === 'full' ? '매입·간접등' : '기본 LED'}${d.inductionLine ? ' · 인덕션 전용선' : ''} · ${d.includeVat ? 'VAT 포함' : 'VAT 별도'}`,
         parseText: (txt, d) => {
           d.grade = txt.includes('실속') ? 'basic' : txt.includes('프리미엄') ? 'premium' : 'standard';
           d.elecMode = txt.includes('기본') ? 'basic' : 'full';
+          if (txt.includes('인덕션') || txt.includes('전용선')) d.inductionLine = !txt.includes('제외');
           d.includeVat = !txt.includes('별도');
           return true;
         },
@@ -2318,20 +2450,20 @@
         rows.push({ code, name, spec: excluded ? '제외 (부분수리 미선택)' : spec, halfSelf, turnkeyBase: effTurnkey, excluded });
       };
 
-      const expandPriceMap = { '거실': 3310000, '안방': 2100000, '작은방1': 1650000, '작은방2': 1650000 };
-      const expandCost = data.expandZones.reduce((acc, z) => acc + Math.round((expandPriceMap[z] || 1800000) * gf), 0);
+      const expandPriceMap = { '거실': getUP('expandLiving'), '안방': getUP('expandMaster'), '작은방1': getUP('expandSmall'), '작은방2': getUP('expandSmall') };
+      const expandCost = data.expandZones.reduce((acc, z) => acc + Math.round((expandPriceMap[z] || getUP('expandSmall')) * gf), 0);
       addRow('100', '확장공사', data.expandZones.length ? `${data.expandZones.join('·')} 확장` : '미진행', expandCost);
 
-      const sashPriceMap = { '거실': 3800000, '안방': 2600000, '작은방1': 2100000, '작은방2': 2100000, '주방·다용도실': 1900000 };
+      const sashPriceMap = { '거실': getUP('sashLiving'), '안방': getUP('sashMaster'), '작은방1': getUP('sashSmall'), '작은방2': getUP('sashSmall'), '주방·다용도실': getUP('sashKitchen') };
       const pyScale = p / 32;
       let sashCost = 0;
       const sashSpecs = [];
       if (data.sashZones.length > 0) {
-        sashCost += data.sashZones.reduce((acc, z) => acc + Math.round((sashPriceMap[z] || 2200000) * pyScale * gf), 0);
+        sashCost += data.sashZones.reduce((acc, z) => acc + Math.round((sashPriceMap[z] || getUP('sashSmall')) * pyScale * gf), 0);
         sashSpecs.push(data.sashZones.length >= 5 ? `전체 샷시(${data.sashZones.length}부위)` : `샷시(${data.sashZones.join('·')})`);
       }
       if (data.middleDoor) {
-        sashCost += Math.round(1250000 * gf);
+        sashCost += Math.round(getUP('middleDoor') * gf);
         sashSpecs.push('현관 중문');
       }
       addRow('200', '창호공사', sashSpecs.length ? sashSpecs.join(' + ') : '미진행', sashCost);
@@ -2345,18 +2477,18 @@
       const roomScale = 0.55 + 0.15 * activeRoomCnt; // 방 3개 = 1.00, 방 4개 = 1.15, 방 2개 = 0.85
       const roomDelta = activeRoomCnt - 3;
 
-      const dogiCost = workBathCnt === 0 ? 0 : Math.round(workBathCnt * 810000 * gf);
+      const dogiCost = workBathCnt === 0 ? 0 : Math.round(workBathCnt * getUP('bathDogi') * gf);
       addRow('300', '도기공사', workBathCnt === 0 ? '미진행' : `양변기·세면기 ${workBathCnt}조`, dogiCost);
 
-      const sujeonCost = workBathCnt === 0 ? 0 : Math.round((fullBathCnt * 1520000 + fixBathCnt * 850000) * gf);
+      const sujeonCost = workBathCnt === 0 ? 0 : Math.round((fullBathCnt * getUP('bathSujeonFull') + fixBathCnt * getUP('bathSujeonFix')) * gf);
       const sujeonLabel = workBathCnt === 0 ? '미진행' : [fullBathCnt ? `올수리 ${fullBathCnt}개` : '', fixBathCnt ? `도기·수전만 ${fixBathCnt}개` : ''].filter(Boolean).join(' + ');
       addRow('400', '수전공사', sujeonLabel, sujeonCost);
 
       let tileCost = fullBathCnt > 0
-        ? Math.round((fullBathCnt * 1850000 + 1465000) * gf)
+        ? Math.round((fullBathCnt * getUP('bathTileFull') + 1465000) * gf)
         : (data.mode === '부분수리' ? Math.round(850000 * gf) : 0);
       const tileExtras = [];
-      if (data.designTags.includes('포세린아트월')) { tileCost += Math.round(1200000 * gf); tileExtras.push('포세린 아트월'); }
+      if (data.designTags.includes('포세린아트월')) { tileCost += Math.round(getUP('porcelainArtwall') * gf); tileExtras.push('포세린 아트월'); }
       const tileBaseSpec = tileCost > 0 ? (fullBathCnt > 0 ? `욕실올수리(${fullBathCnt})+주방·현관·발코니` : '현관·주방 부분타일') : '미진행';
       addRow('500', '타일공사', tileExtras.length ? `${tileBaseSpec} + ${tileExtras.join('·')}` : tileBaseSpec, tileCost);
 
@@ -2373,34 +2505,39 @@
       if (data.wardrobeJa > 0) {
         const wList = Array.isArray(data.wardrobeList) && data.wardrobeList.length > 1 ? ` (${data.wardrobeList.map(x => `${x}자`).join('+')})` : '';
         const wCount = Array.isArray(data.wardrobeList) && data.wardrobeList.length > 0 ? data.wardrobeList.length : 1;
-        gaguCost += Math.round((data.wardrobeJa * 220000 + 200000 * wCount) * gf);
+        gaguCost += Math.round((data.wardrobeJa * getUP('wardrobePerJa') + 200000 * wCount) * gf);
         gaguSpecs.push(`붙박이장 ${data.wardrobeJa}자${wList}`);
       }
       if (data.designTags.includes('아일랜드주방')) {
-        gaguCost += Math.round(1800000 * gf);
+        gaguCost += Math.round(getUP('islandKitchen') * gf);
         gaguSpecs.push('대면형 아일랜드');
       }
       addRow('600', '가구공사', gaguSpecs.length ? gaguSpecs.join(' + ') : '미진행', gaguCost);
 
-      const elecCost = Math.max(400000, Math.round(((data.elecMode === 'full' ? (1200000 + p * 21000) : 750000) + roomDelta * 180000) * gf));
-      addRow('700', '전기공사', data.elecMode === 'full' ? '스위치·콘센트·배선 증설' : '기구 단순 교체', elecCost);
+      let elecCost = Math.max(400000, Math.round(((data.elecMode === 'full' ? (1200000 + p * 21000) : 750000) + roomDelta * 180000) * gf));
+      const elecSpecs = [data.elecMode === 'full' ? '스위치·콘센트·배선 증설' : '기구 단순 교체'];
+      if (data.inductionLine) {
+        elecCost += getUP('inductionLine');
+        elecSpecs.push('인덕션 전용선(4sq·30A)');
+      }
+      addRow('700', '전기공사', elecSpecs.join(' + '), elecCost);
 
       let lightCost = Math.max(450000, Math.round(((data.elecMode === 'full' ? (1050000 + p * 25000) : 820000) + roomDelta * 160000) * gf));
       const lightSpecs = [data.elecMode === 'full' ? 'LED 매입등·간접조명' : '기본 LED 면조명'];
-      if (data.designTags.includes('라인조명')) { lightCost += Math.round(950000 * gf); lightSpecs.push('라인조명'); }
-      if (data.designTags.includes('실링팬')) { lightCost += Math.round(450000 * gf); lightSpecs.push('실링팬'); }
+      if (data.designTags.includes('라인조명')) { lightCost += Math.round(getUP('lineLight') * gf); lightSpecs.push('라인조명'); }
+      if (data.designTags.includes('실링팬')) { lightCost += Math.round(getUP('ceilingFan') * gf); lightSpecs.push('실링팬'); }
       addRow('800', '조명공사', lightSpecs.join(' + '), lightCost);
 
       const paintCost = data.paint ? Math.round((750000 + p * 20000) * gf) : 0;
       addRow('900', '도장공사', data.paint ? '발코니 탄성코트·방화문' : '미진행', paintCost);
 
       const tVal = parseFloat(data.floorThickness || '2.2');
-      const linoUnit = tVal >= 4.5 ? 78000 : tVal >= 3.0 ? adminConfig.lino3TPrice : tVal <= 1.8 ? 36000 : 42000;
+      const linoUnit = tVal >= 4.5 ? 78000 : tVal >= 3.0 ? getUP('floorLino32') : tVal <= 1.8 ? 36000 : getUP('floorLino22');
       const floorUnit = data.floorType === 'linoleum' ? Math.round(linoUnit * gf)
-        : data.floorType === 'ganghwa' ? Math.round(78000 * gf)
-        : data.floorType === 'porcelain' ? Math.round(215000 * gf)
-        : data.floorType === 'hardwood' ? Math.round(270000 * gf)
-        : Math.round(105000 * gf);
+        : data.floorType === 'ganghwa' ? Math.round(getUP('floorGanghwa') * gf)
+        : data.floorType === 'porcelain' ? Math.round(getUP('floorPorcelain') * gf)
+        : data.floorType === 'hardwood' ? Math.round(getUP('floorHardwood') * gf)
+        : Math.round(getUP('floorGangmaru') * gf);
       const floorName = data.floorType === 'linoleum' ? `장판 ${data.floorThickness || '2.2T'}`
         : data.floorType === 'ganghwa' ? '강화마루'
         : data.floorType === 'porcelain' ? '포세린 타일'
@@ -2409,10 +2546,10 @@
       const floorScopeLabel = activeRoomCnt !== 3 ? `${floorName} (방 ${activeRoomCnt}개 기준)` : floorName;
       addRow('1000', '바닥공사', floorScopeLabel, Math.round(p * floorUnit * roomScale));
 
-      const wallUnit = data.wallType === 'hapji' ? 48000 : data.wallType === 'mixed' ? 78000 : data.wallType === 'premium_silk' ? 165000 : 111000;
+      const wallUnit = data.wallType === 'hapji' ? getUP('wallHapji') : data.wallType === 'mixed' ? getUP('wallMixed') : data.wallType === 'premium_silk' ? getUP('wallDiamant') : getUP('wallSilk');
       const wallName = data.wallType === 'hapji' ? '전체 광폭합지' : data.wallType === 'mixed' ? '공용 실크+방 합지' : data.wallType === 'premium_silk' ? '프리미엄 실크(디아망)' : '전체 실크';
       const hasDiamant = Array.isArray(data.designTags) && data.designTags.includes('디아망실크');
-      const diamantExtraUnit = hasDiamant ? Math.max(54000, 165000 - wallUnit) : 0;
+      const diamantExtraUnit = hasDiamant ? Math.max(0, getUP('wallDiamant') - wallUnit) : 0;
       const finalWallUnit = wallUnit + diamantExtraUnit;
       const wallSpecBase = hasDiamant ? `${wallName} → 프리미엄 실크(디아망)` : wallName;
       const wallScopeLabel = activeRoomCnt !== 3 ? `${wallSpecBase} (방 ${activeRoomCnt}개 기준)` : wallSpecBase;
@@ -2421,7 +2558,7 @@
       let woodCost = 0;
       const woodSpecs = [];
       if (data.woodItems.includes('목문')) {
-        woodCost += Math.round(doorCount * 380000 * gf) + Math.max(2, Math.ceil(doorCount / 3)) * 300000;
+        woodCost += Math.round(doorCount * getUP('woodDoor') * gf) + Math.max(2, Math.ceil(doorCount / 3)) * 300000;
         woodSpecs.push(`목문(도어·문틀) ${doorCount}조`);
       }
       if (data.woodItems.includes('몰딩')) {
@@ -2437,21 +2574,28 @@
         woodSpecs.push('간접등박스');
       }
       if (data.woodItems.includes('에어컨단내림')) {
-        woodCost += Math.round((650000 + p * 12000) * gf);
-        woodSpecs.push('에어컨 단내림');
+        const acUnits = Math.max(2, activeRoomCnt + 1);
+        const acUnitPrice = getUP('acDrop');
+        woodCost += Math.round(acUnits * acUnitPrice * gf);
+        woodSpecs.push(`에어컨 단내림(${acUnits}개소·개소당 ${Math.round(acUnitPrice / 10000)}만)`);
       }
-      adminConfig.extraWoodItems.forEach(item => {
+      adminConfig.extraWoodItems.filter(x => x && x.__type !== 'unit_prices' && x.__type !== 'cron_proposals').forEach(item => {
         if (data.woodItems.includes(item.name)) {
           woodCost += Math.round(item.price * gf);
           woodSpecs.push(item.name);
         }
       });
-      if (data.designTags.includes('무몰딩')) { woodCost += Math.round(850000 * gf); woodSpecs.push('무몰딩·마이너스'); }
-      if (data.designTags.includes('히든도어')) { woodCost += Math.round(1400000 * gf); woodSpecs.push('히든도어·무문선'); }
+      if (data.designTags.includes('무몰딩')) { woodCost += Math.round(getUP('noMolding') * gf); woodSpecs.push('무몰딩·마이너스'); }
+      if (data.designTags.includes('히든도어')) { woodCost += Math.round(getUP('hiddenDoor') * gf); woodSpecs.push('히든도어·무문선'); }
       addRow('1200', '목공사', woodSpecs.length ? woodSpecs.join(' + ') : '미진행', woodCost);
 
-      const demoCost = Math.round(1200000 + p * 26000) + (data.pipeReplace ? p * 170000 : 0);
-      addRow('1300', '철거·설비', data.pipeReplace ? '철거 + 구축 난방배관 교체' : '기본 철거·보양', demoCost);
+      let demoCost = Math.round(1200000 + p * 26000) + (data.pipeReplace ? p * getUP('oldPipe') : 0);
+      const demoSpecs = [data.pipeReplace ? '철거 + 구축 난방배관 교체' : '기본 철거·보양'];
+      if (data.boilerDistributor) {
+        demoCost += getUP('boilerDistributor');
+        demoSpecs.push('보일러 분배기 교체');
+      }
+      addRow('1300', '철거·설비', demoSpecs.join(' + '), demoCost);
 
       const filmCost = data.film ? Math.max(350000, Math.round((650000 + p * 28000 + roomDelta * 150000) * gf)) : 0;
       addRow('1400', '시트공사', data.film ? (data.woodDoors ? '방염 필름(현관·샷시틀)' : '방염 필름(문틀 리폼 포함)') : '미진행', filmCost);
@@ -3781,7 +3925,7 @@
       { keywords: ['실크', '합지', '디아망', '도배', '벽지'], topic: '1100 도배 벽지', answer: '**광폭 합지**(평당 4.8만)는 경제적이지만 이음매가 보일 수 있고, **친환경 실크**(11.1만)는 이음매가 깔끔하고 오염 관리가 쉽습니다. **프리미엄 실크(디아망 등, 16.5만)**는 두께감이 있어 구축 벽면 요철 커버에 좋습니다.' },
       { keywords: ['반셀프', '턴키', '감리'], topic: '반셀프 vs 턴키·감리비', answer: '**턴키**는 업체가 전체 공정·하자를 책임지는 대신 업체 이윤(7%)과 부가세(10%)가 붙습니다. **반셀프**는 직영 발주로 비용을 줄일 수 있으며, 직접 감리가 부담되면 **현장 감리비(예상 공기 × 일 13만 원)**를 포함해 계산할 수 있습니다.' },
       { keywords: ['목문', '방문', '문틀'], topic: '1200 목공사(목문)', answer: '**목문(방문·문틀) 및 목수 인건비**는 200 창호공사가 아닌 **1200 목공사**에 포함됩니다. 문틀 상태가 좋다면 목문 교체를 끄고 **시트 필름(1400)**으로 리폼해 비용을 절감할 수 있습니다.' },
-      { keywords: ['등박스', '단내림', '에어컨', '목공'], topic: '1200 목공(등박스·단내림)', answer: '**간접등박스**(약 85만~150만 원)와 **에어컨 단내림**(약 65만~110만 원)은 **1200 목공사**에서 복수 선택할 수 있습니다.' },
+      { keywords: ['등박스', '단내림', '에어컨', '목공'], topic: '1200 목공(등박스·단내림)', answer: '**간접등박스**(약 85만~150만 원)와 **에어컨 단내림**(개소당 15만~25만 원, 표준 20만 원 · 3~4개소 약 60만~80만 원)은 **1200 목공사**에서 복수 선택할 수 있습니다.' },
       { keywords: ['샷시', '창호', '확장', 'kcc', 'lx', '지인'], topic: '200 창호·100 확장', answer: '샷시 브랜드는 주로 **KCC(표준/실속)**와 **LX Z:IN(프리미엄·슈퍼세이브)**를 많이 쓰며, 5단계에서 거실·안방·작은방 등 **부위별로 복수 선택**하실 수 있습니다.' },
       { keywords: ['싱크대', '신발장', '붙박이장', '한샘', '사제', 'pet'], topic: '600 가구공사', answer: '가구는 **사제 E0 등급 PET 도어**(가성비·맞춤 제작 우수)가 열린견적서 기준 표준이며, 브랜드(한샘·리바트) 선택 시 20~35% 정도 금액이 올라갑니다.' },
       { keywords: ['조명', '전기', '스위치', '융', '르그랑', '매입등'], topic: '700 전기·800 조명', answer: '표준형은 **국내산 매입등(COB/확산형)+간접조명**, 프리미엄은 **융(JUNG)·르그랑 스위치** 및 라인조명 사양을 기준으로 산출합니다.' },
@@ -3915,20 +4059,157 @@
           document.getElementById('admin-agent-input').value = btn.dataset.cmd;
         });
       });
+      function renderAdminUnitPriceTable(filterText = '') {
+        const tbody = document.getElementById('admin-unit-price-tbody');
+        const marginInp = document.getElementById('up-turnkey-margin');
+        const modBadge = document.getElementById('up-modified-badge');
+        if (!tbody) return;
+        if (marginInp) marginInp.value = String(Math.round((adminConfig.turnkeyMarginRate || 0.07) * 1000) / 10);
+        const q = (filterText || '').trim().toLowerCase();
+        let modifiedCount = Math.abs((adminConfig.turnkeyMarginRate || 0.07) - 0.07) > 0.0001 ? 1 : 0;
+        const rowsHtml = UNIT_PRICE_CATALOG.filter(item => {
+          if (!q) return true;
+          return item.group.toLowerCase().includes(q) || item.label.toLowerCase().includes(q);
+        }).map(item => {
+          const cur = getUP(item.key);
+          const isMod = cur !== item.def;
+          if (isMod) modifiedCount++;
+          return `
+            <tr class="${isMod ? 'bg-amber-50/60' : 'hover:bg-slate-50'}">
+              <td class="px-2 py-1.5 font-semibold text-slate-600">${item.group}</td>
+              <td class="px-2 py-1.5 font-medium text-slate-900">${item.label}${isMod ? ' <span class="ml-1 rounded bg-amber-100 px-1 py-0.5 text-[9px] font-bold text-amber-800">변경</span>' : ''}</td>
+              <td class="px-2 py-1.5 text-center text-slate-500">${item.unit}</td>
+              <td class="px-2 py-1.5 text-right">
+                <input type="number" step="1000" min="0" data-up-key="${item.key}" value="${cur}" class="w-28 rounded border ${isMod ? 'border-amber-400 bg-white font-bold text-amber-900' : 'border-slate-300 bg-white text-slate-900'} px-2 py-1 text-right text-[11px] tabular-nums focus:border-blue-500 focus:outline-none">
+              </td>
+              <td class="px-2 py-1.5 text-right text-slate-400 tabular-nums">${item.def.toLocaleString()}원</td>
+            </tr>
+          `;
+        }).join('');
+        tbody.innerHTML = rowsHtml || '<tr><td colspan="5" class="px-3 py-4 text-center text-slate-400">검색 조건에 맞는 단가 항목이 없습니다.</td></tr>';
+        if (modBadge) {
+          if (modifiedCount > 0) {
+            modBadge.textContent = `${modifiedCount}건 수정 반영 중`;
+            modBadge.classList.remove('hidden');
+          } else {
+            modBadge.classList.add('hidden');
+          }
+        }
+      }
+
+      function openAdminUnitPricePanel() {
+        const panel = document.getElementById('admin-unit-price-panel');
+        if (!panel) return;
+        panel.classList.remove('hidden');
+        renderAdminUnitPriceTable(document.getElementById('unit-price-search')?.value || '');
+        panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+
+      document.getElementById('btn-toggle-unit-price-panel')?.addEventListener('click', () => {
+        const panel = document.getElementById('admin-unit-price-panel');
+        if (!panel) return;
+        if (panel.classList.contains('hidden')) openAdminUnitPricePanel();
+        else panel.classList.add('hidden');
+      });
+      document.getElementById('btn-close-unit-price-panel')?.addEventListener('click', () => {
+        document.getElementById('admin-unit-price-panel')?.classList.add('hidden');
+      });
+      document.getElementById('unit-price-search')?.addEventListener('input', (e) => {
+        renderAdminUnitPriceTable(e.target.value);
+      });
+      document.getElementById('btn-save-unit-prices')?.addEventListener('click', async () => {
+        const nextPrices = { ...(adminConfig.unitPrices || {}) };
+        let changedItems = [];
+        document.querySelectorAll('#admin-unit-price-tbody input[data-up-key]').forEach(inp => {
+          const key = inp.dataset.upKey;
+          const val = Math.max(0, Math.round(Number(inp.value) || 0));
+          const prev = getUP(key);
+          nextPrices[key] = val;
+          if (val !== prev) {
+            const meta = UNIT_PRICE_CATALOG.find(x => x.key === key);
+            changedItems.push(`${meta ? meta.label : key}: ${prev.toLocaleString()}→${val.toLocaleString()}원`);
+          }
+        });
+        const marginPct = parseFloat(document.getElementById('up-turnkey-margin')?.value || '7');
+        const nextMargin = (!isNaN(marginPct) && marginPct >= 0 && marginPct <= 50) ? marginPct / 100 : adminConfig.turnkeyMarginRate;
+        if (Math.abs(nextMargin - adminConfig.turnkeyMarginRate) > 0.0001) {
+          changedItems.push(`턴키 이윤율: ${Math.round(adminConfig.turnkeyMarginRate * 1000) / 10}%→${marginPct}%`);
+        }
+
+        adminConfig.unitPrices = nextPrices;
+        if (typeof nextPrices.floorLino32 === 'number' && nextPrices.floorLino32 > 0) {
+          adminConfig.lino3TPrice = nextPrices.floorLino32;
+        }
+        adminConfig.turnkeyMarginRate = nextMargin;
+        saveAdminConfig();
+        renderQuote();
+        renderChat();
+        renderAdminUnitPriceTable(document.getElementById('unit-price-search')?.value || '');
+
+        let serverSaved = false;
+        if (isServerHosted()) {
+          try {
+            const passcode = (document.getElementById('admin-passcode-input')?.value || '').trim();
+            const res = await fetch('/api/admin-agent', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                action: 'save_unit_prices',
+                passcode,
+                unitPrices: adminConfig.unitPrices,
+                turnkeyMarginRate: adminConfig.turnkeyMarginRate
+              })
+            });
+            if (res.ok) {
+              serverSaved = true;
+            } else if (res.status === 401) {
+              logAdminAction('단가가 현재 브라우저에 반영되었으나, 서버 공용 DB 저장은 관리자 비밀번호(ADMIN_PASSCODE) 입력 후 다시 눌러 주세요.');
+              showToast('서버 DB 저장을 위해 관리자 비밀번호를 입력해 주세요.');
+              return;
+            }
+          } catch (e) {}
+        }
+
+        const changeSummary = changedItems.length > 0 ? ` (${changedItems.slice(0, 4).join(', ')}${changedItems.length > 4 ? ` 외 ${changedItems.length - 4}건` : ''})` : '';
+        logAdminAction(serverSaved
+          ? `[서버 DB + 실시간 반영] 공정별 단가표 저장 완료${changeSummary}`
+          : `[실시간 반영] 공정별 단가표 수정 완료${changeSummary}`);
+        showToast(serverSaved ? '수정 단가가 서버 DB와 견적서에 즉시 반영되었습니다.' : '수정 단가가 견적서에 즉시 반영되었습니다.');
+      });
+      document.getElementById('btn-reset-unit-prices')?.addEventListener('click', () => {
+        adminConfig.unitPrices = {};
+        adminConfig.lino3TPrice = DEFAULT_ADMIN_CONFIG.lino3TPrice;
+        adminConfig.turnkeyMarginRate = DEFAULT_ADMIN_CONFIG.turnkeyMarginRate;
+        saveAdminConfig();
+        renderQuote();
+        renderChat();
+        renderAdminUnitPriceTable(document.getElementById('unit-price-search')?.value || '');
+        logAdminAction('공정별 단가표를 표준 기본값으로 되돌렸습니다. (서버 DB에도 반영하려면 [수정 단가 즉시 반영·저장]을 눌러 주세요)');
+        showToast('기본 단가로 복원되었습니다.');
+      });
+
       document.getElementById('admin-agent-form').addEventListener('submit', (e) => {
         e.preventDefault();
         const inp = document.getElementById('admin-agent-input');
-        const v = inp.value;
+        const v = (inp.value || '').trim();
         inp.value = '';
+        if (!v) return;
+        if (v.includes('단가표') || (v.includes('단가') && (v.includes('보여') || v.includes('조회') || v.includes('확인') || v.includes('목록') || v.includes('열어')))) {
+          openAdminUnitPricePanel();
+          logAdminAction('현재 반영 중인 공정별 표준 단가표(34개 항목 + 턴키 이윤율)를 열었습니다. 숫자를 수정한 뒤 [수정 단가 즉시 반영·저장]을 눌러 주세요.');
+          showToast('현재 공정별 단가표를 열었습니다.');
+          return;
+        }
         runAdminAgentCommand(v);
       });
       document.getElementById('btn-reset-admin-config').addEventListener('click', () => {
-        adminConfig = { ...DEFAULT_ADMIN_CONFIG, extraWoodItems: [] };
+        adminConfig = { ...DEFAULT_ADMIN_CONFIG, extraWoodItems: [], unitPrices: {} };
         try { localStorage.removeItem('interior_admin_config_v1'); } catch (e) {}
         const lblSpan = document.querySelector('#chk-supervision + span');
         if (lblSpan) lblSpan.textContent = '반셀프 현장 감리비(일 13만원)';
         renderQuote();
         renderChat();
+        renderAdminUnitPriceTable(document.getElementById('unit-price-search')?.value || '');
         logAdminAction('모든 단가와 추가 항목을 기본값으로 초기화했습니다.');
       });
 
@@ -3951,6 +4232,7 @@
     }
 
     let serverQaDb = [];
+    let serverCronProposals = [];
 
     function isServerHosted() {
       try {
@@ -3977,12 +4259,23 @@
           if (c.supervision_daily_rate) adminConfig.supervisionDailyRate = Number(c.supervision_daily_rate);
           if (c.turnkey_margin_rate) adminConfig.turnkeyMarginRate = Number(c.turnkey_margin_rate);
           if (c.lino_3t_price) adminConfig.lino3TPrice = Number(c.lino_3t_price);
-          if (Array.isArray(c.extra_wood_items)) adminConfig.extraWoodItems = c.extra_wood_items;
+          if (Array.isArray(c.extra_wood_items)) {
+            const upEntry = c.extra_wood_items.find(x => x && x.__type === 'unit_prices' && x.prices);
+            if (upEntry) {
+              adminConfig.unitPrices = { ...(adminConfig.unitPrices || {}), ...upEntry.prices };
+            }
+            const cronEntry = c.extra_wood_items.find(x => x && x.__type === 'cron_proposals' && Array.isArray(x.items));
+            if (cronEntry) {
+              serverCronProposals = cronEntry.items;
+            }
+            adminConfig.extraWoodItems = c.extra_wood_items.filter(x => x && x.__type !== 'unit_prices' && x.__type !== 'cron_proposals');
+          }
           const lblSpan = document.querySelector('#chk-supervision + span');
           if (lblSpan) lblSpan.textContent = `반셀프 현장 감리비(일 ${Math.round(adminConfig.supervisionDailyRate / 10000)}만원)`;
           renderQuote();
           renderChat();
         }
+        if (typeof renderAdminLearningQueue === 'function') renderAdminLearningQueue();
         refreshAiModalUi();
       } catch (e) {}
     }
@@ -5714,9 +6007,40 @@
         : '누적된 고객 채팅을 바탕으로 시세·트렌드·질문 다듬기 제안을 표시합니다.';
 
       let approved = [];
+      let dismissed = [];
       try { approved = JSON.parse(localStorage.getItem('seonghyeon_approved_learning_v1') || '[]'); } catch (e) {}
+      try { dismissed = JSON.parse(localStorage.getItem('seonghyeon_dismissed_learning_v1') || '[]'); } catch (e) {}
 
-      queueEl.innerHTML = LEARNING_PROPOSALS.map(item => {
+      const activeCronItems = (Array.isArray(serverCronProposals) ? serverCronProposals : []).filter(
+        it => it && it.status !== 'dismissed' && !dismissed.includes(it.id)
+      );
+
+      const cronHtml = activeCronItems.map(item => {
+        const isDone = item.status === 'approved' || approved.includes(item.id);
+        return `
+          <div class="flex items-start justify-between gap-2 rounded-lg border-2 ${isDone ? 'border-emerald-200 bg-emerald-50/30' : 'border-blue-300 bg-blue-50/40'} p-2">
+            <div class="space-y-0.5 min-w-0">
+              <div class="flex flex-wrap items-center gap-1">
+                <span class="rounded bg-blue-600 px-1.5 py-0.5 text-[10px] font-bold text-white">🔔 알림봇 제안</span>
+                <span class="rounded bg-white border border-blue-200 px-1.5 py-0.5 text-[10px] font-bold text-blue-900">${escapeAdvHtml(item.category || item.type || '표준공종')}</span>
+                <span class="text-[11px] font-extrabold text-stone-900">${escapeAdvHtml(item.title)}</span>
+                ${item.priceText ? `<span class="text-[10px] font-bold text-blue-700">(${escapeAdvHtml(item.priceText)})</span>` : ''}
+              </div>
+              <p class="text-[10px] text-stone-600 leading-snug">${escapeAdvHtml(item.detail)}</p>
+              ${item.date ? `<div class="text-[9px] text-slate-400">수신: ${escapeAdvHtml(item.createdAt || item.date)}</div>` : ''}
+            </div>
+            <div class="flex shrink-0 flex-col sm:flex-row items-end sm:items-center gap-1">
+              <button type="button" data-cron-compare-id="${escapeAdvHtml(item.id)}" class="btn-compare-cron rounded-lg border border-violet-300 bg-violet-50 px-2 py-1 text-[10px] font-bold text-violet-800 hover:bg-violet-100">💬 장단점 비교</button>
+              <button type="button" data-cron-approve-id="${escapeAdvHtml(item.id)}" class="btn-approve-cron rounded-lg px-2.5 py-1 text-[10px] font-extrabold ${isDone ? 'bg-emerald-100 text-emerald-700' : 'bg-blue-600 text-white hover:bg-blue-700'}">
+                ${isDone ? '반영됨 ✓' : '승인 후 반영'}
+              </button>
+              ${!isDone ? `<button type="button" data-cron-dismiss-id="${escapeAdvHtml(item.id)}" title="제안 목록에서 숨기기" class="btn-dismiss-cron rounded-lg border border-slate-200 bg-white px-1.5 py-1 text-[10px] font-bold text-slate-400 hover:bg-slate-100 hover:text-slate-700">✕</button>` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const staticHtml = LEARNING_PROPOSALS.map(item => {
         const isDone = approved.includes(item.id);
         return `
           <div class="flex items-start justify-between gap-2 rounded-lg border border-amber-200 bg-white p-2">
@@ -5727,12 +6051,86 @@
               </div>
               <p class="text-[10px] text-stone-500">${item.detail}</p>
             </div>
-            <button type="button" data-learn-id="${item.id}" class="btn-approve-learn shrink-0 rounded-lg px-2.5 py-1 text-[10px] font-extrabold ${isDone ? 'bg-emerald-100 text-emerald-700' : 'brand-brown text-white hover:opacity-90'}">
-              ${isDone ? '반영됨 ✓' : '승인 후 반영'}
-            </button>
+            <div class="flex shrink-0 flex-col sm:flex-row items-end sm:items-center gap-1">
+              <button type="button" data-compare-id="${item.id}" class="btn-compare-learn rounded-lg border border-violet-300 bg-violet-50 px-2 py-1 text-[10px] font-bold text-violet-800 hover:bg-violet-100">💬 장단점 비교</button>
+              <button type="button" data-learn-id="${item.id}" class="btn-approve-learn rounded-lg px-2.5 py-1 text-[10px] font-extrabold ${isDone ? 'bg-emerald-100 text-emerald-700' : 'brand-brown text-white hover:opacity-90'}">
+                ${isDone ? '반영됨 ✓' : '승인 후 반영'}
+              </button>
+            </div>
           </div>
         `;
       }).join('');
+
+      queueEl.innerHTML = cronHtml + staticHtml;
+
+      const updateCronProposalStatus = async (proposalId, status) => {
+        const target = serverCronProposals.find(x => x && x.id === proposalId);
+        if (target) target.status = status;
+        const key = status === 'dismissed' ? 'seonghyeon_dismissed_learning_v1' : 'seonghyeon_approved_learning_v1';
+        try {
+          const cur = JSON.parse(localStorage.getItem(key) || '[]');
+          if (!cur.includes(proposalId)) cur.push(proposalId);
+          localStorage.setItem(key, JSON.stringify(cur));
+        } catch (e) {}
+        if (isServerHosted()) {
+          try {
+            const passcode = (document.getElementById('admin-passcode-input')?.value || '').trim();
+            await fetch('/api/admin-agent', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ action: 'update_proposal_status', passcode, proposalId, status })
+            });
+          } catch (e) {}
+        }
+      };
+
+      queueEl.querySelectorAll('.btn-compare-cron').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const item = serverCronProposals.find(p => p && p.id === btn.dataset.cronCompareId);
+          if (!item || typeof openApprovalAdvisor !== 'function') return;
+          openApprovalAdvisor({
+            id: item.id,
+            isCron: true,
+            title: `${item.title} (${item.priceText || ''})`,
+            detail: `[${item.category || '표준공종'}] ${item.detail}`,
+            command: item.command,
+            apply: async () => {
+              if (item.command && typeof runAdminAgentCommand === 'function') {
+                await runAdminAgentCommand(item.command);
+              }
+              await updateCronProposalStatus(item.id, 'approved');
+            }
+          });
+        });
+      });
+
+      queueEl.querySelectorAll('.btn-approve-cron').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const item = serverCronProposals.find(p => p && p.id === btn.dataset.cronApproveId);
+          if (!item) return;
+          if (item.command && typeof runAdminAgentCommand === 'function') {
+            await runAdminAgentCommand(item.command);
+          }
+          await updateCronProposalStatus(item.id, 'approved');
+          renderAdminLearningQueue();
+        });
+      });
+
+      queueEl.querySelectorAll('.btn-dismiss-cron').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          await updateCronProposalStatus(btn.dataset.cronDismissId, 'dismissed');
+          renderAdminLearningQueue();
+          showToast('해당 제안을 목록에서 제외했습니다.');
+        });
+      });
+
+      queueEl.querySelectorAll('.btn-compare-learn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const item = LEARNING_PROPOSALS.find(p => p.id === btn.dataset.compareId);
+          if (!item || typeof openApprovalAdvisor !== 'function') return;
+          openApprovalAdvisor(item);
+        });
+      });
 
       queueEl.querySelectorAll('.btn-approve-learn').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -5753,7 +6151,239 @@
       });
     }
 
+    // Conversational Pros/Cons Advisor for Approval Requests (v52)
+    let advisorState = {
+      proposal: null,
+      history: []
+    };
+
+    function escapeAdvHtml(str) {
+      return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function openApprovalAdvisor(proposal = null) {
+      const panel = document.getElementById('admin-approval-advisor-panel');
+      const badge = document.getElementById('advisor-target-badge');
+      const desc = document.getElementById('advisor-target-desc');
+      const logEl = document.getElementById('advisor-chat-log');
+      if (!panel) return;
+
+      advisorState.proposal = proposal;
+      advisorState.history = [];
+      panel.classList.remove('hidden');
+
+      if (proposal) {
+        if (badge) badge.textContent = proposal.title;
+        if (desc) desc.textContent = proposal.detail || '선택한 승인 항목을 기준으로 추가·제외·수정 시 장단점을 비교합니다.';
+        if (logEl) {
+          logEl.innerHTML = `<div class="rounded-lg bg-violet-50 border border-violet-200 p-2 text-violet-950"><strong>[${escapeAdvHtml(proposal.title)}]</strong> 검토를 시작합니다.<br>내용을 더하거나 뺄 아이디어(예: "단가를 낮춰서 넣으면?", "이 항목 빼고 다른 걸 넣으면?")를 입력하시면 장단점을 비교해 드립니다.</div>`;
+        }
+      } else {
+        if (badge) badge.textContent = '자유 주제 검토';
+        if (desc) desc.textContent = '견적 항목을 더하거나 뺄 때의 장단점·수주율·마진·분쟁 리스크를 대화로 비교한 뒤 바로 승인 반영할 수 있습니다.';
+        if (logEl) {
+          logEl.innerHTML = '<div class="text-slate-500">예: "실링팬 보강을 25만원으로 넣고 보일러 분배기를 빼면 장단점이 어때?"처럼 자유롭게 물어보세요.</div>';
+        }
+      }
+      panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      document.getElementById('advisor-chat-input')?.focus();
+    }
+
+    function buildLocalAdvisorFallback(userIdea, proposal) {
+      const title = proposal ? proposal.title : '제안 항목';
+      const isRemove = /빼|제외|삭제|안\s*넣|없애/.test(userIdea);
+      const isLower = /낮추|할인|내리|싸게|저렴/.test(userIdea);
+      const isOption = /옵션|선택/.test(userIdea);
+
+      if (isRemove) {
+        return {
+          reply: `"${title}" 또는 해당 항목을 제외하면 초기 견적 총액이 가벼워져 첫 문의 전환에는 유리하지만, 현장 실측·시공 단계에서 추가금이 발생해 고객 신뢰가 흔들릴 위험이 있습니다.`,
+          apply_pros: ['초기 견적서 총액이 낮아져 가격 비교 시 경쟁력 확보', '상담 단계가 간결해져 고객 이탈률 감소'],
+          apply_cons: ['현장 실측 후 추가 공사비 안내 시 "처음 견적과 다르다"는 분쟁 위험', '경쟁사 견적서에 해당 항목이 포함돼 있으면 누락 업체로 보일 수 있음'],
+          skip_pros: ['사전 안내로 현장 추가금 분쟁을 원천 차단', '전문 시공업체로서의 신뢰도와 견적 투명성 상승'],
+          skip_cons: ['초기 총액이 다소 높게 표시되어 예산 민감 고객이 부담을 느낄 수 있음'],
+          recommendation: '완전 삭제보다는 [기본 견적 제외 + 선택 옵션]으로 두어 고객이 필요 시 직접 체크하도록 구성하는 것을 추천합니다.',
+          ready_command: ''
+        };
+      }
+      if (isLower) {
+        return {
+          reply: `단가를 낮춰 반영하면 수주 전환율에는 도움이 되지만, 자재·인건비 변동 시 실행 마진이 빠르게 잠식될 수 있습니다.`,
+          apply_pros: ['주변 업체 대비 가격 매력도가 높아져 실측 요청 전환율 상승', '가격 민감형(가성비) 고객 유입 확대'],
+          apply_cons: ['자재비 상승이나 현장 변수 발생 시 순수익 감소', '저가 인상으로 프리미엄 고객층 신뢰가 약해질 수 있음'],
+          skip_pros: ['경기도 화성시·수도권 표준 시세에 맞춘 안정적인 실행 마진 확보', '시공 품질과 AS 여력을 안정적으로 유지'],
+          skip_cons: ['단순 최저가 비교 고객에게는 초기 장벽이 생길 수 있음'],
+          recommendation: '표준 단가는 시세대로 유지하되, 복수 공종(올수리) 패키지 선택 시 할인이나 서비스로 푸는 방식이 마진 방어에 유리합니다.',
+          ready_command: ''
+        };
+      }
+      return {
+        reply: isOption
+          ? `선택 옵션으로 분리하면 초기 견적 부담은 줄이면서 현장 추가금 분쟁도 막는 균형 잡힌 운영이 가능합니다.`
+          : `"${title}" 내용을 추가 반영하면 견적 정확도와 고객 신뢰도가 올라가고, 현장 추가금 분쟁을 줄일 수 있습니다.`,
+        apply_pros: ['현장 실측 시 추가금 분쟁 예방 및 견적 신뢰도 상승', '고객이 빠뜨리기 쉬운 실무 항목을 먼저 챙겨주는 전문가 이미지 강화'],
+        apply_cons: ['초기 가견적 총액이 소폭 올라가 예산 민감 고객이 부담을 느낄 수 있음', '상담 선택지가 늘어나면 입력 피로도가 증가할 수 있음'],
+        skip_pros: ['초기 견적 금액이 낮아 보이고 상담 화면이 단순하게 유지됨', '기존 운영 방식 그대로 유지 가능'],
+        skip_cons: ['실측·계약 단계에서 누락 항목 추가 안내 시 고객 불만 가능성', '최신 시공 트렌드 및 시세 반영이 늦어질 수 있음'],
+        recommendation: '핵심 필수 항목은 표준 반영하고, 현장 조건에 따라 달라지는 세부 항목은 체크형 옵션으로 배치해 두는 것을 권장합니다.',
+        ready_command: proposal ? `${proposal.title} 반영해줘` : ''
+      };
+    }
+
+    async function askApprovalAdvisor(questionText) {
+      const q = (questionText || '').trim();
+      if (!q) return;
+      const logEl = document.getElementById('advisor-chat-log');
+      const sendBtn = document.getElementById('btn-advisor-send');
+      if (!logEl) return;
+
+      advisorState.history.push({ role: 'user', text: q });
+      logEl.innerHTML += `
+        <div class="flex justify-end">
+          <div class="max-w-[85%] rounded-xl rounded-tr-xs bg-violet-600 px-2.5 py-1.5 text-white">${escapeAdvHtml(q)}</div>
+        </div>
+      `;
+      const loadingId = 'adv-loading-' + Date.now();
+      logEl.innerHTML += `<div id="${loadingId}" class="text-[10px] text-violet-600 animate-pulse">장단점과 실무 영향을 비교 분석 중...</div>`;
+      logEl.scrollTop = logEl.scrollHeight;
+      if (sendBtn) { sendBtn.disabled = true; sendBtn.textContent = '분석 중...'; }
+
+      let resData = null;
+      if (isServerHosted()) {
+        try {
+          const passcode = (document.getElementById('admin-passcode-input')?.value || '').trim();
+          const resp = await fetch('/api/admin-agent', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              action: 'compare_proposal',
+              passcode,
+              proposalTitle: advisorState.proposal ? advisorState.proposal.title : '',
+              proposalDetail: advisorState.proposal ? advisorState.proposal.detail : '',
+              userIdea: q,
+              history: advisorState.history.slice(-6),
+              turnkeyMarginRate: adminConfig.turnkeyMarginRate
+            })
+          });
+          if (resp.ok) {
+            resData = await resp.json();
+          } else if (resp.status === 401) {
+            document.getElementById(loadingId)?.remove();
+            logEl.innerHTML += `<div class="rounded-lg border border-rose-200 bg-rose-50 p-2 text-rose-700">상단 관리자 비밀번호(ADMIN_PASSCODE)를 먼저 입력해 주세요.</div>`;
+            if (sendBtn) { sendBtn.disabled = false; sendBtn.textContent = '장단점 비교'; }
+            return;
+          }
+        } catch (e) {}
+      }
+
+      if (!resData) {
+        resData = buildLocalAdvisorFallback(q, advisorState.proposal);
+      }
+
+      document.getElementById(loadingId)?.remove();
+      advisorState.history.push({ role: 'ai', text: `${resData.reply || ''} 추천: ${resData.recommendation || ''}` });
+
+      const renderList = (arr, dotCls) => (Array.isArray(arr) && arr.length)
+        ? arr.map(x => `<li class="flex items-start gap-1"><span class="${dotCls} font-bold">•</span><span>${escapeAdvHtml(x)}</span></li>`).join('')
+        : '<li class="text-slate-400">-</li>';
+
+      const cmdStr = (resData.ready_command || '').trim();
+      const applyBtnHtml = advisorState.proposal
+        ? `<button type="button" data-adv-approve-id="${escapeAdvHtml(advisorState.proposal.id)}" class="btn-adv-apply-proposal rounded-lg bg-emerald-600 px-2.5 py-1 text-[10px] font-bold text-white hover:bg-emerald-700">✅ 이 제안 승인·반영</button>`
+        : '';
+      const cmdBtnHtml = cmdStr
+        ? `<button type="button" data-adv-cmd="${escapeAdvHtml(cmdStr)}" class="btn-adv-run-cmd rounded-lg bg-amber-600 px-2.5 py-1 text-[10px] font-bold text-white hover:bg-amber-700">⚡ 추천안 즉시 반영</button>`
+        : '';
+
+      const card = document.createElement('div');
+      card.className = 'rounded-xl border border-violet-200 bg-violet-50/40 p-2.5 space-y-2';
+      card.innerHTML = `
+        <div class="text-slate-800 leading-relaxed font-medium">${escapeAdvHtml(resData.reply)}</div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[10px]">
+          <div class="rounded-lg border border-emerald-200 bg-white p-2 space-y-1">
+            <div class="font-extrabold text-emerald-800">➕ 변경·추가 적용 시</div>
+            <div class="font-bold text-emerald-700">장점</div>
+            <ul class="space-y-0.5 text-slate-700">${renderList(resData.apply_pros, 'text-emerald-600')}</ul>
+            <div class="font-bold text-rose-700 pt-1">단점·리스크</div>
+            <ul class="space-y-0.5 text-slate-700">${renderList(resData.apply_cons, 'text-rose-500')}</ul>
+          </div>
+          <div class="rounded-lg border border-slate-200 bg-white p-2 space-y-1">
+            <div class="font-extrabold text-slate-700">➖ 제외·현행 유지 시</div>
+            <div class="font-bold text-blue-700">장점</div>
+            <ul class="space-y-0.5 text-slate-700">${renderList(resData.skip_pros, 'text-blue-500')}</ul>
+            <div class="font-bold text-amber-700 pt-1">단점·리스크</div>
+            <ul class="space-y-0.5 text-slate-700">${renderList(resData.skip_cons, 'text-amber-500')}</ul>
+          </div>
+        </div>
+        <div class="rounded-lg bg-violet-100/70 px-2.5 py-1.5 text-[10px] text-violet-950">
+          <strong>💡 실무 추천:</strong> ${escapeAdvHtml(resData.recommendation)}
+        </div>
+        ${(applyBtnHtml || cmdBtnHtml) ? `<div class="flex flex-wrap items-center justify-end gap-1.5 pt-0.5">${applyBtnHtml}${cmdBtnHtml}</div>` : ''}
+      `;
+      logEl.appendChild(card);
+
+      card.querySelectorAll('.btn-adv-apply-proposal').forEach(b => {
+        b.addEventListener('click', async () => {
+          const targetId = b.dataset.advApproveId;
+          if (advisorState.proposal && advisorState.proposal.id === targetId && typeof advisorState.proposal.apply === 'function') {
+            await advisorState.proposal.apply();
+            logAdminAction(`[장단점 검토 후 승인 반영] ${advisorState.proposal.title}`);
+            renderAdminLearningQueue();
+            showToast('검토한 제안을 승인하여 즉시 반영했습니다.');
+            return;
+          }
+          const item = LEARNING_PROPOSALS.find(p => p.id === targetId);
+          if (!item) return;
+          item.apply();
+          try {
+            const cur = JSON.parse(localStorage.getItem('seonghyeon_approved_learning_v1') || '[]');
+            if (!cur.includes(item.id)) cur.push(item.id);
+            localStorage.setItem('seonghyeon_approved_learning_v1', JSON.stringify(cur));
+          } catch (e) {}
+          logAdminAction(`[장단점 검토 후 승인 반영] ${item.title}`);
+          renderAdminLearningQueue();
+          showToast('검토한 제안을 승인하여 즉시 반영했습니다.');
+        });
+      });
+      card.querySelectorAll('.btn-adv-run-cmd').forEach(b => {
+        b.addEventListener('click', () => {
+          const cmd = b.dataset.advCmd;
+          if (cmd && typeof runAdminAgentCommand === 'function') {
+            runAdminAgentCommand(cmd);
+          }
+        });
+      });
+
+      logEl.scrollTop = logEl.scrollHeight;
+      if (sendBtn) { sendBtn.disabled = false; sendBtn.textContent = '장단점 비교'; }
+    }
+
     document.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('btn-toggle-advisor-panel')?.addEventListener('click', () => {
+        const panel = document.getElementById('admin-approval-advisor-panel');
+        if (!panel) return;
+        if (panel.classList.contains('hidden')) openApprovalAdvisor(null);
+        else panel.classList.add('hidden');
+      });
+      document.getElementById('btn-close-advisor-panel')?.addEventListener('click', () => {
+        document.getElementById('admin-approval-advisor-panel')?.classList.add('hidden');
+      });
+      document.getElementById('btn-advisor-reset')?.addEventListener('click', () => {
+        openApprovalAdvisor(null);
+      });
+      document.querySelectorAll('.advisor-quick-q').forEach(btn => {
+        btn.addEventListener('click', () => {
+          askApprovalAdvisor(btn.dataset.advQ || '');
+        });
+      });
+      document.getElementById('advisor-chat-form')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const inp = document.getElementById('advisor-chat-input');
+        const v = (inp?.value || '').trim();
+        if (!v) return;
+        inp.value = '';
+        askApprovalAdvisor(v);
+      });
       try {
         const savedCases = JSON.parse(localStorage.getItem('monoplan_custom_cases_v1') || '[]');
         savedCases.slice().reverse().forEach(appendCustomCardToGrid);
@@ -5761,7 +6391,7 @@
 
       renderAdminLearningQueue();
       document.getElementById('btn-admin-agent')?.addEventListener('click', renderAdminLearningQueue);
-      document.getElementById('btn-refresh-learning-queue')?.addEventListener('click', renderAdminLearningQueue);
+      document.getElementById('btn-refresh-learning-queue')?.addEventListener('click', async () => { await loadSharedDbFromServer(); renderAdminLearningQueue(); showToast('최신 알림봇 승인 제안을 불러왔습니다.'); });
 
       document.getElementById('chat-form')?.addEventListener('submit', () => {
         const inp = document.getElementById('chat-input');
