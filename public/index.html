@@ -955,9 +955,12 @@
           </form>
         </div>
         <div class="rounded-xl border border-amber-200 bg-amber-50/60 p-3 space-y-2">
-          <div class="flex items-center justify-between">
+          <div class="flex flex-wrap items-center justify-between gap-1.5">
             <span class="text-[11px] font-extrabold text-stone-900">🧠 승인형 단가·디자인·상담 다듬기 제안함</span>
-            <button id="btn-refresh-learning-queue" type="button" class="rounded-md border border-amber-300 bg-white px-2 py-0.5 text-[10px] font-bold text-amber-900 hover:bg-amber-100">상담·시세 새로 분석</button>
+            <div class="flex items-center gap-1">
+              <button id="btn-fetch-cron-now" type="button" class="rounded-md bg-blue-600 px-2 py-0.5 text-[10px] font-bold text-white hover:bg-blue-700">🔔 새 제안 지금 받기</button>
+              <button id="btn-refresh-learning-queue" type="button" class="rounded-md border border-amber-300 bg-white px-2 py-0.5 text-[10px] font-bold text-amber-900 hover:bg-amber-100">새로고침</button>
+            </div>
           </div>
           <div id="admin-chat-insights" class="text-[11px] text-stone-600">최근 고객 상담 키워드를 분석 중...</div>
           <div id="admin-learning-queue" class="chat-scroll max-h-56 space-y-1.5 overflow-y-auto"></div>
@@ -4253,7 +4256,7 @@
     async function loadSharedDbFromServer() {
       if (!isServerHosted()) return;
       try {
-        const res = await fetch('/api/db');
+        const res = await fetch('/api/db?t=' + Date.now(), { cache: 'no-store' });
         if (!res.ok) return;
         const json = await res.json();
         if (Array.isArray(json.qaKnowledge)) {
@@ -6449,6 +6452,31 @@
       renderAdminLearningQueue();
       document.getElementById('btn-admin-agent')?.addEventListener('click', renderAdminLearningQueue);
       document.getElementById('btn-refresh-learning-queue')?.addEventListener('click', async () => { await loadSharedDbFromServer(); renderAdminLearningQueue(); showToast('최신 알림봇 승인 제안을 불러왔습니다.'); });
+      document.getElementById('btn-fetch-cron-now')?.addEventListener('click', async () => {
+        const btn = document.getElementById('btn-fetch-cron-now');
+        if (!isServerHosted()) {
+          showToast('실제 배포 주소(/?admin=1)에서 새 제안을 받을 수 있습니다.');
+          return;
+        }
+        if (btn) { btn.disabled = true; btn.textContent = 'AI 분석 중...'; }
+        try {
+          const r = await fetch('/api/cron-brief?silent=1&t=' + Date.now(), { cache: 'no-store' });
+          const j = await r.json().catch(() => ({}));
+          if (r.ok && Array.isArray(j.proposals) && j.proposals.length) {
+            const existingIds = new Set(serverCronProposals.map(x => x && x.id));
+            const fresh = j.proposals.filter(x => x && !existingIds.has(x.id));
+            serverCronProposals = [...fresh, ...serverCronProposals].slice(0, 15);
+            renderAdminLearningQueue();
+            showToast(j.dbSaved ? `새 제안 ${fresh.length}건이 제안함과 서버 DB에 등록되었습니다!` : `새 제안 ${fresh.length}건을 불러왔습니다. (DB 저장 확인 필요: ${j.dbError || ''})`);
+          } else {
+            showToast('제안을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.');
+          }
+        } catch (e) {
+          showToast('서버 연결 오류가 발생했습니다.');
+        } finally {
+          if (btn) { btn.disabled = false; btn.textContent = '🔔 새 제안 지금 받기'; }
+        }
+      });
 
       document.getElementById('chat-form')?.addEventListener('submit', () => {
         const inp = document.getElementById('chat-input');
