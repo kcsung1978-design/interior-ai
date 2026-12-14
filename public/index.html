@@ -36,6 +36,7 @@
     .brand-cream { background-color: #fbf7f0; }
     .brand-border { border-color: #e9e4db; }
   </style>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 </head>
 <body class="min-h-screen flex flex-col">
 
@@ -876,8 +877,8 @@
   </div>
 
   <!-- Admin AI Agent Modal (Live Modification) -->
-  <div id="modal-admin-agent" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-3 sm:p-4 backdrop-blur-sm no-print">
-    <div class="w-full max-w-3xl max-h-[92vh] flex flex-col rounded-2xl border border-slate-200 bg-white shadow-xl overflow-hidden">
+  <div id="modal-admin-agent" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-2 sm:p-4 backdrop-blur-sm no-print">
+    <div class="w-full max-w-6xl max-h-[94vh] flex flex-col rounded-2xl border border-slate-200 bg-white shadow-2xl overflow-hidden">
       <div class="flex items-center justify-between border-b border-amber-100 bg-amber-50 px-4 py-3">
         <div class="flex items-center gap-2">
           <i data-lucide="shield-check" class="h-4 w-4 text-amber-700"></i>
@@ -1377,24 +1378,27 @@
       { key: 'bathTileFull', group: '500 타일공사', label: '욕실 올수리 타일', spec: '600×600 포세린(또는 300×600 도기질) · 방수 2회·덧방/철거', unit: '개소', def: 1850000 },
       { key: 'bathJollyCut', group: '500 타일공사', label: '욕실 졸리컷(면치기) 마감', spec: '코너 45도 정밀 면치기 + 에폭시 보강 (코너비드 미사용)', unit: '개소', def: 300000 },
       { key: 'porcelainArtwall', group: '500 타일공사', label: '포세린 아트월 (특화)', spec: '600×1200 대형 포세린 타일 · 거실 TV면 습식/건식 시공', unit: '식', def: 1200000 },
+      { key: 'groutPolyurea', group: '500 타일공사', label: '욕실·현관 폴리우레아 줄눈', spec: '욕실 2곳+현관 바닥 폴리우레아 줄눈 + 실리콘 오염방지 패키지', unit: '식', def: 400000 },
+      { key: 'groutKerapoxy', group: '500 타일공사', label: '욕실·현관 케라폭시 줄눈', spec: '욕실 2곳+현관 바닥 프리미엄 에폭시(케라폭시) 줄눈 패키지', unit: '식', def: 850000 },
       { key: 'wardrobePerJa', group: '600 가구공사', label: '붙박이장 자당 단가', spec: 'E0 친환경 PET 무광 도어 · 댐핑 경첩 · 기본 내부구성', unit: '자', def: 220000 },
       { key: 'islandKitchen', group: '600 가구공사', label: '대면형 아일랜드 주방 (특화)', spec: '인조대리석/엔지니어드스톤 상판 · 매립 콘센트·하부장 연장', unit: '식', def: 1800000 },
       { key: 'inductionLine', group: '700 전기공사', label: '인덕션 전용선 (4sq·30A)', spec: '분전함 직결 4.0sq 단독 입선 + 30A 누전차단기 신설', unit: '식', def: 300000 },
+      { key: 'breakerPanel', group: '700 전기공사', label: '노후 분전반(두꺼비집) 교체', spec: 'LS산전·현대 메인+분기 누전차단기 일괄 교체 (인테리어 공정 묶음 기준)', unit: '식', def: 300000 },
       { key: 't5IndirectWiring', group: '700 전기공사', label: '우물천장 간접조명 T5 배선', spec: '우물천장 안쪽 루프 배선 + 간접등 전용 스위치 분리 신설', unit: '식', def: 200000 },
       { key: 'lineLight', group: '800 조명공사', label: '라인조명 (특화)', spec: '거실/복도 매립 알루미늄 프로파일 + 3000K/4000K 고연색 LED', unit: '식', def: 950000 },
       { key: 'ceilingFan', group: '800 조명공사', label: '실링팬 설치 (특화)', spec: 'BLDC 저소음 실링팬 설치 + 천장 목공 보강·스위치 분리', unit: '식', def: 450000 },
-      { key: 'indirectT5', group: '800 조명공사', label: '우물천장 T5 간접등 배선', spec: '거실 우물천장 루프 T5 간접조명 배선 및 스위치 분리', unit: '식', def: 200000 },
+            { key: 'elasticCoat', group: '900 도장공사', label: '베란다 바이오세라믹 탄성코트', spec: '프리미엄 바이오세라믹 탄성코트 · 밑작업·실리콘 보수 포함 (3개소 기준, 개소 추가 약 18만)', unit: '식', def: 600000 },
       { key: 'floorGangmaru', group: '1000 바닥공사', label: '친환경 강마루', spec: '동화·구정·이건 광폭/일반 강마루 · 친환경 황토/수성 본드', unit: '평', def: 105000 },
       { key: 'floorGanghwa', group: '1000 바닥공사', label: '강화마루', spec: '클릭형 무접착 시공 · PE 폼 방습매트 포함', unit: '평', def: 78000 },
       { key: 'floorLino22', group: '1000 바닥공사', label: '장판 2.2T', spec: 'LX지인 자연애 / KCC 숲 2.2T · 이음매 용접 마감', unit: '평', def: 42000 },
-      { key: 'floorLino32', group: '1000 바닥공사', label: '장판 3.2T', spec: 'LX지인 지아소리잠 / KCC 숲 휴가온 3.2T · 층간소음 완화', unit: '평', def: 58000 },
+      { key: 'floorLino32', group: '1000 바닥공사', label: '장판 3.2T', spec: 'LX지인 지아소리잠 / KCC 숲 휴가온 3.2T · 층간소음 완화', unit: '평', def: 72000 },
       { key: 'floorPorcelain', group: '1000 바닥공사', label: '포세린 타일 바닥', spec: '600×600 무광 포세린 타일 · 전용 압착시멘트·비둘기색 줄눈', unit: '평', def: 215000 },
       { key: 'floorHardwood', group: '1000 바닥공사', label: '원목마루', spec: '천연 무늬목 2~3mm 단판 · 저소음 전용 접착제 시공', unit: '평', def: 270000 },
       { key: 'wallSilk', group: '1100 도배공사', label: '전체 실크 도배', spec: 'LX지인 베스띠 / 신한 스케치 · 부직포 초배 + 맞댐 시공', unit: '평', def: 111000 },
       { key: 'wallMixed', group: '1100 도배공사', label: '공용 실크 + 방 합지', spec: '거실·주방 실크벽지 + 침실 광폭합지 가성비 조합', unit: '평', def: 78000 },
-      { key: 'wallHapji', group: '1100 도배공사', label: '전체 광폭합지', spec: 'LX지인 휘앙세 / 신한 아이리스 · 전실 겹침 시공', unit: '평', def: 48000 },
-      { key: 'wallDiamant', group: '1100 도배공사', label: '프리미엄 실크 (디아망)', spec: 'LX지인 디아망 회벽/리넨 · 올퍼티 또는 부직포 고급 초배', unit: '평', def: 165000 },
-      { key: 'woodDoor', group: '1200 목공사', label: '목문 (도어·문틀)', spec: '영림·예림 ABS 도어 + 9mm/일반 문틀 + 국산 손잡이·경첩', unit: '조', def: 380000 },
+      { key: 'wallHapji', group: '1100 도배공사', label: '전체 광폭합지', spec: 'LX지인 휘앙세 / 신한 아이리스 · 전실 겹침 시공', unit: '평', def: 55000 },
+      { key: 'wallDiamant', group: '1100 도배공사', label: '프리미엄 실크 (디아망)', spec: 'LX지인 디아망 회벽/리넨 · 올퍼티 또는 부직포 고급 초배', unit: '평', def: 135000 },
+      { key: 'woodDoor', group: '1200 목공사', label: '목문 (도어·문틀)', spec: '영림·예림 ABS 도어 + 9mm/일반 문틀 + 국산 손잡이·경첩 (철거·폐기물은 철거공사 일괄 포함)', unit: '조', def: 380000 },
       { key: 'acDrop', group: '1200 목공사', label: '시스템에어컨 단내림 (목공)', spec: '개소당 석고보드 2P 단내림 박스 제작 · 배관 매립 공간 확보', unit: '개소', def: 200000 },
       { key: 'noMolding', group: '1200 목공사', label: '무몰딩·마이너스 몰딩 (특화)', spec: '거실·복도 벽면 석고보드 2P 평탄화 + 마이너스 천장 마감', unit: '식', def: 850000 },
       { key: 'hiddenDoor', group: '1200 목공사', label: '히든도어·무문선 (특화)', spec: '숨김 경첩 + 무문선 프레임 · 벽체 일체형 필름/도장 마감', unit: '식', def: 1400000 },
@@ -1409,7 +1413,7 @@
     const DEFAULT_ADMIN_CONFIG = {
       supervisionDailyRate: 130000,
       turnkeyMarginRate: 0.07,
-      lino3TPrice: 58000,
+      lino3TPrice: 72000,
       extraWoodItems: [],
       unitPrices: {},
       unitSpecs: {}
@@ -1458,8 +1462,13 @@
       bathPipeReplace: false,
       boilerDistributor: false,
       inductionLine: false,
+      breakerPanel: false,
+      groutType: 'none',
       jollyCut: false,
       t5Wiring: false,
+      indirectShoe: false,
+      indirectBath: false,
+      indirectCurtain: false,
       rooms: 3,
       baths: 2,
       mode: '턴키(올수리)',
@@ -2228,24 +2237,28 @@
             ]
           },
           {
-            label: '타일 고급 마감 옵션',
+            label: '타일·줄눈 마감 옵션',
             multi: true,
-            when: (d) => getActiveBathScopes(d).some(s => s === 'full'),
+            when: (d) => getActiveBathScopes(d).some(s => s !== 'none'),
             options: [
-              { label: '졸리컷(45도 면치기) 시공 (+개소당 30만)', isSelected: (d) => !!d.jollyCut, apply: (d) => { d.jollyCut = !d.jollyCut; } }
+              { label: '졸리컷(45도 면치기) (+개소당 30만)', isSelected: (d) => !!d.jollyCut, apply: (d) => { d.jollyCut = !d.jollyCut; } },
+              { label: '폴리우레아 줄눈 패키지 (+40만)', isSelected: (d) => d.groutType === 'polyurea', apply: (d) => { d.groutType = d.groutType === 'polyurea' ? 'none' : 'polyurea'; } },
+              { label: '케라폭시 줄눈 패키지 (+85만)', isSelected: (d) => d.groutType === 'kerapoxy', apply: (d) => { d.groutType = d.groutType === 'kerapoxy' ? 'none' : 'kerapoxy'; } }
             ]
           }
         ],
         summaryText: (d) => {
           const names = ['거실욕실', '안방욕실', '보조욕실'];
           const lbl = { full: '올수리', fixture: '도기·수전만', none: '제외' };
-          return getActiveBathScopes(d).map((s, i) => `${names[i]}:${lbl[s] || '올수리'}`).join(' · ') + (d.jollyCut ? ' · 졸리컷' : '');
+          return getActiveBathScopes(d).map((s, i) => `${names[i]}:${lbl[s] || '올수리'}`).join(' · ') + (d.jollyCut ? ' · 졸리컷' : '') + (d.groutType === 'polyurea' ? ' · 폴리우레아 줄눈' : d.groutType === 'kerapoxy' ? ' · 케라폭시 줄눈' : '');
         },
         parseText: (txt, d) => {
           const val = (txt.includes('안') || txt.includes('제외')) ? 'none' : (txt.includes('도기') || txt.includes('수전만')) ? 'fixture' : 'full';
           d.bathMode = val;
           d.bathScopes = [val, val, val];
           if (txt.includes('졸리컷') || txt.includes('면치기')) d.jollyCut = !txt.includes('제외');
+          if (txt.includes('케라폭시') || txt.includes('에폭시')) d.groutType = txt.includes('제외') ? 'none' : 'kerapoxy';
+          else if (txt.includes('줄눈') || txt.includes('폴리우레아')) d.groutType = txt.includes('제외') ? 'none' : 'polyurea';
           return true;
         },
         cats: ['300', '400', '500', '1500']
@@ -2403,7 +2416,7 @@
             multi: true,
             options: [
               { label: '시트 필름', isSelected: (d) => d.film, apply: (d) => { d.film = !d.film; } },
-              { label: '발코니 탄성', isSelected: (d) => d.paint, apply: (d) => { d.paint = !d.paint; } }
+              { label: '베란다 바이오세라믹 탄성코트', isSelected: (d) => d.paint, apply: (d) => { d.paint = !d.paint; } }
             ]
           }
         ],
@@ -2452,7 +2465,11 @@
             multi: true,
             options: [
               { label: '인덕션 전용선 신설 (+30만)', isSelected: (d) => !!d.inductionLine, apply: (d) => { d.inductionLine = !d.inductionLine; } },
-              { label: '거실 우물천장 T5 간접등 배선 (+20만)', isSelected: (d) => !!d.t5Wiring, apply: (d) => { d.t5Wiring = !d.t5Wiring; } }
+              { label: '노후 분전반(두꺼비집) 교체 (+30만)', isSelected: (d) => !!d.breakerPanel, apply: (d) => { d.breakerPanel = !d.breakerPanel; } },
+              { label: '거실 우물천장 T5 간접등 배선 (+20만)', isSelected: (d) => !!d.t5Wiring, apply: (d) => { d.t5Wiring = !d.t5Wiring; } },
+              { label: '신발장 하부 간접등 (+18만)', isSelected: (d) => !!d.indirectShoe, apply: (d) => { d.indirectShoe = !d.indirectShoe; } },
+              { label: '욕실장 하부 간접등 (+18만)', isSelected: (d) => !!d.indirectBath, apply: (d) => { d.indirectBath = !d.indirectBath; } },
+              { label: '커튼박스 간접등 (+18만)', isSelected: (d) => !!d.indirectCurtain, apply: (d) => { d.indirectCurtain = !d.indirectCurtain; } }
             ]
           },
           {
@@ -2463,11 +2480,12 @@
             ]
           }
         ],
-        summaryText: (d) => `${d.grade === 'basic' ? '실속형' : d.grade === 'premium' ? '프리미엄' : '표준형'} · ${d.elecMode === 'full' ? '매입·간접등' : '기본 LED'}${d.inductionLine ? ' · 인덕션 전용선' : ''}${d.t5Wiring ? ' · 우물천장 T5 배선' : ''} · ${d.includeVat ? 'VAT 포함' : 'VAT 별도'}`,
+        summaryText: (d) => `${d.grade === 'basic' ? '실속형' : d.grade === 'premium' ? '프리미엄' : '표준형'} · ${d.elecMode === 'full' ? '매입·간접등' : '기본 LED'}${d.inductionLine ? ' · 인덕션 전용선' : ''}${d.breakerPanel ? ' · 노후 분전반 교체' : ''}${d.t5Wiring ? ' · 우물천장 T5 배선' : ''}${d.indirectShoe ? ' · 신발장 간접등' : ''}${d.indirectBath ? ' · 욕실장 간접등' : ''}${d.indirectCurtain ? ' · 커튼박스 간접등' : ''} · ${d.includeVat ? 'VAT 포함' : 'VAT 별도'}`,
         parseText: (txt, d) => {
           d.grade = txt.includes('실속') ? 'basic' : txt.includes('프리미엄') ? 'premium' : 'standard';
           d.elecMode = txt.includes('기본') ? 'basic' : 'full';
           if (txt.includes('인덕션') || txt.includes('전용선')) d.inductionLine = !txt.includes('제외');
+          if (txt.includes('분전반') || txt.includes('분전함') || txt.includes('두꺼비집')) d.breakerPanel = !txt.includes('제외');
           if (txt.includes('우물') || txt.includes('간접') || txt.includes('T5') || txt.includes('t5')) d.t5Wiring = !txt.includes('제외');
           d.includeVat = !txt.includes('별도');
           return true;
@@ -2685,6 +2703,8 @@
       }
       if (data.designTags.includes('포세린아트월')) { tileCost += Math.round(getUP('porcelainArtwall') * gf); tileExtras.push('포세린 아트월'); }
       if (data.designTags.includes('욕실졸리컷')) { tileCost += Math.round(getUP('bathJollyCut') * gf); tileExtras.push('욕실 졸리컷'); }
+      if (data.groutType === 'polyurea') { tileCost += getUP('groutPolyurea'); tileExtras.push('폴리우레아 줄눈'); }
+      else if (data.groutType === 'kerapoxy') { tileCost += getUP('groutKerapoxy'); tileExtras.push('케라폭시 줄눈'); }
       const tileBaseSpec = tileCost > 0 ? (fullBathCnt > 0 ? `욕실올수리(${fullBathCnt})+주방·현관·발코니` : '현관·주방 부분타일') : '미진행';
       addRow('500', '타일공사', tileExtras.length ? `${tileBaseSpec} + ${tileExtras.join('·')}` : tileBaseSpec, tileCost);
 
@@ -2716,9 +2736,18 @@
         elecCost += getUP('inductionLine');
         elecSpecs.push('인덕션 전용선(4sq·30A)');
       }
-      if (data.t5Wiring) {
+      if (data.breakerPanel) {
+        elecCost += getUP('breakerPanel');
+        elecSpecs.push('노후 분전반(두꺼비집) 교체');
+      }
+      if (data.t5Wiring || (Array.isArray(data.designTags) && data.designTags.includes('간접조명T5'))) {
         elecCost += Math.round(getUP('t5IndirectWiring') * gf);
         elecSpecs.push('우물천장 T5 간접등 배선');
+      }
+      const indirectSpots = [data.indirectShoe && '신발장 하부', data.indirectBath && '욕실장 하부', data.indirectCurtain && '커튼박스'].filter(Boolean);
+      if (indirectSpots.length > 0) {
+        elecCost += indirectSpots.length * 100000;
+        elecSpecs.push(`간접등 전기배선(${indirectSpots.join('·')} ${indirectSpots.length}개소)`);
       }
       addRow('700', '전기공사', elecSpecs.join(' + '), elecCost);
 
@@ -2726,11 +2755,12 @@
       const lightSpecs = [data.elecMode === 'full' ? 'LED 매입등·간접조명' : '기본 LED 면조명'];
       if (data.designTags.includes('라인조명')) { lightCost += Math.round(getUP('lineLight') * gf); lightSpecs.push('라인조명'); }
       if (data.designTags.includes('실링팬')) { lightCost += Math.round(getUP('ceilingFan') * gf); lightSpecs.push('실링팬'); }
-      if (data.designTags.includes('간접조명T5')) { lightCost += Math.round(getUP('indirectT5') * gf); lightSpecs.push('우물천장 T5 배선'); }
+      if (indirectSpots.length > 0) { lightCost += indirectSpots.length * 80000; lightSpecs.push(`간접등 기구·SMPS(${indirectSpots.join('·')} ${indirectSpots.length}개소)`); }
       addRow('800', '조명공사', lightSpecs.join(' + '), lightCost);
 
-      const paintCost = data.paint ? Math.round((750000 + p * 20000) * gf) : 0;
-      addRow('900', '도장공사', data.paint ? '발코니 탄성코트·방화문' : '미진행', paintCost);
+      const paintBase = Math.max(400000, getUP('elasticCoat') + Math.round((p - 32) * 12000));
+      const paintCost = data.paint ? Math.round(paintBase * gf) : 0;
+      addRow('900', '도장공사', data.paint ? '베란다 바이오세라믹 탄성코트·방화문' : '미진행', paintCost);
 
       const tVal = parseFloat(data.floorThickness || '2.2');
       const linoUnit = tVal >= 4.5 ? 78000 : tVal >= 3.0 ? getUP('floorLino32') : tVal <= 1.8 ? 36000 : getUP('floorLino22');
@@ -4268,18 +4298,24 @@
         return;
       }
       logEl.innerHTML = recent.map(it => `
-        <div class="rounded-lg bg-white border border-amber-200 px-2.5 py-1.5 text-slate-700 flex items-start justify-between gap-2">
-          <div class="min-w-0"><strong class="text-amber-700">[반영 완료]</strong> ${it.msg}</div>
+        <div class="rounded-lg bg-white border ${String(it.msg || '').includes('수행 불가') || String(it.msg || '').startsWith('오류:') ? 'border-rose-200' : 'border-amber-200'} px-2.5 py-1.5 text-slate-700 flex items-start justify-between gap-2">
+          <div class="min-w-0">${String(it.msg || '').includes('수행 불가') || String(it.msg || '').startsWith('오류:') ? '<strong class="text-rose-600">[미반영·안내]</strong>' : '<strong class="text-amber-700">[반영 완료]</strong>'} ${it.msg}</div>
           <span class="shrink-0 text-[9.5px] text-slate-400">${it.at || ''}</span>
         </div>
       `).join('');
     }
 
-    function openAdminHistoryModal() {
+    async function openAdminHistoryModal() {
       const modal = document.getElementById('modal-admin-history');
       const apprEl = document.getElementById('admin-history-approved-list');
       const fullEl = document.getElementById('admin-history-full-logs');
       if (!modal) return;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      // (v67) Always sync latest server DB before rendering so PC & Smartphone show identical history
+      if (typeof loadSharedDbFromServer === 'function') {
+        try { await loadSharedDbFromServer(); } catch (_) {}
+      }
 
       let approvedIds = [];
       try { approvedIds = JSON.parse(localStorage.getItem('seonghyeon_approved_learning_v1') || '[]'); } catch (e) {}
@@ -4296,6 +4332,8 @@
       const builtinApproved = [
         { title: '인덕션 전용선 신설 (4sq·30A)', priceText: '30만 원', detail: '700 전기공사 기본 반영 (v51 승인)' },
         { title: '보일러 분배기 교체', priceText: '35만 원', detail: '1300 철거·설비 기본 반영 (v51 승인)' },
+        { title: '2026.12 주간 시세 반영 (장판3.2T 7.2만·합지 5.5만·디아망 13.5만 / 목문 38만 유지)', priceText: '3개 단가 조정', detail: '수도권 최신 시세 반영 · 목문 철거·폐기물은 철거공사 일괄 처리로 중복 제거 (v66)' },
+        { title: '노후 분전반 교체(30만)·베란다 탄성코트(60만)·폴리우레아/케라폭시 줄눈(40만/85만)', priceText: '3개 공종 옵션 추가', detail: '현장 추가금 방지 표준 항목 기본 반영 (v65 승인)' },
         { title: '시스템에어컨 단내림 (목공 마감)', priceText: '개소당 20만 원', detail: '1200 목공사 현실 단가 반영 (v54 승인)' }
       ];
 
@@ -4365,8 +4403,8 @@
         const logs = loadAdminHistoryLogs();
         fullEl.innerHTML = logs.length
           ? logs.map(it => `
-              <div class="rounded-lg border border-slate-200 bg-white px-2.5 py-2 flex items-start justify-between gap-2">
-                <div class="text-slate-700"><strong class="text-amber-700">[반영 완료]</strong> ${it.msg}</div>
+              <div class="rounded-lg border ${String(it.msg || '').includes('수행 불가') || String(it.msg || '').startsWith('오류:') ? 'border-rose-200 bg-rose-50/30' : 'border-slate-200 bg-white'} px-2.5 py-2 flex items-start justify-between gap-2">
+                <div class="text-slate-700">${String(it.msg || '').includes('수행 불가') || String(it.msg || '').startsWith('오류:') ? '<strong class="text-rose-600">[미반영·안내]</strong>' : '<strong class="text-amber-700">[반영 완료]</strong>'} ${it.msg}</div>
                 <span class="shrink-0 text-[10px] text-slate-400">${it.at || ''}</span>
               </div>
             `).join('')
@@ -4381,9 +4419,21 @@
       const logs = loadAdminHistoryLogs();
       const now = new Date();
       const at = `${now.getMonth() + 1}/${now.getDate()} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-      logs.unshift({ msg: String(msg || ''), at });
+      const entry = { msg: String(msg || ''), at };
+      logs.unshift(entry);
       try { localStorage.setItem(ADMIN_HISTORY_KEY, JSON.stringify(logs.slice(0, 100))); } catch (e) {}
       renderAdminRecentLogs();
+      // (v67) Sync admin log to Supabase so PC & Smartphone share the exact same log
+      if (isServerHosted()) {
+        const pass = (document.getElementById('admin-passcode-input')?.value || '').trim();
+        if (pass) {
+          fetch('/api/admin-agent', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: 'save_admin_log', passcode: pass, logEntry: entry })
+          }).catch(() => {});
+        }
+      }
     }
 
       async function runAdminAgentCommand(cmd) {
@@ -4411,6 +4461,10 @@
                 if (p.supervision_daily_rate) adminConfig.supervisionDailyRate = Number(p.supervision_daily_rate);
                 if (p.turnkey_margin_rate) adminConfig.turnkeyMarginRate = Number(p.turnkey_margin_rate);
                 if (p.lino_3t_price) adminConfig.lino3TPrice = Number(p.lino_3t_price);
+                if (p.unitPriceUpdates && typeof p.unitPriceUpdates === 'object') {
+                  adminConfig.unitPrices = { ...(adminConfig.unitPrices || {}), ...p.unitPriceUpdates };
+                  if (Number(p.unitPriceUpdates.floorLino32) > 0) adminConfig.lino3TPrice = Number(p.unitPriceUpdates.floorLino32);
+                }
                 if (p.addWoodItem && p.addWoodItem.name) {
                   if (!adminConfig.extraWoodItems.some(x => x.name === p.addWoodItem.name)) {
                     adminConfig.extraWoodItems.push({ name: p.addWoodItem.name, price: Number(p.addWoodItem.price) || 350000 });
@@ -4478,11 +4532,23 @@
         m?.classList.add('hidden');
         m?.classList.remove('flex');
       });
-      document.getElementById('btn-clear-admin-history-logs')?.addEventListener('click', () => {
+      document.getElementById('btn-clear-admin-history-logs')?.addEventListener('click', async () => {
         try { localStorage.removeItem(ADMIN_HISTORY_KEY); } catch (e) {}
+        if (isServerHosted()) {
+          const pass = (document.getElementById('admin-passcode-input')?.value || '').trim();
+          if (pass) {
+            try {
+              await fetch('/api/admin-agent', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ action: 'clear_admin_logs', passcode: pass })
+              });
+            } catch (_) {}
+          }
+        }
         renderAdminRecentLogs();
         openAdminHistoryModal();
-        showToast('수정·반영 로그를 비웠습니다.');
+        showToast('PC·모바일 공용 수정·반영 로그를 비웠습니다.');
       });
       renderAdminRecentLogs();
 
@@ -4844,7 +4910,17 @@
             }
             const leadEntry = c.extra_wood_items.find(x => x && x.__type === 'lead_statuses' && x.map);
             if (leadEntry) serverLeadStatuses = { ...serverLeadStatuses, ...leadEntry.map };
+            const logEntry = c.extra_wood_items.find(x => x && x.__type === 'admin_logs' && Array.isArray(x.items));
+            if (logEntry && logEntry.items.length > 0) {
+              try { localStorage.setItem(ADMIN_HISTORY_KEY, JSON.stringify(logEntry.items.slice(0, 60))); } catch (_) {}
+              renderAdminRecentLogs();
+            }
+            const erpEntry = c.extra_wood_items.find(x => x && x.__type === 'erp_v68' && x.data);
+            if (erpEntry && typeof window.__monoplanHydrateErp === 'function') {
+              window.__monoplanHydrateErp(erpEntry.data);
+            }
             adminConfig.extraWoodItems = c.extra_wood_items.filter(x => x && !x.__type);
+            saveAdminConfig();
           }
           const lblSpan = document.querySelector('#chk-supervision + span');
           if (lblSpan) lblSpan.textContent = `반셀프 현장 감리비(일 ${Math.round(adminConfig.supervisionDailyRate / 10000)}만원)`;
@@ -7688,6 +7764,8 @@
             pp: !!d.pipeReplace,
             bp: !!d.bathPipeReplace,
             il: !!d.inductionLine,
+            bp: !!d.breakerPanel,
+            gt: d.groutType || 'none',
             bd: !!d.boilerDistributor,
             fm: !!d.film,
             dt: Array.isArray(d.designTags) ? d.designTags : []
@@ -7728,6 +7806,8 @@
         data.pipeReplace = !!obj.pp;
         data.bathPipeReplace = !!obj.bp;
         data.inductionLine = !!obj.il;
+        data.breakerPanel = !!obj.bp;
+        data.groutType = (obj.gt === 'polyurea' || obj.gt === 'kerapoxy') ? obj.gt : 'none';
         data.boilerDistributor = !!obj.bd;
         data.film = obj.fm !== undefined ? !!obj.fm : true;
         data.designTags = Array.isArray(obj.dt) ? obj.dt : [];
@@ -7905,5 +7985,1460 @@
       } catch (_) {}
     })();
   </script>
+
+<!-- MONOPLAN v68 ERP MODULE START -->
+<script id="v68-erp-script">
+(function() {
+  'use strict';
+
+  const ERP_STORAGE_KEY = 'monoplan_erp_v68_state';
+
+  // 14 Trades, 73 Master Items (Verified standard mat/lab + tiered eco/std/pre with brand/spec)
+  const ERP_TRADES = [
+    { code: '100', name: '100 확장·단열공사' },
+    { code: '200', name: '200 창호·코킹공사' },
+    { code: '300', name: '300 도기·수전·욕실기구공사' },
+    { code: '400', name: '400 타일·방수·석공사' },
+    { code: '500', name: '500 가구·빌트인가전공사' },
+    { code: '600', name: '600 전기공사' },
+    { code: '700', name: '700 조명공사' },
+    { code: '800', name: '800 도장공사' },
+    { code: '900', name: '900 바닥공사' },
+    { code: '1000', name: '1000 도배공사' },
+    { code: '1100', name: '1100 내장목공사' },
+    { code: '1200', name: '1200 철거·설비공사' },
+    { code: '1300', name: '1300 시트·필름공사' },
+    { code: '1400', name: '1400 기타·가설·준공공사' }
+  ];
+
+  // Fields: t(tradeCode), c(code), n(name), u(unit), s(stdSpec), std:[mat,lab,brand], eco:[mat,lab,brand]|null, pre:[mat,lab,brand]|null, q32(default 32py qty), w(waste%), v(vendor), lk(legacyKey)
+  const ERP_MASTER_ITEMS = [
+    // 100 확장·단열공사 (4)
+    { t:'100', c:'EX-01', n:'거실 확장', u:'식', s:'난방배관·아이소핑크 단열·미장', std:[1810000,1500000,'아이소핑크 100T·난방배관 연장'], eco:null, pre:[2150000,1650000,'이중단열·열반사·고급 미장'], q32:1, w:0, v:'도장·기타', lk:'expandLiving' },
+    { t:'100', c:'EX-02', n:'안방 확장', u:'식', s:'난방배관·벽/천장 단열·미장', std:[1150000,950000,'아이소핑크 단열·난방연장'], eco:null, pre:[1400000,1050000,'이중단열·결로방지 보강'], q32:0, w:0, v:'도장·기타', lk:'expandMaster' },
+    { t:'100', c:'EX-03', n:'작은방 확장', u:'식', s:'난방배관·단열 보강·바닥 미장', std:[900000,750000,'아이소핑크 단열·바닥 미장'], eco:null, pre:[1100000,850000,'이중단열·열반사 보강'], q32:0, w:0, v:'도장·기타', lk:'expandSmall' },
+    { t:'100', c:'EX-04', n:'결로방지 벽체 단열보강', u:'㎡', s:'이보드 23T·단열몰탈', std:[35000,30000,'이보드 23T·단열몰탈'], eco:[28000,27000,'이보드 13T 기본'], pre:[50000,35000,'이보드 33T·열반사 이중단열'], q32:0, w:10, v:'목재·도어상' },
+    // 200 창호·코킹공사 (6)
+    { t:'200', c:'SH-01', n:'거실 샷시 (32평 기준)', u:'식', s:'KCC 뉴프라임/LX 베스트 24T 로이', std:[2800000,1000000,'KCC 뉴프라임·LX 베스트 24T 로이'], eco:[2400000,1000000,'KCC 보급형·22T 복층유리'], pre:[3500000,1100000,'LX 수퍼세이브5·뷰프레임 26T'], q32:1, w:0, v:'창호·중문', lk:'sashLiving' },
+    { t:'200', c:'SH-02', n:'안방 샷시 (32평 기준)', u:'식', s:'이중창·24T 로이·자동핸들', std:[1900000,700000,'KCC·LX 이중창 24T·자동핸들'], eco:[1600000,700000,'KCC 보급형·22T 이중창'], pre:[2450000,750000,'LX 수퍼세이브5·이건 26T'], q32:1, w:0, v:'창호·중문', lk:'sashMaster' },
+    { t:'200', c:'SH-03', n:'작은방 샷시 (32평 기준)', u:'식', s:'이중창·22T 로이복층유리', std:[1550000,550000,'KCC·LX 이중창 22T 로이'], eco:[1300000,550000,'KCC 보급형·22T 일반'], pre:[1950000,600000,'LX 수퍼세이브5 24~26T'], q32:1, w:0, v:'창호·중문', lk:'sashSmall' },
+    { t:'200', c:'SH-04', n:'주방·다용도실 샷시', u:'식', s:'외창+터닝도어 선택·단열유리', std:[1400000,500000,'단열 외창+터닝도어(선택)'], eco:[1150000,500000,'보급 외창 기본'], pre:[1800000,550000,'LX 고급 외창+고단열 터닝'], q32:1, w:0, v:'창호·중문', lk:'sashKitchen' },
+    { t:'200', c:'SH-05', n:'현관 중문', u:'식', s:'초슬림 3연동/원슬라이딩·강화유리', std:[900000,350000,'초슬림 3연동·원슬라이딩·댐퍼'], eco:[700000,300000,'일반 알루미늄 3연동'], pre:[1350000,400000,'영림·위드지스 스윙·간살·저철분'], q32:1, w:0, v:'창호·중문', lk:'middleDoor' },
+    { t:'200', c:'SH-06', n:'외부 창호 코킹 보수', u:'M', s:'외부 실리콘 재시공·방수', std:[4000,8000,'외부 방수 실리콘 재시공'], eco:null, pre:null, q32:0, w:5, v:'창호·중문' },
+    // 300 도기·수전·욕실기구공사 (5)
+    { t:'300', c:'BT-01', n:'도기 세트 (양변기·세면기)', u:'조', s:'대림·아메리칸 치마형 양변기+세면기', std:[560000,250000,'대림·아메리칸스탠다드 치마형'], eco:[400000,250000,'계림·이누스 투피스 기본'], pre:[950000,300000,'아메리칸 플랫·토토(TOTO)·콜러'], q32:2, w:0, v:'욕실·도기·수전', lk:'bathDogi' },
+    { t:'300', c:'BT-02', n:'욕실 올수리 수전·악세사리', u:'개소', s:'무광 니켈 수전·장·힘펠 환풍기', std:[1070000,450000,'무광 니켈 수전·힘펠 환풍기'], eco:[750000,400000,'국산 기본 크롬 수전'], pre:[1650000,550000,'매립수전·더죤/그로헤·휴젠뜨'], q32:2, w:0, v:'욕실·도기·수전', lk:'bathSujeonFull' },
+    { t:'300', c:'BT-03', n:'도기·수전만 부분 교체', u:'개소', s:'타일 유지·수전/악세사리 4종', std:[550000,300000,'기존 타일 유지·부분교체'], eco:[420000,280000,'보급형 부분교체'], pre:[850000,350000,'고급 수전·도기 부분교체'], q32:0, w:0, v:'욕실·도기·수전', lk:'bathSujeonFix' },
+    { t:'300', c:'BT-04', n:'욕실 SMC 돔천정', u:'개소', s:'SMC 돔천정+450×450 점검구', std:[220000,180000,'SMC 돔천정·점검구 포함'], eco:null, pre:[350000,200000,'평천정·이노솔/바리솔 고급'], q32:2, w:0, v:'욕실·도기·수전' },
+    { t:'300', c:'BT-05', n:'강화유리 샤워파티션', u:'개소', s:'10T 투명/브론즈 강화유리', std:[280000,170000,'10T 강화·브론즈유리'], eco:[220000,160000,'8T 일반 투명유리'], pre:[450000,200000,'저철분·프레임리스/조적'], q32:2, w:0, v:'욕실·도기·수전' },
+    // 400 타일·방수·석공사 (10)
+    { t:'400', c:'TL-01', n:'욕실 올수리 타일', u:'개소', s:'600각 포세린·방수 2회', std:[850000,1000000,'600각 국산·중국 포세린'], eco:[600000,850000,'300×600 도기질 기본'], pre:[1300000,1200000,'이탈리아·스페인 대형 포세린'], q32:2, w:0, v:'타일·석공', lk:'bathTileFull' },
+    { t:'400', c:'TL-02', n:'욕실 졸리컷(면치기) 마감', u:'개소', s:'45도 정밀 면치기+에폭시 보강', std:[50000,250000,'45도 정밀 면치기'], eco:null, pre:null, q32:0, w:0, v:'타일·석공', lk:'bathJollyCut' },
+    { t:'400', c:'TL-03', n:'포세린 아트월 (특화)', u:'식', s:'600×1200 대형 포세린·TV면', std:[650000,550000,'600×1200 포세린 아트월'], eco:null, pre:[950000,650000,'이탈리아 빅슬랩 대형판'], q32:0, w:0, v:'타일·석공', lk:'porcelainArtwall' },
+    { t:'400', c:'TL-04', n:'욕실·현관 폴리우레아 줄눈', u:'식', s:'욕실 2+현관+실리콘 오염방지', std:[120000,280000,'폴리우레아 줄눈 패키지'], eco:null, pre:null, q32:0, w:0, v:'타일·석공', lk:'groutPolyurea' },
+    { t:'400', c:'TL-05', n:'욕실·현관 케라폭시 줄눈', u:'식', s:'욕실 2+현관 에폭시 프리미엄', std:[300000,550000,'케라폭시 에폭시 줄눈'], eco:null, pre:null, q32:0, w:0, v:'타일·석공', lk:'groutKerapoxy' },
+    { t:'400', c:'TL-06', n:'현관 디딤석 대리석', u:'식', s:'인조/천연 대리석 가공·시공', std:[130000,100000,'고급 인조·천연 화강석'], eco:[100000,90000,'인조대리석 기본'], pre:[220000,120000,'수입 천연대리석·세라믹'], q32:0, w:0, v:'타일·석공' },
+    { t:'400', c:'TL-07', n:'주방 벽 타일 (미드웨이)', u:'㎡', s:'300×600 도기질/모자이크 타일', std:[35000,55000,'300×600·모자이크 타일'], eco:[25000,50000,'기본 도기질 타일'], pre:[60000,65000,'수입 포세린·대형판'], q32:6, w:10, v:'타일·석공', packSize:1.44, packUnit:'박스' },
+    { t:'400', c:'TL-08', n:'현관 바닥 타일', u:'㎡', s:'600×600 무광 포세린·압착시공', std:[45000,75000,'600각 무광 포세린'], eco:[30000,65000,'300각 자기질 타일'], pre:[75000,85000,'수입 600×1200 포세린'], q32:3, w:15, v:'타일·석공', packSize:1.44, packUnit:'박스' },
+    { t:'400', c:'TL-09', n:'발코니 바닥 타일', u:'㎡', s:'300×300 논슬립 자기질', std:[25000,45000,'300각 논슬립 자기질'], eco:[20000,40000,'보급형 300각 타일'], pre:[45000,55000,'쪽마루·고급 포세린'], q32:13, w:10, v:'타일·석공', packSize:1.08, packUnit:'박스' },
+    { t:'400', c:'TL-10', n:'욕실 젠다이 상판 대리석', u:'개소', s:'인조/천연 대리석 가공·시공', std:[100000,70000,'하이막스·천연대리석'], eco:[70000,60000,'기본 인조대리석'], pre:[160000,80000,'수입 대리석·포세린 일체형'], q32:0, w:0, v:'타일·석공' },
+    // 500 가구·빌트인가전공사 (7)
+    { t:'500', c:'GG-01', n:'붙박이장', u:'자', s:'한솔·동화 E0 PET 무광·댐핑 경첩', std:[160000,60000,'한솔·동화 E0 PET·댐핑'], eco:[110000,50000,'LPM·일반 경첩'], pre:[240000,70000,'도장·무늬목·시스템 하드웨어'], q32:10, w:0, v:'가구·가전', lk:'wardrobePerJa' },
+    { t:'500', c:'GG-02', n:'대면형 아일랜드 주방 (특화)', u:'식', s:'인조대리석/스톤·매립콘센트', std:[1300000,500000,'인조대리석·매립콘센트'], eco:null, pre:[2000000,600000,'세라믹·칸스톤 대형 아일랜드'], q32:0, w:0, v:'가구·가전', lk:'islandKitchen' },
+    { t:'500', c:'GG-03', n:'빌트인 후드 설치', u:'대', s:'침니/히든 후드', std:[180000,80000,'침니·히든 후드'], eco:[130000,80000,'하츠 기본 슬라이딩'], pre:[350000,100000,'스퀘어·아일랜드 프리미엄'], q32:0, w:0, v:'가구·가전' },
+    { t:'500', c:'GG-04', n:'기본 싱크대 (상·하부장)', u:'M', s:'E0 PET+하이막스 인조대리석 상판', std:[650000,250000,'E0 PET·하이막스·댐핑'], eco:[520000,230000,'LPM·보급 인조대리석'], pre:[1050000,300000,'우레탄 도장·세라믹·블룸'], q32:3.6, w:0, v:'가구·가전' },
+    { t:'500', c:'GG-05', n:'현관 신발장', u:'자', s:'띄움시공·하부 간접등·거울도어', std:[130000,50000,'E0 PET 띄움·하부간접등'], eco:[100000,45000,'LPM 일반형'], pre:[200000,60000,'도장·벤치형·거울특화'], q32:5, w:0, v:'가구·가전' },
+    { t:'500', c:'GG-06', n:'냉장고장·키큰장', u:'자', s:'E0 PET 맞춤 수납장', std:[150000,50000,'E0 PET 맞춤 수납장'], eco:[115000,45000,'LPM 일반형'], pre:[220000,60000,'도장·빌트인 핏 맞춤'], q32:0, w:0, v:'가구·가전' },
+    { t:'500', c:'GG-07', n:'인덕션·가스쿡탑 설치', u:'대', s:'빌트인 타공·연결', std:[170000,70000,'보급/표준 인덕션·하이라이트'], eco:[120000,70000,'기본 가스쿡탑'], pre:[300000,100000,'프리미엄 3구 인덕션(삼성·LG)'], q32:0, w:0, v:'가구·가전' },
+    // 600 전기공사 (6)
+    { t:'600', c:'EL-01', n:'인덕션 전용선 (4sq·30A)', u:'식', s:'분전함 직결+누전차단기', std:[120000,180000,'4.0sq 단독 입선+30A 차단기'], eco:null, pre:null, q32:1, w:0, v:'전기·조명', lk:'inductionLine' },
+    { t:'600', c:'EL-02', n:'노후 분전반(두꺼비집) 교체', u:'식', s:'LS/현대 메인+분기 차단기 일괄', std:[150000,150000,'LS산전·현대 차단기 일괄'], eco:null, pre:null, q32:1, w:0, v:'전기·조명', lk:'breakerPanel' },
+    { t:'600', c:'EL-03', n:'우물천장 T5 간접등 배선', u:'식', s:'루프 배선+전용 스위치 분리', std:[70000,130000,'루프 배선+스위치 분리'], eco:null, pre:null, q32:0, w:0, v:'전기·조명', lk:'t5IndirectWiring' },
+    { t:'600', c:'EL-04', n:'기본 전기 배선·이설·증설', u:'평', s:'콘센트·스위치 위치 이동·증설', std:[5000,15000,'전실 배선 점검·이설'], eco:null, pre:null, q32:32, w:0, v:'전기·조명' },
+    { t:'600', c:'EL-05', n:'전체 스위치·콘센트 기구 교체', u:'평', s:'르그랑·나노 무광 스위치', std:[10000,5000,'르그랑·나노 무광 스위치'], eco:[7000,5000,'나노 기본 배선기구'], pre:[25000,10000,'융(JUNG)·르그랑 프리미엄'], q32:32, w:0, v:'전기·조명' },
+    { t:'600', c:'EL-06', n:'간접등 전기 배선·센서/스위치 연동', u:'개소', s:'신발장·욕실장·커튼박스 간접배선', std:[30000,70000,'센서·스위치 연동 배선'], eco:null, pre:null, q32:3, w:0, v:'전기·조명' },
+    // 700 조명공사 (4)
+    { t:'700', c:'LT-01', n:'라인조명 (특화)', u:'식', s:'매립 알루미늄 프로파일+LED', std:[550000,400000,'매립 알루미늄·고연색 LED'], eco:null, pre:[800000,450000,'디밍·스마트 제어 라인조명'], q32:0, w:0, v:'전기·조명', lk:'lineLight' },
+    { t:'700', c:'LT-02', n:'실링팬 설치 (특화)', u:'식', s:'BLDC 저소음+천장 보강·스위치', std:[250000,200000,'루씨에어·에어라트론 BLDC'], eco:null, pre:[400000,200000,'수입 프리미엄 BLDC 실링팬'], q32:0, w:0, v:'전기·조명', lk:'ceilingFan' },
+    { t:'700', c:'LT-03', n:'기본 전체 LED 조명·다운라이트', u:'평', s:'거실·방·주방등+3인치 COB 매입', std:[25000,15000,'고연색 3인치 COB 매입등'], eco:[18000,15000,'일반 평판 LED 조명'], pre:[45000,20000,'마그네틱 레일·디밍 제어'], q32:32, w:0, v:'전기·조명' },
+    { t:'700', c:'LT-04', n:'간접등 기구 T5/LED바·안정기(SMPS)', u:'개소', s:'신발장·욕실장·커튼박스 간접등', std:[50000,30000,'고연색 T5/LED바+SMPS'], eco:null, pre:null, q32:3, w:0, v:'전기·조명' },
+    // 800 도장공사 (2)
+    { t:'800', c:'PT-01', n:'베란다 바이오세라믹 탄성코트', u:'식', s:'밑작업·실리콘 보수·3개소 기준', std:[250000,350000,'바이오세라믹·밑작업 포함'], eco:[200000,300000,'보급형 탄성코트'], pre:[350000,400000,'에어로젤·세라믹 다중코팅'], q32:1, w:0, v:'도장·기타', lk:'elasticCoat' },
+    { t:'800', c:'PT-02', n:'발코니 일반 수성페인트 도장', u:'식', s:'친환경 수성 2회 도장', std:[120000,230000,'친환경 수성 2회 도장'], eco:null, pre:null, q32:0, w:0, v:'도장·기타' },
+    // 900 바닥공사 (6)
+    { t:'900', c:'FL-01', n:'친환경 강마루', u:'평', s:'동화 나투스진·구정 광폭 125~143mm', std:[75000,30000,'동화 나투스진·광폭 125~143mm'], eco:[65000,30000,'동화·구정 일반폭 95mm'], pre:[95000,35000,'텍스처·원목급 광폭 강마루'], q32:29, w:10, v:'마감재(마루·도배·필름)', packSize:1, packUnit:'박스', lk:'floorGangmaru' },
+    { t:'900', c:'FL-02', n:'강화마루', u:'평', s:'클릭형 무접착·PE 방습매트', std:[53000,25000,'클릭형 강화마루'], eco:null, pre:null, q32:0, w:10, v:'마감재(마루·도배·필름)', packSize:1, packUnit:'박스', lk:'floorGanghwa' },
+    { t:'900', c:'FL-03', n:'장판 2.2T', u:'평', s:'LX 자연애/KCC 숲·용접마감', std:[27000,15000,'LX 자연애·KCC 숲 2.2T'], eco:null, pre:null, q32:0, w:7, v:'마감재(마루·도배·필름)', lk:'floorLino22' },
+    { t:'900', c:'FL-04', n:'장판 3.2T', u:'평', s:'LX 지아소리잠/KCC 휴가온', std:[52000,20000,'LX 지아소리잠·KCC 3.2T'], eco:null, pre:null, q32:0, w:7, v:'마감재(마루·도배·필름)', lk:'floorLino32' },
+    { t:'900', c:'FL-05', n:'포세린 타일 바닥', u:'평', s:'600각 무광 포세린·압착시공', std:[115000,100000,'국산·중국 프리미엄 600각'], eco:[90000,95000,'보급 600각 포세린'], pre:[155000,115000,'이탈리아·스페인 대형 포세린'], q32:0, w:15, v:'타일·석공', lk:'floorPorcelain' },
+    { t:'900', c:'FL-06', n:'원목마루', u:'평', s:'천연 무늬목 2~3mm 단판', std:[210000,60000,'2~3mm 천연 무늬목 단판'], eco:[175000,55000,'2mm 보급 단판'], pre:[280000,70000,'유럽산 광폭 3~4mm 단판'], q32:0, w:10, v:'마감재(마루·도배·필름)', lk:'floorHardwood' },
+    // 1000 도배공사 (4)
+    { t:'1000', c:'WP-01', n:'전체 실크 도배', u:'평', s:'LX 베스띠·테라피/개나리·부직포 초배', std:[51000,60000,'LX 베스띠·테라피 고급·부직포'], eco:[43000,57000,'LX 베스띠·신한 기본 라인'], pre:[65000,65000,'고급 패턴·올퍼티 초배'], q32:32, w:10, v:'마감재(마루·도배·필름)', packSize:5, packUnit:'롤', lk:'wallSilk' },
+    { t:'1000', c:'WP-02', n:'공용 실크 + 방 합지', u:'평', s:'거실·주방 실크+침실 합지', std:[33000,45000,'거실 실크+침실 합지'], eco:null, pre:null, q32:0, w:10, v:'마감재(마루·도배·필름)', lk:'wallMixed' },
+    { t:'1000', c:'WP-03', n:'전체 광폭합지', u:'평', s:'LX 휘앙세/신한 아이리스', std:[20000,35000,'LX 휘앙세·신한 아이리스'], eco:null, pre:null, q32:0, w:10, v:'마감재(마루·도배·필름)', lk:'wallHapji' },
+    { t:'1000', c:'WP-04', n:'프리미엄 실크 (디아망)', u:'평', s:'LX 디아망·고급 초배', std:[70000,65000,'LX 디아망 회벽·리넨'], eco:null, pre:[85000,75000,'디아망·올퍼티 고급 초배'], q32:0, w:15, v:'마감재(마루·도배·필름)', lk:'wallDiamant' },
+    // 1100 내장목공사 (10: WD-01~08 + WD-11 TV반매립 + WD-12 아트월알판; 석고/각재는 발주서 BOM 전용)
+    { t:'1100', c:'WD-01', n:'목문 ABS 도어·문틀 (철거별도)', u:'조', s:'영림·예림 9mm 문선·철거별도', std:[250000,130000,'영림·예림 9mm 문선·무광'], eco:[210000,120000,'일반 민자·일반 문틀'], pre:[350000,150000,'무문선·도장·마그네틱 락'], q32:5, w:0, v:'목재·도어상', lk:'woodDoor' },
+    { t:'1100', c:'WD-02', n:'천정 몰딩 (평몰딩)', u:'M', s:'미니 평몰딩·MDF/PS (2.4m/단)', std:[3000,6000,'미니 평몰딩·MDF/PS'], eco:[2500,5500,'일반 평/갈매기 몰딩'], pre:[5000,7000,'슬림 알루미늄·마이너스'], q32:56, w:10, v:'목재·도어상', packSize:2.4, packUnit:'단' },
+    { t:'1100', c:'WD-03', n:'에어컨 단내림 목공', u:'개소', s:'석고 2P+소송각재 박스 (발주서 BOM 분해)', std:[80000,120000,'석고 2P+소송각재 박스'], eco:null, pre:null, q32:4, w:0, v:'목재·도어상', lk:'acDrop', bom:{ gypsum:3, stud:0.75 } },
+    { t:'1100', c:'WD-04', n:'커튼박스 간접등 목공', u:'M', s:'거실·안방 간접등 목공 (발주서 BOM 분해)', std:[15000,25000,'간접등 커튼박스 목공'], eco:null, pre:null, q32:14, w:10, v:'목재·도어상', bom:{ gypsum:0.43, stud:0.15, mdf:0.15 } },
+    { t:'1100', c:'WD-05', n:'무몰딩·마이너스 몰딩 (특화)', u:'식', s:'석고 2P 평탄화+마이너스 마감', std:[350000,500000,'석고 2P 평탄화+마이너스'], eco:null, pre:null, q32:0, w:0, v:'목재·도어상', lk:'noMolding' },
+    { t:'1100', c:'WD-06', n:'히든도어·무문선 (특화)', u:'식', s:'숨김 경첩+무문선 프레임', std:[750000,650000,'숨김 경첩+무문선 프레임'], eco:null, pre:null, q32:0, w:0, v:'목재·도어상', lk:'hiddenDoor' },
+    { t:'1100', c:'WD-07', n:'걸레받이', u:'M', s:'4~6cm 슬림 MDF/PS (2.4m/단)', std:[3000,6000,'4~6cm 슬림 MDF/PS'], eco:[2500,5500,'일반 MDF 걸레받이'], pre:[5000,7000,'알루미늄·히든 걸레받이'], q32:51, w:10, v:'목재·도어상', packSize:2.4, packUnit:'단' },
+    { t:'1100', c:'WD-08', n:'우물천장·등박스 목공', u:'식', s:'거실 천장 보강·간접등 박스', std:[150000,250000,'우물천장·간접등 박스'], eco:null, pre:null, q32:0, w:0, v:'목재·도어상', bom:{ gypsum:8, stud:2 } },
+    { t:'1100', c:'WD-11', n:'TV 반매립 벽체 목공', u:'식', s:'합판 12T 보강·셋톱박스 매립 (BOM 분해)', std:[180000,320000,'합판 12T 보강·셋톱 매립'], eco:null, pre:null, q32:1, w:0, v:'목재·도어상', bom:{ gypsum:8, stud:2, ply:3 } },
+    { t:'1100', c:'WD-12', n:'아트월 알판 목공', u:'식', s:'MDF 9~12T 분할·메지 시공 (BOM 분해)', std:[250000,350000,'MDF 9~12T 분할·메지 알판'], eco:[180000,270000,'기본 분할 알판'], pre:[350000,500000,'대형 분할·간접등 홈·합판보강'], q32:1, w:0, v:'목재·도어상', bom:{ mdf:6, ply:2 } },
+    // 1200 철거·설비공사 (4)
+    { t:'1200', c:'DM-01', n:'기본 아파트 전체 철거', u:'평', s:'마루·싱크·가구·문틀·몰딩·욕실 (보양 별도)', std:[15000,85000,'실내 전체 철거 (공용보양 별도)'], eco:null, pre:null, q32:32, w:0, v:'도장·기타' },
+    { t:'1200', c:'DM-02', n:'구축 전체 난방배관 교체', u:'평', s:'바닥 철거·XL 배관+방통 미장', std:[70000,100000,'XL 난방배관+방통 미장'], eco:null, pre:null, q32:0, w:0, v:'도장·기타', lk:'oldPipe' },
+    { t:'1200', c:'DM-03', n:'욕실 수도·배수 배관 교체', u:'개소', s:'PB관 매립 신설·방수 연동', std:[180000,320000,'PB관 매립 신설·방수 연동'], eco:null, pre:null, q32:0, w:0, v:'도장·기타', lk:'bathPipe' },
+    { t:'1200', c:'DM-04', n:'보일러 분배기 교체', u:'식', s:'황동/스텐 분배기+에어빼기', std:[170000,180000,'황동/스텐 분배기 교체'], eco:null, pre:null, q32:0, w:0, v:'도장·기타', lk:'boilerDistributor' },
+    // 1300 시트·필름공사 (2)
+    { t:'1300', c:'FM-01', n:'일반 인테리어 필름 (기본)', u:'M', s:'LX 베니프·현대 보닥·영림 일반', std:[9000,18000,'LX 베니프·현대 보닥 일반'], eco:[7000,17000,'영림·중소 솔리드 필름'], pre:[14000,20000,'LX 프리미엄·3M 다이녹'], q32:60, w:15, v:'마감재(마루·도배·필름)' },
+    { t:'1300', c:'FM-02', n:'방염 인테리어 필름 (옵션·기본 0)', u:'M', s:'방염 인증 필름 (특수·상가·요청 시)', std:[17000,18000,'방염 인증 필름 (특수 시)'], eco:null, pre:null, q32:0, w:15, v:'마감재(마루·도배·필름)' },
+    // 1400 기타·가설·준공공사 (3)
+    { t:'1400', c:'ET-01', n:'승강기·공용부·바닥 보양', u:'식', s:'플라베니아·합판·바닥 보호 (철거 보양 별도)', std:[150000,200000,'엘리베이터·복도·바닥 보양'], eco:null, pre:null, q32:1, w:0, v:'도장·기타' },
+    { t:'1400', c:'ET-02', n:'폐기물 반출·처리비', u:'식', s:'2.5톤 반출·상차·처리 일괄', std:[200000,650000,'2.5톤 폐기물 반출·처리'], eco:null, pre:null, q32:1, w:0, v:'도장·기타' },
+    { t:'1400', c:'ET-03', n:'준공 입주청소', u:'평', s:'창틀·배수구·피톤치드 기본', std:[2000,13000,'준공 입주청소 (평당)'], eco:null, pre:null, q32:32, w:0, v:'도장·기타' }
+  ];
+
+  const DEFAULT_SURVEY = {
+    id: 'site_default_32',
+    siteName: '화성 봉담 샘플 현장 (32평)',
+    address: '경기도 화성시 봉담읍',
+    deliveryDate: new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10),
+    liftNote: '엘리베이터 양중 가능 (보양 완료)',
+    pyeong: 32,
+    ceilingH: 2.3,
+    grade: 'std',
+    rooms: [
+      { name: '거실', w: 4.5, d: 5.0, h: 2.3, kind: 'floor' },
+      { name: '안방', w: 3.6, d: 4.0, h: 2.3, kind: 'floor' },
+      { name: '작은방1', w: 3.0, d: 3.2, h: 2.3, kind: 'floor' },
+      { name: '작은방2', w: 2.8, d: 3.0, h: 2.3, kind: 'floor' },
+      { name: '주방', w: 3.2, d: 3.4, h: 2.3, kind: 'floor' },
+      { name: '현관', w: 1.5, d: 1.6, h: 2.3, kind: 'entry_tile' },
+      { name: '욕실1(거실)', w: 2.2, d: 1.5, h: 2.2, kind: 'bath' },
+      { name: '욕실2(안방)', w: 2.0, d: 1.4, h: 2.2, kind: 'bath' },
+      { name: '앞발코니', w: 4.5, d: 1.4, h: 2.3, kind: 'balcony' },
+      { name: '뒷발코니', w: 3.5, d: 1.3, h: 2.3, kind: 'balcony' }
+    ],
+    counts: {
+      doors: 5, acDrop: 4, curtainM: 12, sinkM: 3.6, wardrobeJa: 10, shoeJa: 5, fridgeJa: 0,
+      indirectCount: 3, filmM: 52, flameFilmM: 0, kitchenWallM2: 5.2,
+      expandLiving: true, tvRecess: true, artwallAlpan: true
+    },
+    waste: { floor: 10, wall: 10, tileStd: 10, tileBig: 15, molding: 10, film: 15, woodBom: 12 }
+  };
+
+  function defaultErpState() {
+    return {
+      activeTab: 'consult',
+      catalogView: 'std', // 'std' | 'tier'
+      quoteMode: 'exec',  // 'quote' | 'exec'
+      poVendor: '전체',
+      poHidePrice: false,
+      catalogOverrides: {},
+      customTrades: [],
+      customCatalogItems: [],
+      collapsedTrades: {},
+      surveys: [JSON.parse(JSON.stringify(DEFAULT_SURVEY))],
+      activeSurveyId: 'site_default_32',
+      qtyOverrides: {},
+      conditionalQuestions: [
+        { id: 'q11', enabled: false, condition: '20년 이상 구축', title: '구축 배관·분전반 상태 확인', text: '20년 이상 구축 아파트의 경우 노후 분전반과 난방·수도 배관 점검이 필수입니다. 누수 이력이나 배관 교체 계획이 있으신가요?' },
+        { id: 'q12', enabled: false, condition: '공사 일정 확정 시', title: '입주 일정·양중 조건 확인', text: '희망 입주일과 엘리베이터 사용 가능 여부(또는 사다리차 필요 여부)를 알려주시면 공정표와 보양 비용을 정확히 맞춰드릴게요.' }
+      ]
+    };
+  }
+
+  let erpState = defaultErpState();
+  try {
+    const saved = JSON.parse(localStorage.getItem(ERP_STORAGE_KEY) || 'null');
+    if (saved && typeof saved === 'object') {
+      erpState = { ...defaultErpState(), ...saved };
+      if (!Array.isArray(erpState.surveys) || erpState.surveys.length === 0) {
+        erpState.surveys = [JSON.parse(JSON.stringify(DEFAULT_SURVEY))];
+        erpState.activeSurveyId = erpState.surveys[0].id;
+      }
+    }
+  } catch (_) {}
+
+  function saveErpLocal() {
+    try { localStorage.setItem(ERP_STORAGE_KEY, JSON.stringify(erpState)); } catch (_) {}
+  }
+
+  window.__monoplanHydrateErp = function(serverData) {
+    if (!serverData || typeof serverData !== 'object') return;
+    erpState = { ...erpState, ...serverData };
+    if (!Array.isArray(erpState.surveys) || erpState.surveys.length === 0) {
+      erpState.surveys = [JSON.parse(JSON.stringify(DEFAULT_SURVEY))];
+    }
+    saveErpLocal();
+    renderAllErpTabs();
+  };
+
+  async function saveErpToServer(summaryMsg) {
+    saveErpLocal();
+    // Also sync legacy keys back to adminConfig.unitPrices so customer quote matches immediately
+    try {
+      if (typeof adminConfig === 'object' && adminConfig) {
+        adminConfig.unitPrices = adminConfig.unitPrices || {};
+        getAllItems().forEach(it => {
+          if (it.lk) {
+            const p = getItemPrice(it, 'std');
+            adminConfig.unitPrices[it.lk] = p.total;
+          }
+        });
+        if (typeof saveAdminConfig === 'function') saveAdminConfig();
+        if (typeof renderQuote === 'function') renderQuote();
+      }
+    } catch (_) {}
+
+    let serverOk = false;
+    if (typeof isServerHosted === 'function' && isServerHosted()) {
+      try {
+        const passcode = (document.getElementById('admin-passcode-input')?.value || '').trim();
+        const res = await fetch('/api/admin-agent', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'save_erp_state',
+            passcode,
+            erpState,
+            turnkeyMarginRate: (typeof adminConfig === 'object' && adminConfig) ? adminConfig.turnkeyMarginRate : 0.07
+          })
+        });
+        serverOk = res.ok;
+      } catch (_) {}
+    }
+    if (summaryMsg) {
+      if (typeof logAdminAction === 'function') logAdminAction((serverOk ? '[서버 DB 반영] ' : '[로컬 반영] ') + summaryMsg);
+      if (typeof showToast === 'function') showToast(serverOk ? `${summaryMsg} (서버 DB 동기화 완료)` : `${summaryMsg} (브라우저 저장)`);
+    }
+  }
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  function getAllTrades() {
+    const map = new Map();
+    ERP_TRADES.forEach(t => map.set(t.code, t));
+    (erpState.customTrades || []).forEach(t => { if (t && t.code) map.set(String(t.code), t); });
+    return Array.from(map.values()).sort((a, b) => Number(a.code) - Number(b.code));
+  }
+
+  function getAllItems() {
+    const customs = (erpState.customCatalogItems || []).map(ci => ({
+      t: String(ci.tradeCode || '1500'),
+      c: String(ci.code || 'EX-99'),
+      n: String(ci.name || '신규 품목'),
+      u: String(ci.unit || '식'),
+      s: String(ci.spec || '현장 표준'),
+      std: Array.isArray(ci.std) ? [Number(ci.std[0])||0, Number(ci.std[1])||0, ci.std[2] || ci.spec || '표준'] : [Number(ci.mat)||0, Number(ci.lab)||0, ci.spec || '표준'],
+      eco: ci.eco || null,
+      pre: ci.pre || null,
+      q32: Number(ci.q32) || 0,
+      w: Number(ci.w) || 0,
+      v: ci.v || '도장·기타',
+      isCustom: true
+    }));
+    return [...ERP_MASTER_ITEMS, ...customs];
+  }
+
+  function getItemPrice(item, tier = 'std') {
+    const ov = (erpState.catalogOverrides || {})[item.c] || {};
+    const baseArr = tier === 'eco' ? (item.eco || item.std) : tier === 'pre' ? (item.pre || item.std) : item.std;
+    const ovTier = ov[tier] || {};
+    const mat = typeof ovTier.mat === 'number' ? ovTier.mat : Number(baseArr[0]) || 0;
+    const lab = typeof ovTier.lab === 'number' ? ovTier.lab : Number(baseArr[1]) || 0;
+    const brand = ovTier.brand != null ? ovTier.brand : (baseArr[2] || item.s || '');
+    const spec = ov.spec != null ? ov.spec : (item.s || '');
+    const isSingle = (tier === 'eco' && !item.eco && !ov.eco) || (tier === 'pre' && !item.pre && !ov.pre);
+    return { mat, lab, total: mat + lab, brand, spec, isSingle };
+  }
+
+  function getActiveSurvey() {
+    let sv = (erpState.surveys || []).find(s => s.id === erpState.activeSurveyId);
+    if (!sv) {
+      sv = erpState.surveys[0] || JSON.parse(JSON.stringify(DEFAULT_SURVEY));
+      erpState.activeSurveyId = sv.id;
+    }
+    return sv;
+  }
+
+  // Compute net & loss-included quantities from active survey (Material + Labor BOTH use loss-included qty per user rule)
+  function computeSurveyQuantities(sv) {
+    const w = sv.waste || DEFAULT_SURVEY.waste;
+    const c = sv.counts || DEFAULT_SURVEY.counts;
+    const py = Number(sv.pyeong) || 32;
+    let floorM2 = 0, perimM = 0, entryM2 = 0, balcM2 = 0, bathCount = 0;
+    (sv.rooms || []).forEach(r => {
+      const rw = Number(r.w) || 0, rd = Number(r.d) || 0;
+      const area = rw * rd;
+      const perim = (rw + rd) * 2;
+      if (r.kind === 'floor') { floorM2 += area; perimM += perim; }
+      else if (r.kind === 'entry_tile') { entryM2 += area; }
+      else if (r.kind === 'balcony') { balcM2 += area; }
+      else if (r.kind === 'bath') { bathCount += 1; }
+    });
+    const floorPyNet = floorM2 > 0 ? floorM2 / 3.3058 : Math.round(py * 0.81);
+    const floorPyWithWaste = Math.ceil(floorPyNet * (1 + (w.floor || 10) / 100));
+    const wallPyNet = floorM2 > 0 ? Math.round((floorM2 / 3.3058) * 1.12) : Math.round(py * 0.91);
+    const wallPyWithWaste = Math.ceil(wallPyNet * (1 + (w.wall || 10) / 100));
+    const kitTileNet = Number(c.kitchenWallM2) || 5.2;
+    const kitTileQty = Math.ceil(kitTileNet * (1 + (w.tileStd || 10) / 100));
+    const entryTileQty = Math.ceil((entryM2 || 2.4) * (1 + (w.tileBig || 15) / 100));
+    const balcTileQty = Math.ceil((balcM2 || 11.0) * (1 + (w.tileStd || 10) / 100));
+    const moldNet = perimM > 0 ? Math.round(perimM * 0.72) : 48;
+    const moldQty = Math.ceil((moldNet * (1 + (w.molding || 10) / 100)) / 2.4) * 2.4;
+    const moldQtyM = Math.ceil(moldQty);
+    const baseNet = Math.max(0, moldNet - 4);
+    const baseQtyM = Math.ceil(Math.ceil((baseNet * (1 + (w.molding || 10) / 100)) / 2.4) * 2.4);
+    const curtainNet = Number(c.curtainM) || 0;
+    const curtainQty = curtainNet > 0 ? Math.ceil(curtainNet * (1 + (w.molding || 10) / 100)) : 0;
+    const filmNet = Number(c.filmM) || 0;
+    const filmQty = filmNet > 0 ? Math.ceil(filmNet * (1 + (w.film || 15) / 100)) : 0;
+    const flameFilmNet = Number(c.flameFilmM) || 0;
+    const flameFilmQty = flameFilmNet > 0 ? Math.ceil(flameFilmNet * (1 + (w.film || 15) / 100)) : 0;
+
+    const q = {};
+    getAllItems().forEach(it => { q[it.c] = it.q32 || 0; });
+    q['EX-01'] = c.expandLiving ? 1 : 0;
+    q['BT-01'] = bathCount || 2;
+    q['BT-02'] = bathCount || 2;
+    q['BT-04'] = bathCount || 2;
+    q['BT-05'] = bathCount || 2;
+    q['TL-01'] = bathCount || 2;
+    q['TL-07'] = kitTileQty;
+    q['TL-08'] = entryTileQty;
+    q['TL-09'] = balcTileQty;
+    q['GG-01'] = Number(c.wardrobeJa) || 0;
+    q['GG-04'] = Number(c.sinkM) || 0;
+    q['GG-05'] = Number(c.shoeJa) || 0;
+    q['GG-06'] = Number(c.fridgeJa) || 0;
+    q['EL-04'] = py;
+    q['EL-05'] = py;
+    q['EL-06'] = Number(c.indirectCount) || 0;
+    q['LT-03'] = py;
+    q['LT-04'] = Number(c.indirectCount) || 0;
+    q['FL-01'] = floorPyWithWaste;
+    q['WP-01'] = wallPyWithWaste;
+    q['WD-01'] = Number(c.doors) || 0;
+    q['WD-02'] = moldQtyM;
+    q['WD-03'] = Number(c.acDrop) || 0;
+    q['WD-04'] = curtainQty;
+    q['WD-07'] = baseQtyM;
+    q['WD-11'] = c.tvRecess ? 1 : 0;
+    q['WD-12'] = c.artwallAlpan ? 1 : 0;
+    q['DM-01'] = py;
+    q['FM-01'] = filmQty;
+    q['FM-02'] = flameFilmQty;
+    q['ET-03'] = py;
+
+    // Apply manual quantity overrides for this survey
+    const ovMap = (erpState.qtyOverrides || {})[sv.id] || {};
+    Object.keys(ovMap).forEach(code => {
+      if (typeof ovMap[code] === 'number' && !isNaN(ovMap[code])) q[code] = ovMap[code];
+    });
+
+    return {
+      qty: q,
+      meta: {
+        floorM2: Math.round(floorM2 * 10) / 10,
+        floorPyNet: Math.round(floorPyNet * 10) / 10,
+        floorPyWithWaste,
+        wallPyNet,
+        wallPyWithWaste,
+        perimM: Math.round(perimM * 10) / 10,
+        entryM2: Math.round((entryM2 || 2.4) * 10) / 10,
+        balcM2: Math.round((balcM2 || 11.0) * 10) / 10,
+        moldNet, baseNet, kitTileNet, curtainNet, filmNet
+      }
+    };
+  }
+
+  // Build BOM Purchase Order rows (Wood carpentry processes auto-exploded to Gypsum/Stud/MDF/Plywood)
+  function buildPurchaseOrderRows(sv, calc) {
+    const grade = sv.grade || 'std';
+    const w = sv.waste || DEFAULT_SURVEY.waste;
+    const rows = [];
+
+    // Accumulate carpentry BOM from WD-03, WD-04, WD-08, WD-11, WD-12
+    let bomGypsum = 0, bomStud = 0, bomMdf = 0, bomPly = 0;
+    const bomSources = { gypsum: [], stud: [], mdf: [], ply: [] };
+
+    getAllItems().forEach(it => {
+      const qty = Number(calc.qty[it.c]) || 0;
+      if (qty <= 0) return;
+      const pr = getItemPrice(it, grade);
+      if (it.bom) {
+        if (it.bom.gypsum) { bomGypsum += qty * it.bom.gypsum; bomSources.gypsum.push(`${it.n}(${Math.round(qty * it.bom.gypsum)})`); }
+        if (it.bom.stud) { bomStud += qty * it.bom.stud; bomSources.stud.push(`${it.n}(${Math.round(qty * it.bom.stud * 10)/10})`); }
+        if (it.bom.mdf) { bomMdf += qty * it.bom.mdf; bomSources.mdf.push(`${it.n}(${Math.round(qty * it.bom.mdf)})`); }
+        if (it.bom.ply) { bomPly += qty * it.bom.ply; bomSources.ply.push(`${it.n}(${Math.round(qty * it.bom.ply)})`); }
+        return; // Carpentry BOM items appear as raw materials in PO, not as composite process rows
+      }
+      if (pr.mat <= 0) return;
+      let orderQty = qty, orderUnit = it.u, unitMatPrice = pr.mat, packNote = '';
+      if (it.packSize && it.packUnit && it.packSize !== 1) {
+        const packs = Math.ceil(qty / it.packSize);
+        orderQty = packs;
+        orderUnit = it.packUnit;
+        unitMatPrice = Math.round(pr.mat * it.packSize);
+        packNote = `${qty}${it.u} 환산 (${it.packSize}${it.u}/${it.packUnit})`;
+      } else if (it.packSize === 1 && it.packUnit) {
+        orderUnit = it.packUnit;
+      }
+      rows.push({
+        vendor: it.v || '도장·기타',
+        code: it.c,
+        name: `${it.n} (${pr.brand || pr.spec})`,
+        unit: orderUnit,
+        netQty: it.w ? Math.round((qty / (1 + it.w / 100)) * 10) / 10 : qty,
+        wastePct: it.w || 0,
+        orderQty,
+        matUnit: unitMatPrice,
+        matTotal: Math.round(orderQty * unitMatPrice),
+        note: packNote || it.s
+      });
+    });
+
+    const woodWaste = Number(w.woodBom) || 12;
+    const bomFactor = 1 + woodWaste / 100;
+    if (bomGypsum > 0) {
+      const ord = Math.ceil(bomGypsum * bomFactor);
+      rows.unshift({ vendor: '목재·도어상', code: 'BOM-01', name: '석고보드 9.5T (900×1800)', unit: '장', netQty: Math.round(bomGypsum), wastePct: woodWaste, orderQty: ord, matUnit: 5500, matTotal: ord * 5500, note: '자동합산: ' + bomSources.gypsum.join(' + ') });
+    }
+    if (bomStud > 0) {
+      const ord = Math.ceil(bomStud * bomFactor);
+      rows.unshift({ vendor: '목재·도어상', code: 'BOM-02', name: '소송각재·다루끼 (28×28×3600 · 12개/단)', unit: '단', netQty: Math.round(bomStud * 10) / 10, wastePct: woodWaste, orderQty: ord, matUnit: 28000, matTotal: ord * 28000, note: '자동합산: ' + bomSources.stud.join(' + ') });
+    }
+    if (bomMdf > 0) {
+      const ord = Math.ceil(bomMdf * bomFactor);
+      rows.unshift({ vendor: '목재·도어상', code: 'BOM-03', name: 'MDF 9T (1220×2440)', unit: '장', netQty: Math.round(bomMdf), wastePct: woodWaste, orderQty: ord, matUnit: 14000, matTotal: ord * 14000, note: '자동합산: ' + bomSources.mdf.join(' + ') });
+    }
+    if (bomPly > 0) {
+      const ord = Math.ceil(bomPly * bomFactor);
+      rows.unshift({ vendor: '목재·도어상', code: 'BOM-04', name: '구조용 합판 12T (1220×2440)', unit: '장', netQty: Math.round(bomPly), wastePct: woodWaste, orderQty: ord, matUnit: 26000, matTotal: ord * 26000, note: '자동합산: ' + bomSources.ply.join(' + ') });
+    }
+    if (bomGypsum + bomStud + bomMdf + bomPly > 0) {
+      rows.push({ vendor: '목재·도어상', code: 'BOM-05', name: '목공 부자재 (오공본드·실리콘·타카핀)', unit: '식', netQty: 1, wastePct: 0, orderQty: 1, matUnit: 80000, matTotal: 80000, note: '목공 일괄 부자재' });
+    }
+    return rows;
+  }
+
+  // Local Regex fallback for 현장 메모 AI 자동 채우기
+  function parseSurveyMemoLocally(text, sv) {
+    const out = { rooms: [], counts: {} };
+    const ch = text.match(/천장고\s*([0-9.]+)/);
+    if (ch) out.ceilingH = parseFloat(ch[1]);
+    const py = text.match(/(\d+)\s*평/);
+    if (py) out.pyeong = parseInt(py[1], 10);
+    const roomRegex = /(거실|안방|작은방\d?|방\d|주방|현관|욕실\d?|화장실\d?|앞발코니|뒷발코니|발코니\d?|드레스룸|알파룸)\s*([0-9.]+)\s*[xX×*]\s*([0-9.]+)/g;
+    let m;
+    while ((m = roomRegex.exec(text)) !== null) {
+      out.rooms.push({ name: m[1], w: parseFloat(m[2]), d: parseFloat(m[3]), h: out.ceilingH || sv.ceilingH || 2.3 });
+    }
+    const grabNum = (re) => { const mm = text.match(re); return mm ? parseFloat(mm[1]) : null; };
+    const sinkRaw = grabNum(/싱크대?\s*([0-9.]+)/);
+    if (sinkRaw != null) out.counts.sinkM = sinkRaw > 30 ? Math.round((sinkRaw / 1000) * 10) / 10 : sinkRaw;
+    const ward = grabNum(/붙박이장?\s*([0-9.]+)/);
+    if (ward != null) out.counts.wardrobeJa = ward > 50 ? Math.round(ward / 300) : ward;
+    const shoe = grabNum(/신발장\s*([0-9.]+)/);
+    if (shoe != null) out.counts.shoeJa = shoe > 50 ? Math.round(shoe / 300) : shoe;
+    const doors = grabNum(/(?:방문|목문|문짝?)\s*(\d+)/);
+    if (doors != null) out.counts.doors = doors;
+    const ac = grabNum(/(?:에어컨|단내림)\s*(\d+)/);
+    if (ac != null) out.counts.acDrop = ac;
+    const curt = grabNum(/커튼박스?\s*([0-9.]+)/);
+    if (curt != null) out.counts.curtainM = curt;
+    const film = grabNum(/필름\s*([0-9.]+)/);
+    if (film != null) out.counts.filmM = film;
+    const ind = grabNum(/간접등\s*(\d+)/);
+    if (ind != null) out.counts.indirectCount = ind;
+    return out;
+  }
+
+  // Export 6-sheet Excel (.xlsx) via SheetJS
+  function exportSixSheetExcel(onlyPoVendor) {
+    if (typeof XLSX === 'undefined') {
+      if (typeof showToast === 'function') showToast('엑셀 라이브러리(SheetJS) 로드 중입니다. 잠시 후 다시 눌러 주세요.');
+      return;
+    }
+    const sv = getActiveSurvey();
+    const grade = sv.grade || 'std';
+    const gradeLabel = grade === 'eco' ? '실속형' : grade === 'pre' ? '고급형' : '표준형';
+    const marginRate = (typeof adminConfig === 'object' && adminConfig && typeof adminConfig.turnkeyMarginRate === 'number') ? adminConfig.turnkeyMarginRate : 0.07;
+    const calc = computeSurveyQuantities(sv);
+    const trades = getAllTrades();
+    const items = getAllItems();
+    const py = Number(sv.pyeong) || 32;
+
+    const wb = XLSX.utils.book_new();
+
+    if (!onlyPoVendor) {
+      // Sheet 1: 총괄표
+      let sumMat = 0, sumLab = 0;
+      const summaryRows = [
+        ['모노플랜 실행예산 총괄표', '', '', '', '', ''],
+        ['현장명', sv.siteName, '공급평수', `${py}평`, '자재 등급', gradeLabel],
+        [],
+        ['공종코드', '공종명', '자재비(원)', '노무비(원)', '실행원가 합계(원)', '평단가(원)', '보할(%)']
+      ];
+      const tradeTotals = [];
+      trades.forEach(tr => {
+        let tm = 0, tl = 0;
+        items.filter(it => it.t === tr.code).forEach(it => {
+          const qty = Number(calc.qty[it.c]) || 0;
+          if (qty <= 0) return;
+          const p = getItemPrice(it, grade);
+          tm += Math.round(qty * p.mat);
+          tl += Math.round(qty * p.lab);
+        });
+        sumMat += tm; sumLab += tl;
+        tradeTotals.push({ tr, tm, tl, tot: tm + tl });
+      });
+      const directTot = sumMat + sumLab;
+      const profit = Math.round(directTot * marginRate);
+      const grandTot = directTot + profit;
+      tradeTotals.forEach(({ tr, tm, tl, tot }) => {
+        summaryRows.push([tr.code, tr.name, tm, tl, tot, Math.round(tot / py), directTot > 0 ? Math.round((tot / directTot) * 1000) / 10 : 0]);
+      });
+      summaryRows.push(['소계', 'B. 실행예산 (직접공사비 계)', sumMat, sumLab, directTot, Math.round(directTot / py), 100]);
+      summaryRows.push(['이윤', `기업 이윤 및 감리 (${Math.round(marginRate * 1000) / 10}%)`, 0, 0, profit, Math.round(profit / py), '']);
+      summaryRows.push(['합계', 'A. 고객 실견적 총액 (VAT 별도)', sumMat, sumLab, grandTot, Math.round(grandTot / py), `실행율 ${grandTot > 0 ? Math.round((directTot / grandTot) * 1000) / 10 : 0}%`]);
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(summaryRows), '총괄표');
+
+      // Sheet 2: 상세내역서
+      const detailRows = [['코드', '품명', '규격·브랜드', '단위', '수량(할증포함)', '자재 단가', '노무 단가', '합계 단가', '자재 금액', '노무 금액', '합계 금액']];
+      trades.forEach(tr => {
+        const subItems = items.filter(it => it.t === tr.code && (Number(calc.qty[it.c]) || 0) > 0);
+        if (!subItems.length) return;
+        detailRows.push([tr.code, tr.name, '', '', '', '', '', '', '', '', '']);
+        let sm = 0, sl = 0;
+        subItems.forEach(it => {
+          const qty = Number(calc.qty[it.c]) || 0;
+          const p = getItemPrice(it, grade);
+          const ma = Math.round(qty * p.mat), la = Math.round(qty * p.lab);
+          sm += ma; sl += la;
+          detailRows.push([it.c, it.n, p.brand || p.spec, it.u, qty, p.mat, p.lab, p.total, ma, la, ma + la]);
+        });
+        detailRows.push(['소계', `${tr.name} 계`, '', '', '', '', '', '', sm, sl, sm + sl]);
+      });
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(detailRows), '상세내역서');
+
+      // Sheet 3: 단가표 (표준)
+      const upRows = [['코드', '품명', '규격', '단위', '자재비', '노무비', '합계 단가']];
+      trades.forEach(tr => {
+        upRows.push([tr.code, tr.name, '', '', '', '', '']);
+        items.filter(it => it.t === tr.code).forEach(it => {
+          const p = getItemPrice(it, 'std');
+          upRows.push([it.c, it.n, p.spec, it.u, p.mat, p.lab, p.total]);
+        });
+      });
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(upRows), '단가표');
+
+      // Sheet 4: 등급별 단가표
+      const tierRows = [['코드', '품명', '단위', '실속 단가', '실속 브랜드·규격', '표준 단가', '표준 브랜드·규격', '고급 단가', '고급 브랜드·규격']];
+      trades.forEach(tr => {
+        tierRows.push([tr.code, tr.name, '', '', '', '', '', '', '']);
+        items.filter(it => it.t === tr.code).forEach(it => {
+          const pe = getItemPrice(it, 'eco'), ps = getItemPrice(it, 'std'), pp = getItemPrice(it, 'pre');
+          tierRows.push([it.c, it.n, it.u, pe.isSingle ? '단일' : pe.total, pe.isSingle ? '-' : pe.brand, ps.total, ps.brand, pp.isSingle ? '단일' : pp.total, pp.isSingle ? '-' : pp.brand]);
+        });
+      });
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(tierRows), '등급별 단가표');
+
+      // Sheet 5: 실측산출표
+      const svRows = [
+        ['현장명', sv.siteName, '공급평수', py, '기본 천장고(m)', sv.ceilingH],
+        [],
+        ['공간명', '구분', '가로(m)', '세로(m)', '천장고(m)', '바닥면적(㎡)', '둘레(M)', '벽면적(㎡)']
+      ];
+      (sv.rooms || []).forEach(r => {
+        const a = Math.round(r.w * r.d * 100) / 100;
+        const p = Math.round((r.w + r.d) * 2 * 100) / 100;
+        svRows.push([r.name, r.kind, r.w, r.d, r.h, a, p, Math.round(p * r.h * 100) / 100]);
+      });
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(svRows), '실측산출표');
+    }
+
+    // Sheet 6: 자재발주서
+    let poRowsAll = buildPurchaseOrderRows(sv, calc);
+    if (onlyPoVendor && onlyPoVendor !== '전체') {
+      poRowsAll = poRowsAll.filter(r => r.vendor === onlyPoVendor);
+    }
+    const poSheet = [
+      ['모노플랜 자재 발주서', sv.siteName, '납품지', sv.address || '', '입고희망일', sv.deliveryDate || ''],
+      ['양중/메모', sv.liftNote || '', '등급', gradeLabel, '', ''],
+      [],
+      ['거래처 구분', '코드', '자재 품명 (규격·브랜드)', '단위', '정미수량', '할증(%)', '최종 발주수량', '자재 단가', '발주 금액', '비고·분해 근거']
+    ];
+    let poTot = 0;
+    poRowsAll.forEach(r => {
+      poTot += r.matTotal;
+      poSheet.push([r.vendor, r.code, r.name, r.unit, r.netQty, r.wastePct, r.orderQty, erpState.poHidePrice ? '' : r.matUnit, erpState.poHidePrice ? '' : r.matTotal, r.note]);
+    });
+    if (!erpState.poHidePrice) poSheet.push(['합계', '', '자재 발주 총액 (VAT 별도 · 노무비 제외)', '', '', '', '', '', poTot, '']);
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(poSheet), '자재발주서');
+
+    const safeName = (sv.siteName || '모노플랜').replace(/[\\/:*?"<>|]/g, '_');
+    const fname = onlyPoVendor ? `${safeName}_자재발주서_${onlyPoVendor}.xlsx` : `${safeName}_실행예산서_6시트.xlsx`;
+    XLSX.writeFile(wb, fname);
+    if (typeof showToast === 'function') showToast(`엑셀 파일(${fname})이 다운로드되었습니다.`);
+  }
+
+  // Mount 5-tab UI inside #admin-unlocked-content without destroying existing Tab 1 elements
+  function mountV68AdminShell() {
+    const unlocked = document.getElementById('admin-unlocked-content');
+    if (!unlocked || document.getElementById('v68-tabs-bar')) return;
+
+    // Wrap all existing children into Tab 1 container (#v68-tab-consult)
+    const tab1 = document.createElement('div');
+    tab1.id = 'v68-tab-consult';
+    tab1.className = 'space-y-3.5';
+    while (unlocked.firstChild) {
+      tab1.appendChild(unlocked.firstChild);
+    }
+
+    // Move passcode hidden input back to top
+    const passHidden = tab1.querySelector('#admin-passcode-input');
+    if (passHidden) unlocked.appendChild(passHidden);
+
+    // Fixed Top AI 1-Line Command Bar + 5-Tab Bar
+    const headerWrap = document.createElement('div');
+    headerWrap.className = 'sticky top-0 z-20 -mx-4 -mt-4 mb-2 border-b border-slate-200 bg-white/95 px-4 pt-3 pb-2.5 backdrop-blur-xs space-y-2.5';
+    headerWrap.innerHTML = `
+      <form id="v68-top-ai-form" class="flex items-center gap-2">
+        <div class="relative flex-1">
+          <input id="v68-top-ai-input" type="text" placeholder="✨ AI 한 줄 명령 (예: 강마루 표준 자재비 8만으로 올려줘, 목공에 아치게이트 35만 추가해줘)" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-900 focus:border-slate-800 focus:bg-white focus:outline-none">
+        </div>
+        <button type="submit" class="shrink-0 rounded-xl bg-slate-900 px-3.5 py-2 text-xs font-bold text-white hover:bg-slate-800">실행</button>
+      </form>
+      <div id="v68-tabs-bar" class="grid grid-cols-2 sm:grid-cols-5 gap-1.5 rounded-xl bg-slate-100 p-1">
+        <button type="button" data-v68-tab="consult" class="v68-tab-btn rounded-lg px-2.5 py-1.5 text-[11px] font-bold transition">1. 상담·승인</button>
+        <button type="button" data-v68-tab="survey" class="v68-tab-btn rounded-lg px-2.5 py-1.5 text-[11px] font-bold transition">2. 실측·적산</button>
+        <button type="button" data-v68-tab="budget" class="v68-tab-btn rounded-lg px-2.5 py-1.5 text-[11px] font-bold transition">3. 실견적·실행예산</button>
+        <button type="button" data-v68-tab="po" class="v68-tab-btn rounded-lg px-2.5 py-1.5 text-[11px] font-bold transition">4. 자재 발주서</button>
+        <button type="button" data-v68-tab="catalog" class="v68-tab-btn rounded-lg px-2.5 py-1.5 text-[11px] font-bold transition">5. 단가표·등급관리</button>
+      </div>
+    `;
+    unlocked.appendChild(headerWrap);
+    unlocked.appendChild(tab1);
+
+    // Add Conditional Questions (Max 2 slots) editor inside existing #admin-questions-panel
+    const qPanel = document.getElementById('admin-questions-panel');
+    if (qPanel && !document.getElementById('v68-cond-q-box')) {
+      const condBox = document.createElement('div');
+      condBox.id = 'v68-cond-q-box';
+      condBox.className = 'rounded-lg border border-amber-300 bg-white p-2.5 space-y-2';
+      qPanel.insertBefore(condBox, qPanel.lastElementChild);
+    }
+
+    // Create Tabs 2, 3, 4, 5 containers
+    ['survey', 'budget', 'po', 'catalog'].forEach(tKey => {
+      const div = document.createElement('div');
+      div.id = `v68-tab-${tKey}`;
+      div.className = 'hidden space-y-3';
+      unlocked.appendChild(div);
+    });
+
+    // Tab switching
+    headerWrap.querySelectorAll('.v68-tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        erpState.activeTab = btn.dataset.v68Tab;
+        saveErpLocal();
+        applyActiveTab();
+      });
+    });
+
+    // Top AI 1-line command handler
+    document.getElementById('v68-top-ai-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const inp = document.getElementById('v68-top-ai-input');
+      const cmd = (inp?.value || '').trim();
+      if (!cmd) return;
+      inp.value = '';
+      if (typeof runAdminAgentCommand === 'function') {
+        await runAdminAgentCommand(cmd);
+        if (typeof loadSharedDbFromServer === 'function') await loadSharedDbFromServer();
+        renderAllErpTabs();
+      }
+    });
+
+    // Wire old "공정별 단가표 보기" button in Tab 1 to jump straight to Tab 5
+    const oldUpBtn = document.getElementById('btn-toggle-unit-price-panel');
+    if (oldUpBtn) {
+      oldUpBtn.addEventListener('click', (e) => {
+        e.stopImmediatePropagation();
+        erpState.activeTab = 'catalog';
+        applyActiveTab();
+      }, true);
+    }
+
+    applyActiveTab();
+    renderAllErpTabs();
+  }
+
+  function applyActiveTab() {
+    const cur = erpState.activeTab || 'consult';
+    ['consult', 'survey', 'budget', 'po', 'catalog'].forEach(k => {
+      const el = document.getElementById(`v68-tab-${k}`);
+      if (el) el.classList.toggle('hidden', k !== cur);
+    });
+    document.querySelectorAll('.v68-tab-btn').forEach(btn => {
+      const active = btn.dataset.v68Tab === cur;
+      btn.className = active
+        ? 'v68-tab-btn rounded-lg bg-slate-900 px-2.5 py-1.5 text-[11px] font-extrabold text-white shadow-xs transition'
+        : 'v68-tab-btn rounded-lg px-2.5 py-1.5 text-[11px] font-bold text-slate-600 hover:bg-white hover:text-slate-900 transition';
+    });
+    if (cur === 'survey') renderSurveyTab();
+    if (cur === 'budget') renderBudgetTab();
+    if (cur === 'po') renderPoTab();
+    if (cur === 'catalog') renderCatalogTab();
+    renderCondQuestionsBox();
+  }
+
+  function renderAllErpTabs() {
+    renderCondQuestionsBox();
+    renderSurveyTab();
+    renderBudgetTab();
+    renderPoTab();
+    renderCatalogTab();
+  }
+
+  function renderCondQuestionsBox() {
+    const box = document.getElementById('v68-cond-q-box');
+    if (!box) return;
+    const list = erpState.conditionalQuestions || [];
+    box.innerHTML = `
+      <div class="flex items-center justify-between">
+        <span class="text-[11px] font-extrabold text-amber-950">🔀 조건부 추가 질문 슬롯 (기본 10단계 유지 · 최대 2개)</span>
+        <button type="button" id="v68-save-cond-q" class="rounded bg-amber-600 px-2 py-0.5 text-[10px] font-bold text-white hover:bg-amber-700">슬롯 저장</button>
+      </div>
+      <div class="space-y-1.5">
+        ${list.map((cq, idx) => `
+          <div class="rounded border border-amber-200 bg-amber-50/40 p-2 space-y-1">
+            <div class="flex items-center gap-2">
+              <label class="inline-flex items-center gap-1 text-[10.5px] font-bold text-slate-800 cursor-pointer">
+                <input type="checkbox" data-cq-en="${idx}" ${cq.enabled ? 'checked' : ''} class="accent-amber-600">
+                활성화 (${esc(cq.id)})
+              </label>
+              <input type="text" data-cq-cond="${idx}" value="${esc(cq.condition)}" placeholder="조건 (예: 20년 이상 구축)" class="w-36 rounded border border-slate-300 bg-white px-1.5 py-0.5 text-[10px]">
+              <input type="text" data-cq-title="${idx}" value="${esc(cq.title)}" placeholder="질문 제목" class="flex-1 rounded border border-slate-300 bg-white px-1.5 py-0.5 text-[10px] font-bold">
+            </div>
+            <input type="text" data-cq-text="${idx}" value="${esc(cq.text)}" class="w-full rounded border border-slate-200 bg-white px-2 py-1 text-[10.5px] text-slate-700">
+          </div>
+        `).join('')}
+      </div>
+    `;
+    document.getElementById('v68-save-cond-q')?.addEventListener('click', () => {
+      erpState.conditionalQuestions = list.map((cq, idx) => ({
+        ...cq,
+        enabled: !!box.querySelector(`[data-cq-en="${idx}"]`)?.checked,
+        condition: box.querySelector(`[data-cq-cond="${idx}"]`)?.value?.trim() || cq.condition,
+        title: box.querySelector(`[data-cq-title="${idx}"]`)?.value?.trim() || cq.title,
+        text: box.querySelector(`[data-cq-text="${idx}"]`)?.value?.trim() || cq.text
+      }));
+      saveErpToServer('조건부 추가 질문 슬롯 저장');
+    });
+  }
+
+  // ==================== TAB 2: 실측·적산 ====================
+  function renderSurveyTab() {
+    const el = document.getElementById('v68-tab-survey');
+    if (!el) return;
+    const sv = getActiveSurvey();
+    const calc = computeSurveyQuantities(sv);
+    const w = sv.waste || DEFAULT_SURVEY.waste;
+    const c = sv.counts || DEFAULT_SURVEY.counts;
+
+    el.innerHTML = `
+      <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="text-xs font-extrabold text-slate-900">📐 현장 실측·적산</span>
+            <select id="v68-sv-select" class="rounded-lg border border-slate-300 bg-white px-2 py-1 text-[11px] font-bold text-slate-800">
+              ${erpState.surveys.map(s => `<option value="${esc(s.id)}" ${s.id === sv.id ? 'selected' : ''}>${esc(s.siteName)} (${s.pyeong}평)</option>`).join('')}
+            </select>
+            <button type="button" id="v68-sv-new" class="rounded-lg border border-slate-300 bg-white px-2 py-1 text-[11px] font-bold text-slate-700 hover:bg-slate-100">+ 새 현장</button>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button type="button" id="v68-sv-save" class="rounded-lg border border-blue-300 bg-blue-50 px-2.5 py-1 text-[11px] font-bold text-blue-800 hover:bg-blue-100">💾 현장 DB 저장</button>
+            <button type="button" id="v68-sv-apply" class="rounded-lg bg-slate-900 px-3 py-1 text-[11px] font-bold text-white hover:bg-slate-800">▶ 실견적·실행예산·발주서 반영</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+          <div class="col-span-2">
+            <label class="block text-[10px] font-bold text-slate-500">현장명</label>
+            <input id="v68-sv-name" type="text" value="${esc(sv.siteName)}" class="w-full rounded-lg border border-slate-300 bg-white px-2 py-1 text-[11px] font-semibold">
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold text-slate-500">공급평수 (평)</label>
+            <input id="v68-sv-py" type="number" min="10" max="90" value="${sv.pyeong}" class="w-full rounded-lg border border-slate-300 bg-white px-2 py-1 text-[11px] font-bold text-right">
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold text-slate-500">기본 천장고 (m)</label>
+            <input id="v68-sv-ch" type="number" step="0.05" min="2.0" max="4.0" value="${sv.ceilingH}" class="w-full rounded-lg border border-slate-300 bg-white px-2 py-1 text-[11px] font-bold text-right">
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold text-slate-500">적용 등급</label>
+            <select id="v68-sv-grade" class="w-full rounded-lg border border-slate-300 bg-white px-2 py-1 text-[11px] font-bold">
+              <option value="eco" ${sv.grade==='eco'?'selected':''}>실속형 (보급)</option>
+              <option value="std" ${sv.grade==='std'?'selected':''}>표준형 (기본)</option>
+              <option value="pre" ${sv.grade==='pre'?'selected':''}>고급형 (프리미엄)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- 현장 메모 붙여넣기 AI 자동 채우기 -->
+        <div class="rounded-lg border border-violet-200 bg-violet-50/50 p-2.5 space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-extrabold text-violet-950">✨ 현장 메모 붙여넣기 (AI 자동 채우기)</span>
+            <button type="button" id="v68-sv-parse-memo" class="rounded-lg bg-violet-600 px-2.5 py-1 text-[10.5px] font-bold text-white hover:bg-violet-700">✨ 자동 채우기</button>
+          </div>
+          <textarea id="v68-sv-memo" rows="2" placeholder="예: 32평 천장고 2.35, 거실 4.5x5.2, 안방 3.6x4.2, 작은방1 3.0x3.2, 욕실1 2.2x1.5, 싱크대 3600, 붙박이 10자, 방문 5개, 에어컨 4, 필름 55" class="w-full rounded-lg border border-violet-200 bg-white px-2.5 py-1.5 text-[11px] focus:border-violet-500 focus:outline-none"></textarea>
+        </div>
+      </div>
+
+      <!-- 공간별 치수 표 -->
+      <div class="rounded-xl border border-slate-200 bg-white p-3 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-extrabold text-slate-900">1) 공간별 실측 치수 (m) — 자동 바닥면적 ${calc.meta.floorM2}㎡ (${calc.meta.floorPyNet}평 → 할증 ${calc.meta.floorPyWithWaste}평) · 둘레 ${calc.meta.perimM}M</span>
+          <button type="button" id="v68-sv-add-room" class="rounded-lg border border-slate-300 bg-slate-50 px-2 py-1 text-[10.5px] font-bold text-slate-700 hover:bg-slate-100">+ 공간 추가</button>
+        </div>
+        <div class="overflow-x-auto max-h-56 overflow-y-auto chat-scroll">
+          <table class="w-full text-[11px]">
+            <thead class="sticky top-0 bg-slate-100 text-slate-700">
+              <tr>
+                <th class="px-2 py-1 text-left">공간명</th>
+                <th class="px-2 py-1 text-left">구분</th>
+                <th class="px-2 py-1 text-right">가로(m)</th>
+                <th class="px-2 py-1 text-right">세로(m)</th>
+                <th class="px-2 py-1 text-right">높이(m)</th>
+                <th class="px-2 py-1 text-right">바닥(㎡)</th>
+                <th class="px-2 py-1 text-right">둘레(M)</th>
+                <th class="px-1 py-1 text-center w-8"></th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              ${(sv.rooms || []).map((r, i) => `
+                <tr>
+                  <td class="px-1.5 py-1"><input type="text" data-rm-f="name" data-rm-i="${i}" value="${esc(r.name)}" class="w-24 rounded border border-slate-200 px-1.5 py-0.5 font-semibold"></td>
+                  <td class="px-1.5 py-1">
+                    <select data-rm-f="kind" data-rm-i="${i}" class="rounded border border-slate-200 px-1 py-0.5 text-[10.5px]">
+                      <option value="floor" ${r.kind==='floor'?'selected':''}>마루·도배</option>
+                      <option value="bath" ${r.kind==='bath'?'selected':''}>욕실</option>
+                      <option value="entry_tile" ${r.kind==='entry_tile'?'selected':''}>현관타일</option>
+                      <option value="balcony" ${r.kind==='balcony'?'selected':''}>발코니</option>
+                    </select>
+                  </td>
+                  <td class="px-1.5 py-1 text-right"><input type="number" step="0.1" data-rm-f="w" data-rm-i="${i}" value="${r.w}" class="w-16 rounded border border-slate-200 px-1.5 py-0.5 text-right tabular-nums"></td>
+                  <td class="px-1.5 py-1 text-right"><input type="number" step="0.1" data-rm-f="d" data-rm-i="${i}" value="${r.d}" class="w-16 rounded border border-slate-200 px-1.5 py-0.5 text-right tabular-nums"></td>
+                  <td class="px-1.5 py-1 text-right"><input type="number" step="0.05" data-rm-f="h" data-rm-i="${i}" value="${r.h}" class="w-16 rounded border border-slate-200 px-1.5 py-0.5 text-right tabular-nums"></td>
+                  <td class="px-2 py-1 text-right font-bold tabular-nums text-slate-700">${(r.w * r.d).toFixed(1)}</td>
+                  <td class="px-2 py-1 text-right tabular-nums text-slate-500">${((r.w + r.d) * 2).toFixed(1)}</td>
+                  <td class="px-1 py-1 text-center"><button type="button" data-rm-del="${i}" class="text-rose-500 hover:text-rose-700 font-bold">×</button></td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 개소·길이·옵션 + 할증률(%) -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+        <div class="rounded-xl border border-slate-200 bg-white p-3 space-y-2">
+          <div class="text-xs font-extrabold text-slate-900">2) 개소·가구 길이·목공 옵션</div>
+          <div class="grid grid-cols-3 gap-2 text-[11px]">
+            ${[
+              ['doors','목문(조)'], ['acDrop','에어컨 단내림(개소)'], ['curtainM','커튼박스(M)'],
+              ['sinkM','싱크대(M)'], ['wardrobeJa','붙박이장(자)'], ['shoeJa','신발장(자)'],
+              ['fridgeJa','냉장고장(자)'], ['indirectCount','간접등(개소)'], ['kitchenWallM2','주방벽타일(㎡)'],
+              ['filmM','일반필름(M)'], ['flameFilmM','방염필름(M·특수)']
+            ].map(([k, lbl]) => `
+              <div>
+                <label class="block text-[10px] text-slate-500">${lbl}</label>
+                <input type="number" step="0.1" min="0" data-sv-cnt="${k}" value="${c[k] ?? 0}" class="w-full rounded border border-slate-300 px-2 py-1 text-right font-bold tabular-nums">
+              </div>
+            `).join('')}
+          </div>
+          <div class="flex flex-wrap gap-3 pt-1 text-[11px] font-bold text-slate-700">
+            <label class="inline-flex items-center gap-1 cursor-pointer"><input type="checkbox" data-sv-chk="expandLiving" ${c.expandLiving?'checked':''}> 거실 확장</label>
+            <label class="inline-flex items-center gap-1 cursor-pointer"><input type="checkbox" data-sv-chk="tvRecess" ${c.tvRecess?'checked':''}> TV 반매립 목공</label>
+            <label class="inline-flex items-center gap-1 cursor-pointer"><input type="checkbox" data-sv-chk="artwallAlpan" ${c.artwallAlpan?'checked':''}> 아트월 알판 목공</label>
+          </div>
+        </div>
+
+        <div class="rounded-xl border border-amber-200 bg-amber-50/40 p-3 space-y-2">
+          <div class="text-xs font-extrabold text-amber-950">3) 공종별 할증률 (%) — 자재·노무 모두 할증 포함 수량 적용</div>
+          <div class="grid grid-cols-3 sm:grid-cols-4 gap-2 text-[11px]">
+            ${[
+              ['floor','마루·바닥'], ['wall','도배'], ['tileStd','일반 타일'], ['tileBig','대형/포세린'],
+              ['molding','몰딩·걸레받이'], ['film','인테리어 필름'], ['woodBom','목공 BOM 자재']
+            ].map(([k, lbl]) => `
+              <div>
+                <label class="block text-[10px] text-slate-600">${lbl} (%)</label>
+                <input type="number" min="0" max="30" data-sv-w="${k}" value="${w[k] ?? 10}" class="w-full rounded border border-amber-300 bg-white px-2 py-1 text-right font-bold text-amber-900 tabular-nums">
+              </div>
+            `).join('')}
+          </div>
+          <div class="rounded-lg bg-white border border-amber-200 p-2 text-[10.5px] text-slate-700 space-y-0.5">
+            <div><strong>자동 산출 요약 (할증·단위 올림 반영):</strong></div>
+            <div>• 강마루 <strong>${calc.qty['FL-01']}평</strong> · 실크도배 <strong>${calc.qty['WP-01']}평</strong> · 일반필름 <strong>${calc.qty['FM-01']}M</strong></div>
+            <div>• 천정몰딩 <strong>${calc.qty['WD-02']}M</strong> · 걸레받이 <strong>${calc.qty['WD-07']}M</strong> · 주방/현관/발코니 타일 <strong>${calc.qty['TL-07']}/${calc.qty['TL-08']}/${calc.qty['TL-09']}㎡</strong></div>
+          </div>
+        </div>
+      </div>
+    `;
+
+    // Wire events
+    el.querySelector('#v68-sv-select')?.addEventListener('change', (e) => {
+      erpState.activeSurveyId = e.target.value;
+      saveErpLocal();
+      renderAllErpTabs();
+    });
+    el.querySelector('#v68-sv-new')?.addEventListener('click', () => {
+      const id = 'site_' + Date.now();
+      const copy = JSON.parse(JSON.stringify(DEFAULT_SURVEY));
+      copy.id = id;
+      copy.siteName = `신규 실측 현장 (${erpState.surveys.length + 1})`;
+      erpState.surveys.unshift(copy);
+      erpState.activeSurveyId = id;
+      saveErpLocal();
+      renderAllErpTabs();
+    });
+    const syncBasic = () => {
+      sv.siteName = el.querySelector('#v68-sv-name')?.value?.trim() || sv.siteName;
+      sv.pyeong = Math.max(10, Number(el.querySelector('#v68-sv-py')?.value) || 32);
+      sv.ceilingH = Number(el.querySelector('#v68-sv-ch')?.value) || 2.3;
+      sv.grade = el.querySelector('#v68-sv-grade')?.value || 'std';
+      saveErpLocal();
+    };
+    ['#v68-sv-name','#v68-sv-py','#v68-sv-ch','#v68-sv-grade'].forEach(sel => {
+      el.querySelector(sel)?.addEventListener('change', () => { syncBasic(); renderSurveyTab(); });
+    });
+    el.querySelectorAll('[data-rm-f]').forEach(inp => {
+      inp.addEventListener('change', () => {
+        const i = Number(inp.dataset.rmI), f = inp.dataset.rmF;
+        sv.rooms[i][f] = (f === 'name' || f === 'kind') ? inp.value : (parseFloat(inp.value) || 0);
+        saveErpLocal(); renderSurveyTab();
+      });
+    });
+    el.querySelectorAll('[data-rm-del]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        sv.rooms.splice(Number(btn.dataset.rmDel), 1);
+        saveErpLocal(); renderSurveyTab();
+      });
+    });
+    el.querySelector('#v68-sv-add-room')?.addEventListener('click', () => {
+      sv.rooms.push({ name: '추가 공간', w: 3.0, d: 3.0, h: sv.ceilingH || 2.3, kind: 'floor' });
+      saveErpLocal(); renderSurveyTab();
+    });
+    el.querySelectorAll('[data-sv-cnt]').forEach(inp => {
+      inp.addEventListener('change', () => { sv.counts[inp.dataset.svCnt] = parseFloat(inp.value) || 0; saveErpLocal(); renderSurveyTab(); });
+    });
+    el.querySelectorAll('[data-sv-chk]').forEach(chk => {
+      chk.addEventListener('change', () => { sv.counts[chk.dataset.svChk] = chk.checked; saveErpLocal(); renderSurveyTab(); });
+    });
+    el.querySelectorAll('[data-sv-w]').forEach(inp => {
+      inp.addEventListener('change', () => { sv.waste[inp.dataset.svW] = parseFloat(inp.value) || 0; saveErpLocal(); renderSurveyTab(); });
+    });
+    el.querySelector('#v68-sv-save')?.addEventListener('click', () => { syncBasic(); saveErpToServer(`실측 현장(${sv.siteName}) 저장`); });
+    el.querySelector('#v68-sv-apply')?.addEventListener('click', () => {
+      syncBasic();
+      erpState.qtyOverrides[sv.id] = {};
+      erpState.activeTab = 'budget';
+      saveErpToServer(`실측 적산(${sv.siteName}) 실견적·실행예산·발주서 반영`);
+      applyActiveTab();
+    });
+    el.querySelector('#v68-sv-parse-memo')?.addEventListener('click', async () => {
+      const memo = (el.querySelector('#v68-sv-memo')?.value || '').trim();
+      if (!memo) return;
+      let parsed = null;
+      if (typeof isServerHosted === 'function' && isServerHosted()) {
+        try {
+          const passcode = (document.getElementById('admin-passcode-input')?.value || '').trim();
+          const r = await fetch('/api/admin-agent', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: 'parse_survey_memo', passcode, surveyMemo: memo })
+          });
+          if (r.ok) { const j = await r.json(); parsed = j.parsed; }
+        } catch (_) {}
+      }
+      if (!parsed) parsed = parseSurveyMemoLocally(memo, sv);
+      if (parsed.pyeong) sv.pyeong = parsed.pyeong;
+      if (parsed.ceilingH) sv.ceilingH = parsed.ceilingH;
+      if (parsed.siteName) sv.siteName = parsed.siteName;
+      if (Array.isArray(parsed.rooms) && parsed.rooms.length > 0) {
+        parsed.rooms.forEach(pr => {
+          const idx = sv.rooms.findIndex(r => r.name.includes(pr.name) || pr.name.includes(r.name));
+          if (idx >= 0) {
+            if (pr.w) sv.rooms[idx].w = pr.w;
+            if (pr.d) sv.rooms[idx].d = pr.d;
+            if (pr.h) sv.rooms[idx].h = pr.h;
+          } else {
+            const kind = /욕실|화장실/.test(pr.name) ? 'bath' : /현관/.test(pr.name) ? 'entry_tile' : /발코니|베란다/.test(pr.name) ? 'balcony' : 'floor';
+            sv.rooms.push({ name: pr.name, w: pr.w || 3, d: pr.d || 3, h: pr.h || sv.ceilingH || 2.3, kind });
+          }
+        });
+      }
+      if (parsed.counts) {
+        Object.entries(parsed.counts).forEach(([k, v]) => { if (v != null && !isNaN(v)) sv.counts[k] = v; });
+      }
+      saveErpLocal();
+      renderSurveyTab();
+      if (typeof showToast === 'function') showToast('현장 메모 치수가 실측 표에 자동 반영되었습니다.');
+    });
+  }
+
+  // ==================== TAB 3: 실견적·실행예산 ====================
+  function renderBudgetTab() {
+    const el = document.getElementById('v68-tab-budget');
+    if (!el) return;
+    const sv = getActiveSurvey();
+    const grade = sv.grade || 'std';
+    const mode = erpState.quoteMode || 'exec';
+    const marginRate = (typeof adminConfig === 'object' && adminConfig && typeof adminConfig.turnkeyMarginRate === 'number') ? adminConfig.turnkeyMarginRate : 0.07;
+    const calc = computeSurveyQuantities(sv);
+    const trades = getAllTrades();
+    const items = getAllItems();
+    const py = Number(sv.pyeong) || 32;
+
+    let totalMat = 0, totalLab = 0;
+    const tradeBlocks = trades.map(tr => {
+      const sub = items.filter(it => it.t === tr.code);
+      let sm = 0, sl = 0, activeCnt = 0;
+      const rows = sub.map(it => {
+        const qty = Number(calc.qty[it.c]) || 0;
+        const p = getItemPrice(it, grade);
+        const ma = Math.round(qty * p.mat), la = Math.round(qty * p.lab);
+        if (qty > 0) { sm += ma; sl += la; activeCnt++; }
+        return { it, qty, p, ma, la, tot: ma + la };
+      });
+      totalMat += sm; totalLab += sl;
+      return { tr, rows, sm, sl, stot: sm + sl, activeCnt };
+    });
+
+    const directTot = totalMat + totalLab;
+    const profit = Math.round(directTot * marginRate);
+    const grandTot = directTot + profit;
+    const execRatio = grandTot > 0 ? Math.round((directTot / grandTot) * 1000) / 10 : 0;
+
+    el.innerHTML = `
+      <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="inline-flex rounded-lg bg-white border border-slate-300 p-0.5 text-[11px] font-bold">
+            <button type="button" data-v68-grade="eco" class="px-2.5 py-1 rounded-md ${grade==='eco'?'bg-slate-900 text-white':'text-slate-600'}">실속</button>
+            <button type="button" data-v68-grade="std" class="px-2.5 py-1 rounded-md ${grade==='std'?'bg-slate-900 text-white':'text-slate-600'}">표준</button>
+            <button type="button" data-v68-grade="pre" class="px-2.5 py-1 rounded-md ${grade==='pre'?'bg-slate-900 text-white':'text-slate-600'}">고급</button>
+          </div>
+          <div class="inline-flex rounded-lg bg-white border border-slate-300 p-0.5 text-[11px] font-bold">
+            <button type="button" data-v68-qmode="quote" class="px-2.5 py-1 rounded-md ${mode==='quote'?'bg-blue-600 text-white':'text-slate-600'}">고객용 실견적서</button>
+            <button type="button" data-v68-qmode="exec" class="px-2.5 py-1 rounded-md ${mode==='exec'?'bg-blue-600 text-white':'text-slate-600'}">관리자 실행예산서</button>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button type="button" id="v68-btn-xlsx" class="rounded-lg bg-emerald-600 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-emerald-700">📥 6시트 엑셀(.xlsx) 다운로드</button>
+          <button type="button" id="v68-btn-goto-po" class="rounded-lg bg-slate-900 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-slate-800">📦 자재 발주서 보기</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        <div class="rounded-xl border border-slate-200 bg-white p-3">
+          <div class="text-[10.5px] font-semibold text-slate-500">A. 고객 실견적 (VAT 별도)</div>
+          <div class="text-base font-extrabold text-slate-900 tabular-nums mt-0.5">${grandTot.toLocaleString()}원</div>
+          <div class="text-[10px] text-slate-500">평당 ${Math.round(grandTot / py).toLocaleString()}원 (${py}평)</div>
+        </div>
+        <div class="rounded-xl border border-slate-200 bg-white p-3">
+          <div class="text-[10.5px] font-semibold text-slate-500">B. 실행원가 (직접공사비)</div>
+          <div class="text-base font-extrabold text-blue-900 tabular-nums mt-0.5">${directTot.toLocaleString()}원</div>
+          <div class="text-[10px] text-slate-500">자재 ${totalMat.toLocaleString()} / 노무 ${totalLab.toLocaleString()}</div>
+        </div>
+        <div class="rounded-xl border border-amber-200 bg-amber-50/50 p-3">
+          <div class="text-[10.5px] font-semibold text-amber-800">예상 이익 · 감리 (${Math.round(marginRate * 1000) / 10}%)</div>
+          <div class="text-base font-extrabold text-amber-900 tabular-nums mt-0.5">${profit.toLocaleString()}원</div>
+          <div class="text-[10px] text-amber-700">평당 ${Math.round(profit / py).toLocaleString()}원</div>
+        </div>
+        <div class="rounded-xl border border-slate-200 bg-white p-3">
+          <div class="text-[10.5px] font-semibold text-slate-500">실행율 (B / A)</div>
+          <div class="text-base font-extrabold text-emerald-700 tabular-nums mt-0.5">${execRatio}%</div>
+          <div class="text-[10px] text-slate-500">${esc(sv.siteName)}</div>
+        </div>
+      </div>
+
+      ${mode === 'exec' ? `
+      <div class="rounded-xl border border-slate-200 bg-white overflow-hidden">
+        <div class="bg-slate-100 px-3 py-2 text-[11px] font-extrabold text-slate-800">📊 실행예산 총괄표 (14개 공종별 자재비·노무비·보할%)</div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-[11px]">
+            <thead class="bg-slate-50 text-slate-600 border-b border-slate-200">
+              <tr>
+                <th class="px-2.5 py-1.5 text-left">공종</th>
+                <th class="px-2.5 py-1.5 text-right">자재비</th>
+                <th class="px-2.5 py-1.5 text-right">노무비</th>
+                <th class="px-2.5 py-1.5 text-right">실행원가 합계</th>
+                <th class="px-2.5 py-1.5 text-right">평단가</th>
+                <th class="px-2.5 py-1.5 text-right">보할(%)</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 tabular-nums">
+              ${tradeBlocks.filter(b => b.stot > 0).map(b => `
+                <tr>
+                  <td class="px-2.5 py-1 font-bold text-slate-800">${esc(b.tr.name)}</td>
+                  <td class="px-2.5 py-1 text-right text-slate-600">${b.sm.toLocaleString()}</td>
+                  <td class="px-2.5 py-1 text-right text-slate-600">${b.sl.toLocaleString()}</td>
+                  <td class="px-2.5 py-1 text-right font-bold text-slate-900">${b.stot.toLocaleString()}</td>
+                  <td class="px-2.5 py-1 text-right text-slate-500">${Math.round(b.stot / py).toLocaleString()}</td>
+                  <td class="px-2.5 py-1 text-right font-semibold text-blue-700">${directTot > 0 ? ((b.stot / directTot) * 100).toFixed(1) : '0.0'}%</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>` : ''}
+
+      <!-- 14개 공종 상위 폴더 → 하위 개별 항목 → 공종별 소계 -->
+      <div class="rounded-xl border border-slate-200 bg-white overflow-hidden">
+        <div class="flex items-center justify-between bg-slate-100 px-3 py-2">
+          <span class="text-[11px] font-extrabold text-slate-800">${mode === 'quote' ? '📄 고객용 실견적서 (상위 공정 → 하위 항목 · 수량 수정 가능)' : '📑 관리자용 공종별 실행 상세 내역서 (자재·노무 분리 · 수량 수정 가능)'}</span>
+          <span class="text-[10px] text-slate-500">수량을 0으로 두면 해당 항목은 제외됩니다.</span>
+        </div>
+        <div class="overflow-x-auto max-h-[420px] overflow-y-auto chat-scroll">
+          <table class="w-full text-[11px]">
+            <thead class="sticky top-0 z-10 bg-slate-50 text-slate-600 border-b border-slate-200">
+              <tr>
+                <th class="px-2 py-1.5 text-left w-16">코드</th>
+                <th class="px-2 py-1.5 text-left">품명 (선택 등급·브랜드)</th>
+                <th class="px-2 py-1.5 text-center w-12">단위</th>
+                <th class="px-2 py-1.5 text-right w-20">수량</th>
+                ${mode === 'exec'
+                  ? '<th class="px-2 py-1.5 text-right">자재 금액</th><th class="px-2 py-1.5 text-right">노무 금액</th><th class="px-2 py-1.5 text-right">합계 금액</th>'
+                  : '<th class="px-2 py-1.5 text-right">단가</th><th class="px-2 py-1.5 text-right">금액</th>'}
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 tabular-nums">
+              ${tradeBlocks.map(b => `
+                <tr class="bg-slate-100/90 font-extrabold text-slate-900">
+                  <td class="px-2 py-1.5">${esc(b.tr.code)}</td>
+                  <td colspan="${mode === 'exec' ? 5 : 4}" class="px-2 py-1.5">📁 ${esc(b.tr.name)} <span class="font-normal text-[10px] text-slate-500">(${b.activeCnt}건 적용)</span></td>
+                  <td class="px-2 py-1.5 text-right text-blue-900">${b.stot.toLocaleString()}원</td>
+                </tr>
+                ${b.rows.map(({ it, qty, p, ma, la, tot }) => `
+                  <tr class="${qty > 0 ? 'bg-white' : 'bg-slate-50/40 text-slate-400'} hover:bg-blue-50/30">
+                    <td class="px-2 py-1 font-mono text-[10px]">${esc(it.c)}</td>
+                    <td class="px-2 py-1"><span class="font-semibold ${qty > 0 ? 'text-slate-900' : 'text-slate-400'}">${esc(it.n)}</span> <span class="text-[10px] text-slate-500">(${esc(p.brand || p.spec)})</span></td>
+                    <td class="px-2 py-1 text-center">${esc(it.u)}</td>
+                    <td class="px-2 py-1 text-right"><input type="number" step="0.1" min="0" data-q-ov="${esc(it.c)}" value="${qty}" class="w-16 rounded border ${qty > 0 ? 'border-slate-300 bg-white font-bold text-slate-900' : 'border-slate-200 bg-slate-50 text-slate-400'} px-1.5 py-0.5 text-right text-[11px]"></td>
+                    ${mode === 'exec'
+                      ? `<td class="px-2 py-1 text-right">${ma.toLocaleString()}</td><td class="px-2 py-1 text-right">${la.toLocaleString()}</td><td class="px-2 py-1 text-right font-bold">${tot.toLocaleString()}</td>`
+                      : `<td class="px-2 py-1 text-right">${p.total.toLocaleString()}</td><td class="px-2 py-1 text-right font-bold">${tot.toLocaleString()}</td>`}
+                  </tr>
+                `).join('')}
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+
+    el.querySelectorAll('[data-v68-grade]').forEach(btn => {
+      btn.addEventListener('click', () => { sv.grade = btn.dataset.v68Grade; saveErpLocal(); renderBudgetTab(); renderPoTab(); });
+    });
+    el.querySelectorAll('[data-v68-qmode]').forEach(btn => {
+      btn.addEventListener('click', () => { erpState.quoteMode = btn.dataset.v68Qmode; saveErpLocal(); renderBudgetTab(); });
+    });
+    el.querySelectorAll('[data-q-ov]').forEach(inp => {
+      inp.addEventListener('change', () => {
+        erpState.qtyOverrides[sv.id] = erpState.qtyOverrides[sv.id] || {};
+        erpState.qtyOverrides[sv.id][inp.dataset.qOv] = Math.max(0, parseFloat(inp.value) || 0);
+        saveErpLocal(); renderBudgetTab(); renderPoTab();
+      });
+    });
+    el.querySelector('#v68-btn-xlsx')?.addEventListener('click', () => exportSixSheetExcel(null));
+    el.querySelector('#v68-btn-goto-po')?.addEventListener('click', () => { erpState.activeTab = 'po'; applyActiveTab(); });
+  }
+
+  // ==================== TAB 4: 자재 발주서 ====================
+  function renderPoTab() {
+    const el = document.getElementById('v68-tab-po');
+    if (!el) return;
+    const sv = getActiveSurvey();
+    const calc = computeSurveyQuantities(sv);
+    const allRows = buildPurchaseOrderRows(sv, calc);
+    const vendors = ['전체', ...Array.from(new Set(allRows.map(r => r.vendor)))];
+    const selVendor = vendors.includes(erpState.poVendor) ? erpState.poVendor : '전체';
+    const filtered = selVendor === '전체' ? allRows : allRows.filter(r => r.vendor === selVendor);
+    const poTotal = filtered.reduce((acc, r) => acc + r.matTotal, 0);
+
+    el.innerHTML = `
+      <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="text-xs font-extrabold text-slate-900">📦 자재 발주서 (노무비 제외 · 목공 석고/다루끼/MDF/합판 BOM 자동 분해)</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <label class="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-700 cursor-pointer">
+              <input type="checkbox" id="v68-po-hide" ${erpState.poHidePrice ? 'checked' : ''}> 금액 숨기기
+            </label>
+            <button type="button" id="v68-po-copy-kt" class="rounded-lg bg-slate-900 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-slate-800">📋 카톡·문자 발주서 복사</button>
+            <button type="button" id="v68-po-xlsx" class="rounded-lg bg-emerald-600 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-emerald-700">📥 발주서 엑셀</button>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px]">
+          <div><label class="block text-[10px] text-slate-500">납품 주소</label><input id="v68-po-addr" type="text" value="${esc(sv.address || '')}" class="w-full rounded border border-slate-300 bg-white px-2 py-1"></div>
+          <div><label class="block text-[10px] text-slate-500">입고 희망일</label><input id="v68-po-date" type="date" value="${esc(sv.deliveryDate || '')}" class="w-full rounded border border-slate-300 bg-white px-2 py-1"></div>
+          <div><label class="block text-[10px] text-slate-500">양중·도착 메모</label><input id="v68-po-lift" type="text" value="${esc(sv.liftNote || '')}" class="w-full rounded border border-slate-300 bg-white px-2 py-1"></div>
+        </div>
+        <div class="flex flex-wrap gap-1.5">
+          ${vendors.map(v => `<button type="button" data-po-v="${esc(v)}" class="rounded-full px-2.5 py-1 text-[10.5px] font-bold ${v === selVendor ? 'bg-slate-900 text-white' : 'bg-white border border-slate-300 text-slate-700 hover:bg-slate-100'}">${esc(v)}</button>`).join('')}
+        </div>
+      </div>
+
+      <div class="rounded-xl border border-slate-200 bg-white overflow-hidden">
+        <div class="overflow-x-auto max-h-[400px] overflow-y-auto chat-scroll">
+          <table class="w-full text-[11px]">
+            <thead class="sticky top-0 bg-slate-100 text-slate-700">
+              <tr>
+                <th class="px-2 py-1.5 text-left">거래처 구분</th>
+                <th class="px-2 py-1.5 text-left">코드</th>
+                <th class="px-2 py-1.5 text-left">자재 품명 (선택 등급·브랜드)</th>
+                <th class="px-2 py-1.5 text-right">정미</th>
+                <th class="px-2 py-1.5 text-center">할증</th>
+                <th class="px-2 py-1.5 text-right">최종 발주수량</th>
+                ${erpState.poHidePrice ? '' : '<th class="px-2 py-1.5 text-right">자재 단가</th><th class="px-2 py-1.5 text-right">발주 금액</th>'}
+                <th class="px-2 py-1.5 text-left">자동 분해·비고</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 tabular-nums">
+              ${filtered.map(r => `
+                <tr class="${r.code.startsWith('BOM') ? 'bg-amber-50/50' : 'hover:bg-slate-50'}">
+                  <td class="px-2 py-1.5 font-bold text-slate-700 whitespace-nowrap">${esc(r.vendor)}</td>
+                  <td class="px-2 py-1.5 font-mono text-[10px] ${r.code.startsWith('BOM') ? 'text-amber-800 font-bold' : 'text-slate-500'}">${esc(r.code)}</td>
+                  <td class="px-2 py-1.5 font-semibold text-slate-900">${esc(r.name)}</td>
+                  <td class="px-2 py-1.5 text-right text-slate-500">${r.netQty}</td>
+                  <td class="px-2 py-1.5 text-center text-slate-500">${r.wastePct ? r.wastePct + '%' : '—'}</td>
+                  <td class="px-2 py-1.5 text-right font-extrabold text-blue-900 whitespace-nowrap">${r.orderQty} ${esc(r.unit)}</td>
+                  ${erpState.poHidePrice ? '' : `<td class="px-2 py-1.5 text-right">${r.matUnit.toLocaleString()}</td><td class="px-2 py-1.5 text-right font-bold">${r.matTotal.toLocaleString()}</td>`}
+                  <td class="px-2 py-1.5 text-[10px] text-slate-500">${esc(r.note)}</td>
+                </tr>
+              `).join('')}
+              ${erpState.poHidePrice ? '' : `
+                <tr class="bg-slate-100 font-extrabold text-slate-900">
+                  <td colspan="7" class="px-2.5 py-2 text-right">선택 거래처 자재 발주 합계 (VAT 별도)</td>
+                  <td class="px-2.5 py-2 text-right text-blue-900">${poTotal.toLocaleString()}원</td>
+                  <td></td>
+                </tr>`}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+
+    el.querySelectorAll('[data-po-v]').forEach(btn => {
+      btn.addEventListener('click', () => { erpState.poVendor = btn.dataset.poV; saveErpLocal(); renderPoTab(); });
+    });
+    el.querySelector('#v68-po-hide')?.addEventListener('change', (e) => { erpState.poHidePrice = e.target.checked; saveErpLocal(); renderPoTab(); });
+    ['#v68-po-addr','#v68-po-date','#v68-po-lift'].forEach(sel => {
+      el.querySelector(sel)?.addEventListener('change', () => {
+        sv.address = el.querySelector('#v68-po-addr')?.value || '';
+        sv.deliveryDate = el.querySelector('#v68-po-date')?.value || '';
+        sv.liftNote = el.querySelector('#v68-po-lift')?.value || '';
+        saveErpLocal();
+      });
+    });
+    el.querySelector('#v68-po-xlsx')?.addEventListener('click', () => exportSixSheetExcel(selVendor));
+    el.querySelector('#v68-po-copy-kt')?.addEventListener('click', async () => {
+      const lines = [
+        `[모노플랜 자재 발주서 - ${selVendor}]`,
+        `• 현장: ${sv.siteName}${sv.address ? ' (' + sv.address + ')' : ''}`,
+        `• 입고 희망: ${sv.deliveryDate || '협의'} (${sv.liftNote || '현장 확인'})`,
+        `• 발주 내역:`,
+        ...filtered.map((r, i) => `  ${i + 1}. ${r.name} : ${r.orderQty}${r.unit}${erpState.poHidePrice ? '' : ' (' + r.matTotal.toLocaleString() + '원)'}`),
+        ...(erpState.poHidePrice ? [] : [`• 자재 합계: ${poTotal.toLocaleString()}원 (VAT 별도)`]),
+        `• 도착 전 연락 부탁드립니다.`
+      ].join('\n');
+      try { await navigator.clipboard.writeText(lines); } catch (_) {
+        const ta = document.createElement('textarea'); ta.value = lines; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
+      }
+      if (typeof showToast === 'function') showToast(`${selVendor} 카톡 발주서가 복사되었습니다!`);
+    });
+  }
+
+  // ==================== TAB 5: 단가표·등급관리 ====================
+  function renderCatalogTab() {
+    const el = document.getElementById('v68-tab-catalog');
+    if (!el) return;
+    const view = erpState.catalogView || 'std';
+    const q = (el.querySelector('#v68-cat-search')?.value || '').trim().toLowerCase();
+    const trades = getAllTrades();
+    const items = getAllItems();
+    const marginPct = (typeof adminConfig === 'object' && adminConfig) ? Math.round((adminConfig.turnkeyMarginRate || 0.07) * 1000) / 10 : 7;
+
+    el.innerHTML = `
+      <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="inline-flex rounded-lg bg-white border border-slate-300 p-0.5 text-[11px] font-bold">
+            <button type="button" data-cat-v="std" class="px-3 py-1 rounded-md ${view==='std'?'bg-slate-900 text-white':'text-slate-600'}">단가표 (표준 자재·노무)</button>
+            <button type="button" data-cat-v="tier" class="px-3 py-1 rounded-md ${view==='tier'?'bg-slate-900 text-white':'text-slate-600'}">등급별 단가표 (브랜드·비교)</button>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <input id="v68-cat-search" type="text" value="${esc(q)}" placeholder="품목·브랜드·코드 검색..." class="w-40 sm:w-52 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-[11px]">
+            <label class="inline-flex items-center gap-1 text-[11px] font-bold text-slate-700">이윤% <input id="v68-cat-margin" type="number" step="0.5" min="0" max="50" value="${marginPct}" class="w-14 rounded border border-slate-300 bg-white px-1.5 py-1 text-right font-bold"></label>
+            <button type="button" id="v68-btn-add-item" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-800 hover:bg-slate-100">+ 품목·신규공종 추가</button>
+            <button type="button" id="v68-btn-save-cat" class="rounded-lg bg-blue-600 px-3 py-1 text-[11px] font-bold text-white hover:bg-blue-700">💾 전체 저장·DB 반영</button>
+          </div>
+        </div>
+
+        <!-- Inline Add Item / New Trade Drawer -->
+        <div id="v68-add-item-form" class="hidden rounded-lg border border-blue-200 bg-white p-2.5 space-y-2">
+          <div class="text-[11px] font-extrabold text-blue-950">➕ 전 공종 품목 추가 / 신규 공종(1500번대~) 즉시 등록</div>
+          <div class="grid grid-cols-2 sm:grid-cols-6 gap-1.5 text-[11px]">
+            <select id="v68-new-trade" class="col-span-2 rounded border border-slate-300 px-2 py-1 font-semibold">
+              ${trades.map(t => `<option value="${esc(t.code)}">${esc(t.name)}</option>`).join('')}
+              <option value="__new__">+ 신규 공종 직접 생성 (1500번대~)</option>
+            </select>
+            <input id="v68-new-trade-name" type="text" placeholder="신규 공종명 (예: 1500 시스템에어컨)" class="hidden col-span-2 rounded border border-blue-300 px-2 py-1">
+            <input id="v68-new-code" type="text" placeholder="코드 (예: WD-13)" class="rounded border border-slate-300 px-2 py-1">
+            <input id="v68-new-name" type="text" placeholder="품명 (필수)" class="col-span-2 rounded border border-slate-300 px-2 py-1 font-semibold">
+            <input id="v68-new-unit" type="text" value="식" placeholder="단위" class="rounded border border-slate-300 px-2 py-1 text-center">
+            <input id="v68-new-spec" type="text" placeholder="규격·대표 브랜드" class="col-span-2 rounded border border-slate-300 px-2 py-1">
+            <input id="v68-new-mat" type="number" step="1000" placeholder="자재비(원)" class="rounded border border-slate-300 px-2 py-1 text-right">
+            <input id="v68-new-lab" type="number" step="1000" placeholder="노무비(원)" class="rounded border border-slate-300 px-2 py-1 text-right">
+            <button type="button" id="v68-new-submit" class="col-span-2 rounded-lg bg-slate-900 px-3 py-1 font-bold text-white hover:bg-slate-800">단가표·등급표에 즉시 등록</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="rounded-xl border border-slate-200 bg-white overflow-hidden">
+        <div class="overflow-x-auto max-h-[430px] overflow-y-auto chat-scroll">
+          <table class="w-full text-[11px]">
+            <thead class="sticky top-0 z-10 bg-slate-100 text-slate-700">
+              ${view === 'std'
+                ? '<tr><th class="px-2 py-1.5 text-left w-16">코드</th><th class="px-2 py-1.5 text-left">품명 (규격)</th><th class="px-2 py-1.5 text-center w-12">단위</th><th class="px-2 py-1.5 text-right w-28">자재비 (원)</th><th class="px-2 py-1.5 text-right w-28">노무비 (원)</th><th class="px-2 py-1.5 text-right w-28">합계 단가</th></tr>'
+                : '<tr><th class="px-2 py-1.5 text-left w-16">코드</th><th class="px-2 py-1.5 text-left">품명 (단위)</th><th class="px-2 py-1.5 text-left">실속 (금액·브랜드)</th><th class="px-2 py-1.5 text-left">표준 · 기본 (금액·브랜드)</th><th class="px-2 py-1.5 text-left">고급 (금액·브랜드)</th></tr>'}
+            </thead>
+            <tbody class="divide-y divide-slate-100 tabular-nums">
+              ${trades.map(tr => {
+                const sub = items.filter(it => it.t === tr.code && (!q || it.c.toLowerCase().includes(q) || it.n.toLowerCase().includes(q) || (it.s||'').toLowerCase().includes(q) || tr.name.toLowerCase().includes(q)));
+                if (q && !sub.length) return '';
+                const collapsed = !q && !!erpState.collapsedTrades[tr.code];
+                return `
+                  <tr data-tr-toggle="${esc(tr.code)}" class="cursor-pointer bg-slate-100/90 hover:bg-slate-200/70 font-extrabold text-slate-900">
+                    <td class="px-2 py-1.5">${collapsed ? '▶' : '▼'} ${esc(tr.code)}</td>
+                    <td colspan="${view === 'std' ? 5 : 4}" class="px-2 py-1.5">📁 ${esc(tr.name)} <span class="font-normal text-[10px] text-slate-500">(${sub.length}개 품목)</span></td>
+                  </tr>
+                  ${collapsed ? '' : sub.map(it => {
+                    const ps = getItemPrice(it, 'std');
+                    if (view === 'std') {
+                      return `
+                        <tr class="hover:bg-blue-50/30">
+                          <td class="px-2 py-1 font-mono text-[10px] text-slate-500">${esc(it.c)}</td>
+                          <td class="px-2 py-1">
+                            <div class="font-semibold text-slate-900">${esc(it.n)}</div>
+                            <input type="text" data-cat-spec="${esc(it.c)}" value="${esc(ps.spec)}" class="w-full rounded border border-transparent hover:border-slate-200 focus:border-blue-400 px-1 py-0.5 text-[10px] text-slate-500 bg-transparent focus:bg-white">
+                          </td>
+                          <td class="px-2 py-1 text-center text-slate-600">${esc(it.u)}</td>
+                          <td class="px-2 py-1 text-right"><input type="number" step="1000" min="0" data-cat-mat="${esc(it.c)}" value="${ps.mat}" class="w-24 rounded border border-slate-300 px-1.5 py-0.5 text-right font-medium"></td>
+                          <td class="px-2 py-1 text-right"><input type="number" step="1000" min="0" data-cat-lab="${esc(it.c)}" value="${ps.lab}" class="w-24 rounded border border-slate-300 px-1.5 py-0.5 text-right font-medium"></td>
+                          <td class="px-2 py-1 text-right font-extrabold text-slate-900">${ps.total.toLocaleString()}원</td>
+                        </tr>`;
+                    } else {
+                      const pe = getItemPrice(it, 'eco'), pp = getItemPrice(it, 'pre');
+                      return `
+                        <tr class="hover:bg-blue-50/30">
+                          <td class="px-2 py-1.5 font-mono text-[10px] text-slate-500">${esc(it.c)}</td>
+                          <td class="px-2 py-1.5 font-bold text-slate-900 whitespace-nowrap">${esc(it.n)} <span class="font-normal text-[10px] text-slate-500">(${esc(it.u)})</span></td>
+                          <td class="px-2 py-1.5">${pe.isSingle ? '<span class="text-slate-400">단일 규격</span>' : `<div class="font-bold text-slate-800">${pe.total.toLocaleString()}원</div><div class="text-[10px] text-slate-500">${esc(pe.brand)}</div>`}</td>
+                          <td class="px-2 py-1.5 bg-blue-50/30"><div class="font-extrabold text-blue-900">${ps.total.toLocaleString()}원</div><div class="text-[10px] text-slate-600">${esc(ps.brand)}</div></td>
+                          <td class="px-2 py-1.5">${pp.isSingle ? '<span class="text-slate-400">단일 규격</span>' : `<div class="font-bold text-amber-900">${pp.total.toLocaleString()}원</div><div class="text-[10px] text-slate-500">${esc(pp.brand)}</div>`}</td>
+                        </tr>`;
+                    }
+                  }).join('')}
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+
+    el.querySelectorAll('[data-cat-v]').forEach(btn => {
+      btn.addEventListener('click', () => { erpState.catalogView = btn.dataset.catV; saveErpLocal(); renderCatalogTab(); });
+    });
+    el.querySelector('#v68-cat-search')?.addEventListener('input', () => renderCatalogTab());
+    el.querySelectorAll('[data-tr-toggle]').forEach(tr => {
+      tr.addEventListener('click', () => {
+        const tc = tr.dataset.trToggle;
+        erpState.collapsedTrades[tc] = !erpState.collapsedTrades[tc];
+        saveErpLocal(); renderCatalogTab();
+      });
+    });
+    el.querySelector('#v68-btn-add-item')?.addEventListener('click', () => {
+      el.querySelector('#v68-add-item-form')?.classList.toggle('hidden');
+    });
+    el.querySelector('#v68-new-trade')?.addEventListener('change', (e) => {
+      el.querySelector('#v68-new-trade-name')?.classList.toggle('hidden', e.target.value !== '__new__');
+    });
+    el.querySelector('#v68-new-submit')?.addEventListener('click', () => {
+      let tCode = el.querySelector('#v68-new-trade')?.value || '1100';
+      if (tCode === '__new__') {
+        const tn = (el.querySelector('#v68-new-trade-name')?.value || '').trim();
+        if (!tn) return;
+        const maxCode = Math.max(...getAllTrades().map(t => Number(t.code) || 1400));
+        tCode = String(maxCode + 100);
+        erpState.customTrades = [...(erpState.customTrades || []), { code: tCode, name: tn.startsWith(tCode) ? tn : `${tCode} ${tn}` }];
+      }
+      const name = (el.querySelector('#v68-new-name')?.value || '').trim();
+      if (!name) return;
+      const code = (el.querySelector('#v68-new-code')?.value || '').trim() || `CT-${Date.now().toString().slice(-3)}`;
+      const unit = (el.querySelector('#v68-new-unit')?.value || '식').trim();
+      const spec = (el.querySelector('#v68-new-spec')?.value || '현장 표준 규격').trim();
+      const mat = Math.max(0, Number(el.querySelector('#v68-new-mat')?.value) || 0);
+      const lab = Math.max(0, Number(el.querySelector('#v68-new-lab')?.value) || 0);
+      erpState.customCatalogItems = [...(erpState.customCatalogItems || []), { tradeCode: tCode, code, name, unit, spec, std: [mat, lab, spec], q32: 0, w: 0, v: '도장·기타' }];
+      saveErpToServer(`신규 품목(${code} ${name}) 단가표·등급표 등록`);
+      renderAllErpTabs();
+    });
+    el.querySelector('#v68-btn-save-cat')?.addEventListener('click', () => {
+      el.querySelectorAll('[data-cat-mat]').forEach(inp => {
+        const c = inp.dataset.catMat;
+        erpState.catalogOverrides[c] = erpState.catalogOverrides[c] || {};
+        erpState.catalogOverrides[c].std = erpState.catalogOverrides[c].std || {};
+        erpState.catalogOverrides[c].std.mat = Math.max(0, Math.round(Number(inp.value) || 0));
+      });
+      el.querySelectorAll('[data-cat-lab]').forEach(inp => {
+        const c = inp.dataset.catLab;
+        erpState.catalogOverrides[c] = erpState.catalogOverrides[c] || {};
+        erpState.catalogOverrides[c].std = erpState.catalogOverrides[c].std || {};
+        erpState.catalogOverrides[c].std.lab = Math.max(0, Math.round(Number(inp.value) || 0));
+      });
+      el.querySelectorAll('[data-cat-spec]').forEach(inp => {
+        const c = inp.dataset.catSpec;
+        erpState.catalogOverrides[c] = erpState.catalogOverrides[c] || {};
+        erpState.catalogOverrides[c].spec = (inp.value || '').trim();
+      });
+      const mVal = parseFloat(el.querySelector('#v68-cat-margin')?.value || '7');
+      if (!isNaN(mVal) && mVal >= 0 && mVal <= 50 && typeof adminConfig === 'object' && adminConfig) {
+        adminConfig.turnkeyMarginRate = mVal / 100;
+      }
+      saveErpToServer('14개 공종 단가표·등급표 저장 완료');
+      renderAllErpTabs();
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', mountV68AdminShell);
+  } else {
+    mountV68AdminShell();
+  }
+})();
+</script>
+<!-- MONOPLAN v68 ERP MODULE END -->
+
 </body>
 </html>
