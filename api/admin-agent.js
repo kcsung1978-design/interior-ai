@@ -3,7 +3,13 @@ import { createClient } from '@supabase/supabase-js';
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
 
-  const { action, command, passcode, unitPrices, unitSpecs, turnkeyMarginRate, proposalTitle, proposalDetail, userIdea, history, proposalId, status, proposal, leadId, leadStatus, leadMemo, customQuestions } = req.body || {};
+  const {
+    action, command, passcode, unitPrices, unitSpecs, turnkeyMarginRate,
+    proposalTitle, proposalDetail, userIdea, history, proposalId, status,
+    proposal, leadId, leadStatus, leadMemo, customQuestions, logEntry,
+    erpState, surveyMemo
+  } = req.body || {};
+
   if (process.env.ADMIN_PASSCODE && passcode !== process.env.ADMIN_PASSCODE.trim()) {
     return res.status(401).json({ error: '관리자 비밀번호가 일치하지 않습니다.' });
   }
@@ -12,169 +18,223 @@ export default async function handler(req, res) {
     ? createClient(process.env.SUPABASE_URL.trim(), process.env.SUPABASE_SERVICE_ROLE_KEY.trim())
     : null;
 
-  // Save custom customer-chatbot questions (q1~q10) edited by Admin (v63)
+  async function loadCfg() {
+    let cfg = { supervision_daily_rate: 130000, turnkey_margin_rate: 0.07, lino_3t_price: 72000, extra_wood_items: [] };
+    if (supabase) {
+      const { data } = await supabase.from('admin_config').select('*').eq('id', 'default').single();
+      if (data) cfg = data;
+    }
+    return cfg;
+  }
+
+  async function saveCfg(cfg, nextWood) {
+    if (!supabase) return;
+    await supabase.from('admin_config').upsert({
+      id: 'default',
+      supervision_daily_rate: cfg.supervision_daily_rate ?? 130000,
+      turnkey_margin_rate: cfg.turnkey_margin_rate ?? 0.07,
+      lino_3t_price: cfg.lino_3t_price ?? 72000,
+      extra_wood_items: nextWood,
+      updated_at: new Date().toISOString()
+    });
+  }
+
+  // v68: Save unified ERP state (73-item catalog overrides, dynamic items/trades, surveys, conditional questions)
+  if (action === 'save_erp_state') {
+    try {
+      if (supabase && erpState && typeof erpState === 'object') {
+        const cfg = await loadCfg();
+        const rawWood = Array.isArray(cfg.extra_wood_items) ? cfg.extra_wood_items : [];
+        const others = rawWood.filter(x => !(x && x.__type === 'erp_v68'));
+        const nextWood = [...others, { __type: 'erp_v68', data: erpState, updatedAt: new Date().toISOString() }];
+        if (typeof turnkeyMarginRate === 'number' && turnkeyMarginRate >= 0 && turnkeyMarginRate <= 0.5) {
+          cfg.turnkey_margin_rate = turnkeyMarginRate;
+        }
+        await saveCfg(cfg, nextWood);
+      }
+      return res.status(200).json({ ok: true, summary: '단가표·등급·실측·발주 데이터가 서버 DB에 저장되었습니다.' });
+    } catch (err) {
+      console.error('save_erp_state error:', err);
+      return res.status(500).json({ error: 'ERP 데이터 저장 실패', detail: String(err) });
+    }
+  }
+
+  // v68: AI parser for on-site measurement text memo
+  if (action === 'parse_survey_memo') {
+    const memo = String(surveyMemo || '').trim();
+    if (!memo) return res.status(400).json({ error: '실측 메모를 입력해 주세요.' });
+    const apiKey = (process.env.GEMINI_API_KEY || '').trim();
+    if (!apiKey) return res.status(500).json({ error: 'GEMINI_API_KEY not configured' });
+    try {
+      const prompt = `당신은 대한민국 아파트 인테리어 현장 실측 적산 보조 AI입니다.
+현장 소장이 적어둔 실측 메모를 분석해 공간별 치수(미터 단위)와 개소·길이 정보를 JSON으로 추출하세요.
+메모에 없는 항목은 null로 두세요.
+
+[현장 실측 메모]
+"${memo}"
+
+반드시 아래 순수 JSON으로만 응답하세요:
+{
+  "siteName": "현장명 또는 null",
+  "pyeong": 숫자(공급평수) 또는 null,
+  "ceilingH": 숫자(기본 천장고 m, 예 2.3) 또는 null,
+  "rooms": [
+    { "name": "공간명 (예: 거실, 안방, 작은방1, 작은방2, 주방, 현관, 욕실1, 욕실2, 앞발코니, 뒷발코니)", "w": 숫자(가로 m), "d": 숫자(세로 m), "h": 숫자(천장고 m 또는 null) }
+  ],
+  "counts": {
+    "doors": 숫자(방문·욕실문 조) 또는 null,
+    "acDrop": 숫자(에어컨 단내림 개소) 또는 null,
+    "sinkM": 숫자(싱크대 길이 m, mm면 1000으로 나눔) 또는 null,
+    "wardrobeJa": 숫자(붙박이장 자수, mm면 300으로 나눔) 또는 null,
+    "shoeJa": 숫자(신발장 자수) 또는 null,
+    "fridgeJa": 숫자(냉장고장·키큰장 자수) 또는 null,
+    "curtainM": 숫자(커튼박스 길이 m) 또는 null,
+    "indirectCount": 숫자(신발장·욕실장·커튼박스 간접등 개소) 또는 null,
+    "filmM": 숫자(필름 시공 길이 m) 또는 null
+  }
+}`;
+      const gRes = await fetch(
+        'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: { responseMimeType: 'application/json', temperature: 0.1 }
+          })
+        }
+      );
+      const gJson = await gRes.json();
+      if (!gRes.ok) return res.status(502).json({ error: 'AI 메모 분석 실패', detail: gJson?.error?.message || gJson });
+      const raw = gJson?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+      const parsed = JSON.parse(raw.replace(/```json|```/g, '').trim());
+      return res.status(200).json({ ok: true, parsed });
+    } catch (err) {
+      return res.status(500).json({ error: '실측 메모 분석 오류', detail: String(err) });
+    }
+  }
+
+  // Save or clear shared admin action logs (v67: PC & Mobile sync via Supabase)
+  if (action === 'save_admin_log' || action === 'clear_admin_logs') {
+    try {
+      if (supabase) {
+        const cfg = await loadCfg();
+        const rawWood = Array.isArray(cfg.extra_wood_items) ? cfg.extra_wood_items : [];
+        const existingLogEntry = rawWood.find(x => x && x.__type === 'admin_logs' && Array.isArray(x.items));
+        const others = rawWood.filter(x => !(x && x.__type === 'admin_logs'));
+        let nextLogs = [];
+        if (action === 'save_admin_log' && logEntry && logEntry.msg) {
+          const prevLogs = existingLogEntry ? existingLogEntry.items : [];
+          nextLogs = [{ msg: String(logEntry.msg).slice(0, 400), at: String(logEntry.at || '') }, ...prevLogs].slice(0, 60);
+        }
+        await saveCfg(cfg, [...others, { __type: 'admin_logs', items: nextLogs }]);
+        return res.status(200).json({ ok: true, logs: nextLogs });
+      }
+      return res.status(200).json({ ok: true, logs: [] });
+    } catch (err) {
+      return res.status(500).json({ error: 'Failed to sync admin logs', detail: String(err) });
+    }
+  }
+
   if (action === 'save_custom_questions') {
     try {
       if (supabase) {
-        let currentCfg = { supervision_daily_rate: 130000, turnkey_margin_rate: 0.07, lino_3t_price: 58000, extra_wood_items: [] };
-        const { data } = await supabase.from('admin_config').select('*').eq('id', 'default').single();
-        if (data) currentCfg = data;
-        const rawWood = Array.isArray(currentCfg.extra_wood_items) ? currentCfg.extra_wood_items : [];
+        const cfg = await loadCfg();
+        const rawWood = Array.isArray(cfg.extra_wood_items) ? cfg.extra_wood_items : [];
         const others = rawWood.filter(x => x && x.__type !== 'custom_questions');
-        await supabase.from('admin_config').upsert({
-          id: 'default',
-          supervision_daily_rate: currentCfg.supervision_daily_rate,
-          turnkey_margin_rate: currentCfg.turnkey_margin_rate,
-          lino_3t_price: currentCfg.lino_3t_price,
-          extra_wood_items: [...others, { __type: 'custom_questions', items: customQuestions || {} }],
-          updated_at: new Date().toISOString()
-        });
+        await saveCfg(cfg, [...others, { __type: 'custom_questions', items: customQuestions || {} }]);
       }
       return res.status(200).json({ ok: true, summary: '고객 상담 챗봇 질문이 서버 DB에 저장되었습니다.' });
     } catch (err) {
-      console.error('save_custom_questions error:', err);
       return res.status(500).json({ error: '상담 질문 저장 실패', detail: String(err) });
     }
   }
 
-  // Save customer lead pipeline status & 1-line memo (v59)
   if (action === 'save_lead_status') {
     if (!leadId) return res.status(400).json({ error: 'leadId is required' });
     try {
       if (supabase) {
-        let currentCfg = { supervision_daily_rate: 130000, turnkey_margin_rate: 0.07, lino_3t_price: 58000, extra_wood_items: [] };
-        const { data } = await supabase.from('admin_config').select('*').eq('id', 'default').single();
-        if (data) currentCfg = data;
-        const rawWood = Array.isArray(currentCfg.extra_wood_items) ? currentCfg.extra_wood_items : [];
+        const cfg = await loadCfg();
+        const rawWood = Array.isArray(cfg.extra_wood_items) ? cfg.extra_wood_items : [];
         const prevEntry = rawWood.find(x => x && x.__type === 'lead_statuses');
         const nextMap = { ...(prevEntry?.map || {}), [String(leadId)]: { status: leadStatus || '신규', memo: String(leadMemo || '').slice(0, 120), updatedAt: new Date().toISOString() } };
         const others = rawWood.filter(x => x && x.__type !== 'lead_statuses');
-        await supabase.from('admin_config').upsert({
-          id: 'default',
-          supervision_daily_rate: currentCfg.supervision_daily_rate,
-          turnkey_margin_rate: currentCfg.turnkey_margin_rate,
-          lino_3t_price: currentCfg.lino_3t_price,
-          extra_wood_items: [...others, { __type: 'lead_statuses', map: nextMap }],
-          updated_at: new Date().toISOString()
-        });
+        await saveCfg(cfg, [...others, { __type: 'lead_statuses', map: nextMap }]);
       }
       return res.status(200).json({ ok: true, leadId, status: leadStatus || '신규', memo: leadMemo || '' });
     } catch (err) {
-      console.error('save_lead_status error:', err);
       return res.status(500).json({ error: '고객 상태 저장 실패', detail: String(err) });
     }
   }
 
-  // Verify admin passcode for 2-factor lock screen (v55)
   if (action === 'verify_passcode') {
     return res.status(200).json({ ok: true });
   }
 
-  // Upsert a proposal revised or created through Admin AI conversation (v55)
   if (action === 'upsert_cron_proposal') {
     if (!proposal || !proposal.id) return res.status(400).json({ error: 'proposal is required' });
     try {
       if (supabase) {
-        let currentCfg = { supervision_daily_rate: 130000, turnkey_margin_rate: 0.07, lino_3t_price: 58000, extra_wood_items: [] };
-        const { data } = await supabase.from('admin_config').select('*').eq('id', 'default').single();
-        if (data) currentCfg = data;
-        const rawWood = Array.isArray(currentCfg.extra_wood_items) ? currentCfg.extra_wood_items : [];
+        const cfg = await loadCfg();
+        const rawWood = Array.isArray(cfg.extra_wood_items) ? cfg.extra_wood_items : [];
         const prevEntry = rawWood.find(x => x && x.__type === 'cron_proposals');
         const prevItems = Array.isArray(prevEntry?.items) ? prevEntry.items : [];
         const exists = prevItems.some(it => it && it.id === proposal.id);
         const nextItems = exists
           ? prevItems.map(it => it && it.id === proposal.id ? { ...it, ...proposal, status: 'pending', revisedByChat: true } : it)
-          : [{ ...proposal, status: 'pending', revisedByChat: true }, ...prevItems].slice(0, 15);
+          : [{ ...proposal, status: 'pending', revisedByChat: true }, ...prevItems].slice(0, 20);
         const otherEntries = rawWood.filter(x => x && x.__type !== 'cron_proposals');
-        await supabase.from('admin_config').upsert({
-          id: 'default',
-          supervision_daily_rate: currentCfg.supervision_daily_rate,
-          turnkey_margin_rate: currentCfg.turnkey_margin_rate,
-          lino_3t_price: currentCfg.lino_3t_price,
-          extra_wood_items: [...otherEntries, { __type: 'cron_proposals', items: nextItems }],
-          updated_at: new Date().toISOString()
-        });
+        await saveCfg(cfg, [...otherEntries, { __type: 'cron_proposals', items: nextItems }]);
       }
       return res.status(200).json({ ok: true, proposal });
     } catch (err) {
-      console.error('upsert_cron_proposal error:', err);
       return res.status(500).json({ error: '제안 수정 저장 실패', detail: String(err) });
     }
   }
 
-  // Direct bulk save of editable unit price table (no schema migration required)
   if (action === 'save_unit_prices') {
     try {
-      let currentCfg = { supervision_daily_rate: 130000, turnkey_margin_rate: 0.07, lino_3t_price: 58000, extra_wood_items: [] };
-      if (supabase) {
-        const { data } = await supabase.from('admin_config').select('*').eq('id', 'default').single();
-        if (data) currentCfg = data;
-      }
-      const existingWood = Array.isArray(currentCfg.extra_wood_items)
-        ? currentCfg.extra_wood_items.filter(x => x && x.__type !== 'unit_prices')
+      const cfg = await loadCfg();
+      const existingWood = Array.isArray(cfg.extra_wood_items)
+        ? cfg.extra_wood_items.filter(x => x && x.__type !== 'unit_prices')
         : [];
       const nextWood = [...existingWood, { __type: 'unit_prices', prices: unitPrices || {}, specs: unitSpecs || {} }];
-      const nextMargin = (typeof turnkeyMarginRate === 'number' && turnkeyMarginRate >= 0 && turnkeyMarginRate <= 0.5)
-        ? turnkeyMarginRate
-        : currentCfg.turnkey_margin_rate;
-      const nextLino3T = (unitPrices && Number(unitPrices.floorLino32) > 0)
-        ? Number(unitPrices.floorLino32)
-        : currentCfg.lino_3t_price;
-
-      if (supabase) {
-        await supabase.from('admin_config').upsert({
-          id: 'default',
-          supervision_daily_rate: currentCfg.supervision_daily_rate,
-          turnkey_margin_rate: nextMargin,
-          lino_3t_price: nextLino3T,
-          extra_wood_items: nextWood,
-          updated_at: new Date().toISOString()
-        });
+      if (typeof turnkeyMarginRate === 'number' && turnkeyMarginRate >= 0 && turnkeyMarginRate <= 0.5) {
+        cfg.turnkey_margin_rate = turnkeyMarginRate;
       }
+      if (unitPrices && Number(unitPrices.floorLino32) > 0) {
+        cfg.lino_3t_price = Number(unitPrices.floorLino32);
+      }
+      await saveCfg(cfg, nextWood);
       return res.status(200).json({ ok: true, summary: '공정별 단가표가 서버 DB에 저장되어 즉시 반영되었습니다.' });
     } catch (err) {
-      console.error('save_unit_prices error:', err);
       return res.status(500).json({ error: '단가표 저장 실패', detail: String(err) });
     }
   }
 
-
-
-  // Update status (approved / dismissed) of a cron-synced Telegram proposal
   if (action === 'update_proposal_status') {
     if (!proposalId) return res.status(400).json({ error: 'proposalId is required' });
     try {
       if (supabase) {
-        const { data } = await supabase.from('admin_config').select('*').eq('id', 'default').single();
-        if (data) {
-          const rawWood = Array.isArray(data.extra_wood_items) ? data.extra_wood_items : [];
-          const nextWood = rawWood.map(entry => {
-            if (entry && entry.__type === 'cron_proposals' && Array.isArray(entry.items)) {
-              return {
-                ...entry,
-                items: entry.items.map(it => it && it.id === proposalId ? { ...it, status: status || 'approved' } : it)
-              };
-            }
-            return entry;
-          });
-          await supabase.from('admin_config').upsert({
-            id: 'default',
-            supervision_daily_rate: data.supervision_daily_rate,
-            turnkey_margin_rate: data.turnkey_margin_rate,
-            lino_3t_price: data.lino_3t_price,
-            extra_wood_items: nextWood,
-            updated_at: new Date().toISOString()
-          });
-        }
+        const cfg = await loadCfg();
+        const rawWood = Array.isArray(cfg.extra_wood_items) ? cfg.extra_wood_items : [];
+        const nextWood = rawWood.map(entry => {
+          if (entry && entry.__type === 'cron_proposals' && Array.isArray(entry.items)) {
+            return {
+              ...entry,
+              items: entry.items.map(it => it && it.id === proposalId ? { ...it, status: status || 'approved' } : it)
+            };
+          }
+          return entry;
+        });
+        await saveCfg(cfg, nextWood);
       }
       return res.status(200).json({ ok: true, proposalId, status: status || 'approved' });
     } catch (err) {
-      console.error('update_proposal_status error:', err);
       return res.status(500).json({ error: '제안 상태 저장 실패', detail: String(err) });
     }
   }
 
-  // Conversational pros/cons comparison before approving/modifying a proposal (v52)
   if (action === 'compare_proposal') {
     const apiKey = (process.env.GEMINI_API_KEY || '').trim();
     if (!apiKey) return res.status(500).json({ error: 'GEMINI_API_KEY not configured' });
@@ -182,50 +242,43 @@ export default async function handler(req, res) {
       const histText = Array.isArray(history) && history.length
         ? history.slice(-6).map(h => `${h.role === 'user' ? '관리자' : 'AI'}: ${h.text}`).join('\n')
         : '(첫 질문)';
-      const prompt = `당신은 경기도 화성시·수도권 아파트 인테리어 리모델링 전문 회사(성현건설 / 모노플랜)의 수석 견적·운영 컨설턴트입니다.
-관리자가 견적서·단가표·상담 항목의 승인 요청을 검토하면서 내용을 더하거나 빼거나 수정하려 할 때, 고객 수주율·현장 추가금 분쟁 예방·마진율·시공 실무 관점에서 장단점을 객관적이고 구체적으로 비교해 줍니다.
-
+      const prompt = `당신은 경기도 화성시·수도권 아파트 인테리어 리모델링 전문 회사(모노플랜)의 수석 견적·운영 컨설턴트입니다.
 [검토 대상 제안]
-- 제목: ${proposalTitle || '자유 주제 (견적 항목 추가·제외·단가 조정)'}
+- 제목: ${proposalTitle || '자유 주제 (견적 항목 추가·제외·단가 조정·상담 질문 개선)'}
 - 상세: ${proposalDetail || '관리자가 입력한 변경 아이디어를 기준으로 비교'}
 - 현재 턴키 이윤율: ${typeof turnkeyMarginRate === 'number' ? Math.round(turnkeyMarginRate * 1000) / 10 : 7}%
 
 [이전 대화]
 ${histText}
 
-[관리자 AI 에이전트의 권한 및 수행 가능 범위 — 반드시 숙지]
-- 수행 가능: ① 공정별 단가·세부사양 수정 제안, ② 턴키 이윤율·감리비 조정, ③ 1200 목공사 신규 항목 추가, ④ 승인형 제안함 항목의 장단점 비교 및 제안 내용 수정.
-- 수행 불가 (코드·인프라 변경 영역): ① 웹사이트 UI 레이아웃·버튼·표 칼럼·새 팝업·캘린더 등 화면 코드 수정, ② 타 공종(전기·타일·욕실 등) 선택 버튼 코드 자동 생성, ③ 텔레그램/이메일 발송 시간·Vercel 환경변수·GitHub 배포, ④ 2D/3D 도면 렌더링 엔진 수정.
+[관리자 AI 수행 가능 범위 (v68 확장)]
+- 수행 가능: ① 14개 공종 73개 품목 자재비·노무비·등급별 단가 수정, ② 전 공종 신규 품목 추가 및 신규 공종(1500번대~) 추가, ③ 턴키 이윤율·감리비 조정, ④ 상담 질문 문구·선택지 개선 제안.
+- 수행 불가: 웹사이트 레이아웃/CSS 변경, 배포, 2D/3D 렌더링 엔진 수정 등 소스코드 변경.
 
-만약 관리자가 위 "수행 불가" 영역(예: 화면에 버튼/표 칼럼 추가, 디자인 변경, 새 기능 개발, 발송 시간 변경 등)을 요구하면, 억지로 처리한 척하지 말고 반드시 "is_unsupported": true 로 설정하고 "unsupported_reason"에 "에이전트가 직접 수행할 수 없는 업무입니다. (사유 + Gemini 개발 채팅방에 요청하라는 안내)"를 명확히 작성하세요.
-
-[관리자의 추가/제외/수정 질문]
+[관리자 질문]
 "${userIdea || '이 항목을 추가하거나 제외했을 때의 장단점을 비교해 주세요.'}"
 
-주의: 단순 질문·의견 교환·장단점 비교 대화 중에는 revised_proposal.should_update를 반드시 false로 두세요. 오직 관리자가 명시적으로 "이대로 제안 수정해줘 / 결정할게 / 확정해줘 / 제안함에 올려줘"라고 최종 결정·수정을 요청했을 때만 should_update를 true로 설정하세요.
-
-반드시 아래 순수 JSON 형식으로만 응답하세요 (마크다운 코드블록 금지):
+반드시 순수 JSON 형식으로만 응답하세요:
 {
   "is_unsupported": true 또는 false,
-  "unsupported_reason": "수행 불가 시 사유 및 대안 안내 (가능한 업무면 빈 문자열)",
-  "reply": "관리자 질문에 대한 핵심 답변 요약 (2~3문장, 실무 수치·고객 체감 관점 포함)",
-  "apply_pros": ["적용/추가/수정 시 장점 1", "적용/추가/수정 시 장점 2"],
-  "apply_cons": ["적용/추가/수정 시 단점 또는 리스크 1", "적용/추가/수정 시 단점 2"],
-  "skip_pros": ["제외/현행 유지 시 장점 1", "제외/현행 유지 시 장점 2"],
-  "skip_cons": ["제외/현행 유지 시 단점 또는 리스크 1", "제외/현행 유지 시 단점 2"],
-  "recommendation": "성현건설 실무 기준 최종 추천안 (1~2문장)",
-  "ready_command": "승인 버튼 클릭 시 실행할 한 줄 반영 명령어 (없으면 빈 문자열)",
+  "unsupported_reason": "수행 불가 시 사유 및 안내 (가능하면 빈 문자열)",
+  "reply": "핵심 답변 요약 (2~3문장)",
+  "apply_pros": ["장점 1", "장점 2"],
+  "apply_cons": ["단점/리스크 1", "단점/리스크 2"],
+  "skip_pros": ["현행 유지 장점 1", "장점 2"],
+  "skip_cons": ["제외 리스크 1", "리스크 2"],
+  "recommendation": "최종 실무 추천안 (1~2문장)",
+  "ready_command": "승인 시 실행할 한 줄 명령어 (없으면 빈 문자열)",
   "revised_proposal": {
     "should_update": true 또는 false,
-    "category": "소속 공종 (예: 목공사, 전기공사, 바닥공사)",
-    "title": "대화로 수정·확정된 제안 제목 (22자 이내)",
-    "price_text": "수정된 단가 표기 (예: 개소당 20만 원)",
-    "price_num": 숫자(원 단위, 예: 200000),
-    "detail": "대화로 결정된 최종 반영 내용과 이유 (1~2문장)",
-    "command": "승인 버튼 클릭 시 실행할 한 줄 반영 명령어"
+    "category": "소속 공종",
+    "title": "제안 제목",
+    "price_text": "단가 표기",
+    "price_num": 0,
+    "detail": "최종 반영 내용과 이유",
+    "command": "실행 명령어"
   }
 }`;
-
       const gRes = await fetch(
         'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent',
         {
@@ -238,45 +291,44 @@ ${histText}
         }
       );
       const gJson = await gRes.json();
-      if (!gRes.ok) {
-        return res.status(502).json({ error: 'Gemini API error', detail: gJson?.error?.message || gJson });
-      }
+      if (!gRes.ok) return res.status(502).json({ error: 'Gemini API error', detail: gJson?.error?.message || gJson });
       const raw = gJson?.candidates?.[0]?.content?.parts?.[0]?.text || '';
       const parsed = JSON.parse(raw.replace(/```json|```/g, '').trim());
       return res.status(200).json({ ok: true, ...parsed });
     } catch (err) {
-      console.error('compare_proposal error:', err);
       return res.status(500).json({ error: '장단점 비교 분석 실패', detail: String(err) });
     }
   }
 
   if (!command) return res.status(400).json({ error: 'command is required' });
-
   const apiKey = (process.env.GEMINI_API_KEY || '').trim();
   if (!apiKey) return res.status(500).json({ error: 'GEMINI_API_KEY not configured' });
 
   try {
-    let currentCfg = { supervision_daily_rate: 130000, turnkey_margin_rate: 0.07, lino_3t_price: 58000, extra_wood_items: [] };
-    if (supabase) {
-      const { data } = await supabase.from('admin_config').select('*').eq('id', 'default').single();
-      if (data) currentCfg = data;
-    }
-
-    const prompt = `당신은 인테리어 견적 웹앱의 관리자 AI 에이전트입니다.
-현재 설정: ${JSON.stringify(currentCfg)}
+    const currentCfg = await loadCfg();
+    const prompt = `당신은 인테리어 견적·실행예산 웹앱(모노플랜 v68)의 관리자 AI 에이전트입니다.
 관리자 수정 지시: "${command}"
 
-[수행 가능 범위] 감리비, 턴키 이윤율, 3T 장판 단가, 목공사 신규 항목 추가만 직접 실행 가능합니다.
-화면 UI/버튼/표 구조 변경, 타 공종 버튼 코드 생성, 디자인 변경 등 코드 수정이 필요한 지시라면 절대 실행한 척하지 말고 "unsupported": true 로 응답하세요.
+[직접 실행 가능 범위]
+1. 감리비(supervision_daily_rate), 턴키 이윤율(turnkey_margin_rate)
+2. 14개 공종 단가표 항목 단가·자재비·노무비 수정 (erpItemUpdate: { code: "예: FL-01", tier: "eco"|"std"|"pre", mat: 숫자 또는 null, lab: 숫자 또는 null, total: 숫자 또는 null, spec: "문자열 또는 null" })
+3. 전 공종 신규 품목 추가 또는 신규 공종(1500번대~) 추가 (addCatalogItem: { tradeCode: "예: 1100 또는 1500", tradeName: "예: 1100 내장목공사", code: "예: WD-13", name: "품목명", spec: "규격", unit: "식/개소/M/㎡/평/자", mat: 숫자, lab: 숫자 })
+4. 기존 호환 단가 키 수정 (unitPriceUpdates: { "key": 숫자 })
 
-아래 순수 JSON으로만 응답하세요:
+[수행 불가 범위]
+화면 레이아웃/CSS 변경, DB SQL 스키마 변경, 배포 등 소스코드 수정만 "unsupported": true 로 응답하세요.
+
+순수 JSON으로만 응답하세요:
 {
   "unsupported": true 또는 false,
   "summary": "변경 내역 또는 수행 불가 사유 한국어 요약",
   "patch": {
     "supervision_daily_rate": 숫자 또는 null,
-    "turnkey_margin_rate": 소수(예 0.08) 또는 null,
+    "turnkey_margin_rate": 소수 또는 null,
     "lino_3t_price": 숫자 또는 null,
+    "unitPriceUpdates": { "key": 숫자 } 또는 null,
+    "erpItemUpdate": { "code": "FL-01", "tier": "std", "mat": 숫자, "lab": 숫자, "total": 숫자, "spec": null } 또는 null,
+    "addCatalogItem": { "tradeCode": "1100", "tradeName": "1100 내장목공사", "code": "WD-13", "name": "항목명", "spec": "규격", "unit": "식", "mat": 숫자, "lab": 숫자 } 또는 null,
     "addWoodItem": { "name": "항목명", "price": 숫자 } 또는 null
   }
 }`;
@@ -285,10 +337,7 @@ ${histText}
       'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent',
       {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-goog-api-key': apiKey
-        },
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
         body: JSON.stringify({
           contents: [{ parts: [{ text: prompt }] }],
           generationConfig: { responseMimeType: 'application/json' }
@@ -296,27 +345,67 @@ ${histText}
       }
     );
     const gJson = await gRes.json();
-    if (!gRes.ok) {
-      console.error('Admin Gemini API error:', JSON.stringify(gJson));
-      return res.status(502).json({ error: 'Gemini API error', detail: gJson?.error?.message || gJson });
-    }
-
+    if (!gRes.ok) return res.status(502).json({ error: 'Gemini API error', detail: gJson?.error?.message || gJson });
     const raw = gJson?.candidates?.[0]?.content?.parts?.[0]?.text || '';
     const result = JSON.parse(raw.replace(/```json|```/g, '').trim());
 
-    if (supabase && result?.patch) {
+    if (supabase && !result?.unsupported && result?.patch) {
       const p = result.patch;
-      const nextCfg = {
-        id: 'default',
-        supervision_daily_rate: p.supervision_daily_rate ?? currentCfg.supervision_daily_rate,
-        turnkey_margin_rate: p.turnkey_margin_rate ?? currentCfg.turnkey_margin_rate,
-        lino_3t_price: p.lino_3t_price ?? currentCfg.lino_3t_price,
-        extra_wood_items: p.addWoodItem
-          ? [...(currentCfg.extra_wood_items || []), p.addWoodItem]
-          : (currentCfg.extra_wood_items || []),
-        updated_at: new Date().toISOString()
-      };
-      await supabase.from('admin_config').upsert(nextCfg);
+      let nextWood = Array.isArray(currentCfg.extra_wood_items) ? [...currentCfg.extra_wood_items] : [];
+      if (p.addWoodItem && p.addWoodItem.name) {
+        nextWood.push({ name: String(p.addWoodItem.name), price: Number(p.addWoodItem.price) || 350000 });
+      }
+      if (p.unitPriceUpdates && typeof p.unitPriceUpdates === 'object' && Object.keys(p.unitPriceUpdates).length > 0) {
+        const prevUp = nextWood.find(x => x && x.__type === 'unit_prices') || { __type: 'unit_prices', prices: {}, specs: {} };
+        const cleanUpdates = {};
+        for (const [k, v] of Object.entries(p.unitPriceUpdates)) {
+          if (typeof v === 'number' && !isNaN(v) && v >= 0) cleanUpdates[k] = v;
+        }
+        nextWood = nextWood.filter(x => !(x && x.__type === 'unit_prices'));
+        nextWood.push({ __type: 'unit_prices', prices: { ...(prevUp.prices || {}), ...cleanUpdates }, specs: prevUp.specs || {} });
+      }
+      if (p.erpItemUpdate || p.addCatalogItem) {
+        const prevErp = nextWood.find(x => x && x.__type === 'erp_v68')?.data || {};
+        const overrides = { ...(prevErp.catalogOverrides || {}) };
+        const customItems = Array.isArray(prevErp.customCatalogItems) ? [...prevErp.customCatalogItems] : [];
+        if (p.erpItemUpdate && p.erpItemUpdate.code) {
+          const code = String(p.erpItemUpdate.code).toUpperCase();
+          const tier = p.erpItemUpdate.tier || 'std';
+          const prevOv = overrides[code] || {};
+          const curTier = prevOv[tier] || {};
+          const nextMat = typeof p.erpItemUpdate.mat === 'number' ? p.erpItemUpdate.mat : curTier.mat;
+          const nextLab = typeof p.erpItemUpdate.lab === 'number' ? p.erpItemUpdate.lab : curTier.lab;
+          overrides[code] = {
+            ...prevOv,
+            ...(p.erpItemUpdate.spec ? { spec: p.erpItemUpdate.spec } : {}),
+            [tier]: {
+              ...(typeof nextMat === 'number' ? { mat: nextMat } : {}),
+              ...(typeof nextLab === 'number' ? { lab: nextLab } : {}),
+              ...(typeof p.erpItemUpdate.total === 'number' && typeof nextMat !== 'number' && typeof nextLab !== 'number'
+                ? { mat: Math.round(p.erpItemUpdate.total * 0.55), lab: Math.round(p.erpItemUpdate.total * 0.45) }
+                : {})
+            }
+          };
+        }
+        if (p.addCatalogItem && p.addCatalogItem.name) {
+          const ci = p.addCatalogItem;
+          customItems.push({
+            tradeCode: String(ci.tradeCode || '1500'),
+            tradeName: String(ci.tradeName || `${ci.tradeCode || '1500'} 신규공사`),
+            code: String(ci.code || `EX-${Date.now().toString().slice(-3)}`),
+            name: String(ci.name),
+            spec: String(ci.spec || '현장 표준 규격'),
+            unit: String(ci.unit || '식'),
+            std: [Number(ci.mat) || 150000, Number(ci.lab) || 150000]
+          });
+        }
+        nextWood = nextWood.filter(x => !(x && x.__type === 'erp_v68'));
+        nextWood.push({ __type: 'erp_v68', data: { ...prevErp, catalogOverrides: overrides, customCatalogItems: customItems }, updatedAt: new Date().toISOString() });
+      }
+      if (p.supervision_daily_rate != null) currentCfg.supervision_daily_rate = p.supervision_daily_rate;
+      if (p.turnkey_margin_rate != null) currentCfg.turnkey_margin_rate = p.turnkey_margin_rate;
+      if (p.lino_3t_price != null) currentCfg.lino_3t_price = p.lino_3t_price;
+      await saveCfg(currentCfg, nextWood);
     }
 
     return res.status(200).json(result);
