@@ -16,7 +16,7 @@ function getBaseUrl(req) {
     const proto = req.headers['x-forwarded-proto'] || 'https';
     return `${proto}://${host}`;
   }
-  return 'https://interior-ai-peach.vercel.app';
+  return 'https://monoplan-interior.vercel.app';
 }
 
 function buildAlertMessage(type, payload = {}, reportUrl = '', adminUrl = '') {

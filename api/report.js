@@ -190,7 +190,7 @@ function calcTotals(detailedItems = [], marginRate = 0.07, includeVat = true) {
 
 function getBaseUrl(req) {
   const proto = req.headers['x-forwarded-proto'] || 'https';
-  const host = req.headers['x-forwarded-host'] || req.headers.host || 'interior-ai-peach.vercel.app';
+  const host = req.headers['x-forwarded-host'] || req.headers.host || 'monoplan-interior.vercel.app';
   return `${proto}://${host}`;
 }
 

@@ -51,6 +51,24 @@ export default async function handler(req, res) {
     });
   }
 
+
+  // v69: Reset all test consult logs, lead statuses, and old cron proposals (keeps ERP prices/settings intact)
+  if (action === 'reset_test_consults') {
+    try {
+      if (supabase) {
+        await supabase.from('consult_logs').delete().gt('id', 0);
+        const cfg = await loadCfg();
+        const rawWood = Array.isArray(cfg.extra_wood_items) ? cfg.extra_wood_items : [];
+        const cleaned = rawWood.filter(x => !(x && (x.__type === 'lead_statuses' || x.__type === 'cron_proposals')));
+        await saveCfg(cfg, cleaned);
+      }
+      return res.status(200).json({ ok: true, summary: '테스트 상담 기록·상태·기존 AI 제안이 모두 0건으로 초기화되었습니다. (단가표·설정은 유지)' });
+    } catch (err) {
+      console.error('reset_test_consults error:', err);
+      return res.status(500).json({ error: '상담 기록 초기화 실패', detail: String(err) });
+    }
+  }
+
   // v68: Save unified ERP state (73-item catalog overrides, dynamic items/trades, surveys, conditional questions)
   if (action === 'save_erp_state') {
     try {

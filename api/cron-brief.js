@@ -16,7 +16,7 @@ export default async function handler(req, res) {
   const isSilent = req.query?.silent === '1';
   const isForce = req.query?.force === '1';
 
-  const prodBase = (process.env.PUBLIC_APP_URL || 'https://interior-ai-peach.vercel.app').trim().replace(/\/$/, '');
+  const prodBase = (process.env.PUBLIC_APP_URL || 'https://monoplan-interior.vercel.app').trim().replace(/\/$/, '');
   const adminUrl = `${prodBase}/?admin=1`;
 
   let realLogs = [];
