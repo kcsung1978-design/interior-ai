@@ -1080,7 +1080,10 @@
         <div class="rounded-xl border border-emerald-200 bg-emerald-50/50 p-3 space-y-2">
           <div class="flex items-center justify-between gap-2">
             <span class="text-[11px] font-extrabold text-emerald-950">📋 고객 상담 기록 · 실측 요청함 (상태·메모 관리)</span>
-            <button id="btn-load-consult-logs" type="button" class="rounded-md border border-emerald-300 bg-white px-2 py-0.5 text-[10px] font-bold text-emerald-800 hover:bg-emerald-100">서버 기록 불러오기</button>
+            <div class="flex items-center gap-1.5">
+              <button id="btn-load-consult-logs" type="button" class="rounded-md border border-emerald-300 bg-white px-2 py-0.5 text-[10px] font-bold text-emerald-800 hover:bg-emerald-100">서버 기록 불러오기</button>
+              <button id="btn-reset-all-consults" type="button" class="rounded-md border border-rose-300 bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-rose-700 hover:bg-rose-100">🧹 테스트 기록 전체 리셋</button>
+            </div>
           </div>
           <div id="admin-consult-logs" class="chat-scroll max-h-36 space-y-1.5 overflow-y-auto text-[11px] text-slate-700">
             <div class="text-slate-400">상단 비밀번호 입력 후 [서버 기록 불러오기]를 누르면 고객 실측·상담 내역이 표시됩니다.</div>
@@ -7428,6 +7431,28 @@
       });
     }
     document.getElementById('btn-load-consult-logs')?.addEventListener('click', loadAdminConsultLogs);
+    document.getElementById('btn-reset-all-consults')?.addEventListener('click', async () => {
+      if (!confirm('지금까지 쌓인 모든 테스트 상담·실측 기록과 기존 AI 제안을 삭제하고 0건으로 리셋할까요?\n(단가표와 관리자 설정은 그대로 유지됩니다.)')) return;
+      const pass = document.getElementById('admin-passcode-input')?.value?.trim() || '';
+      try {
+        const res = await fetch('/api/admin-agent', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'reset_test_consults', passcode: pass })
+        });
+        const j = await res.json();
+        if (!res.ok) { alert(j.error || '초기화 실패'); return; }
+        try {
+          localStorage.removeItem('seonghyeon_survey_requests_v1');
+          localStorage.removeItem('monoplan_lead_statuses_v1');
+        } catch (_) {}
+        if (typeof showToast === 'function') showToast(j.summary || '전체 리셋 완료');
+        if (typeof loadSharedDbFromServer === 'function') await loadSharedDbFromServer();
+        await loadAdminConsultLogs();
+      } catch (e) {
+        alert('초기화 중 오류가 발생했습니다.');
+      }
+    });
 
   
     // --- USAGE GUIDE MODAL ---
@@ -7774,7 +7799,7 @@
 
     // --- v59: Quick 30s Estimate, Auto Budget Fit, Family Share (?preset=...), Admin Phone Presets ---
     (function initV59Features() {
-      const PROD_BASE_URL = 'https://interior-ai-peach.vercel.app';
+      const PROD_BASE_URL = 'https://monoplan-interior.vercel.app';
 
       function encodePresetState(d) {
         try {
