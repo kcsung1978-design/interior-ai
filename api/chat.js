@@ -1,9 +1,26 @@
 import { createClient } from '@supabase/supabase-js';
+import { lookupServerMaterials } from './_catalog-data.js';
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
 
-  const { question, currentStep, quoteState, matchedMaterials } = req.body || {};
+  const { question, currentStep, quoteState, matchedMaterials: clientMatched } = req.body || {};
+  let bomPriceMode = 'dealer';
+  let bomMatOverrides = {};
+  try {
+    if (process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY) {
+      const sb = createClient(process.env.SUPABASE_URL.trim(), process.env.SUPABASE_SERVICE_ROLE_KEY.trim());
+      const { data: cfgRow } = await sb.from('admin_config').select('extra_wood_items').eq('id', 'default').single();
+      const rawWood = Array.isArray(cfgRow?.extra_wood_items) ? cfgRow.extra_wood_items : [];
+      const erpRec = rawWood.find(x => x && x.__type === 'erp_v68' && x.data);
+      if (erpRec?.data) {
+        if (erpRec.data.bomPriceMode) bomPriceMode = erpRec.data.bomPriceMode;
+        if (erpRec.data.bomMatOverrides && typeof erpRec.data.bomMatOverrides === 'object') bomMatOverrides = erpRec.data.bomMatOverrides;
+      }
+    }
+  } catch (_) {}
+  const serverMatched = lookupServerMaterials(question, bomPriceMode, bomMatOverrides);
+  const matchedMaterials = serverMatched.length > 0 ? serverMatched : (Array.isArray(clientMatched) ? clientMatched : []);
   if (!question) return res.status(400).json({ error: 'question is required' });
 
   const apiKey = (process.env.GEMINI_API_KEY || '').trim();

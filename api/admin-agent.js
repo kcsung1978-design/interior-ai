@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import { ERP_TRADES, ERP_MASTER_ITEMS, DEFAULT_BOM_MATERIALS } from './_catalog-data.js';
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
@@ -36,6 +37,17 @@ export default async function handler(req, res) {
       lino_3t_price: cfg.lino_3t_price ?? 72000,
       extra_wood_items: nextWood,
       updated_at: new Date().toISOString()
+    });
+  }
+
+
+  // v69 Secure: Return protected 73-item catalog + 320-item material DB ONLY to authenticated admin
+  if (action === 'get_protected_catalog') {
+    return res.status(200).json({
+      ok: true,
+      trades: ERP_TRADES,
+      masterItems: ERP_MASTER_ITEMS,
+      bomMaterials: DEFAULT_BOM_MATERIALS
     });
   }
 
