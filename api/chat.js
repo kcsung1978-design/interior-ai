@@ -3,7 +3,7 @@ import { createClient } from '@supabase/supabase-js';
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
 
-  const { question, currentStep, quoteState } = req.body || {};
+  const { question, currentStep, quoteState, matchedMaterials } = req.body || {};
   if (!question) return res.status(400).json({ error: 'question is required' });
 
   const apiKey = (process.env.GEMINI_API_KEY || '').trim();
@@ -15,6 +15,9 @@ export default async function handler(req, res) {
 
 현재 상담 단계: [${currentStep || '일반 상담'}]
 현재 견적 상태: ${JSON.stringify(quoteState || {})}
+${Array.isArray(matchedMaterials) && matchedMaterials.length > 0 ? `[우리 회사 최신 자재·시공 단가표 매칭 결과 (일반 대리점 기준 · VAT 별도)]
+${matchedMaterials.map(m => `- ${m.name} (${m.unit}): ${Number(m.price || 0).toLocaleString()}원 [${m.cat || '자재'}]${m.note ? ' · ' + m.note : ''}`).join('\n')}
+※ 위 매칭 자재 단가가 있으면 반드시 이 실제 단가를 근거로 현실적인 자재비·옵션 추가 비용감을 안내하고, 자재비 외에 공종별 운반·양중비(1식) 및 시공 노무비가 별도 반영됨을 투명하게 설명하세요.` : ''}
 고객 질문/메시지: "${question}"
 
 반드시 아래 순수 JSON 형식으로만 응답하세요:
