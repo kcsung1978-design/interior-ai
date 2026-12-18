@@ -152,7 +152,7 @@
         <button type="button" onclick="document.getElementById('btn-open-usage-guide')?.click(); document.getElementById('mobile-nav-drawer')?.classList.add('hidden');" class="rounded-lg border border-stone-200 bg-white px-3 py-1.5 text-xs font-semibold text-stone-700">❓ 사용법</button>
         <button type="button" onclick="document.getElementById('btn-restart')?.click(); document.getElementById('mobile-nav-drawer')?.classList.add('hidden');" class="rounded-lg border border-stone-200 bg-white px-3 py-1.5 text-xs font-semibold text-stone-600">🔄 새 상담</button>
         <button id="btn-mobile-admin-drawer" type="button" onclick="document.getElementById('btn-admin-agent')?.click(); document.getElementById('mobile-nav-drawer')?.classList.add('hidden');" class="hidden rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-900">🛠️ 관리자 AI</button>
-        <button type="button" onclick="openConsultModalV74('provisional'); document.getElementById('mobile-nav-drawer')?.classList.add('hidden');" class="rounded-lg bg-amber-700 px-3 py-1.5 text-xs font-extrabold text-white">📅 착공 일정 가계약(10만)</button>
+        <button type="button" onclick="openConsultModalV74('provisional'); document.getElementById('mobile-nav-drawer')?.classList.add('hidden');" class="rounded-lg bg-amber-700 px-3 py-1.5 text-xs font-extrabold text-white">📅 착공 일정 가계약</button>
       </div>
     </div>
   </header>
@@ -170,7 +170,7 @@
 
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div class="bg-[#faf8f5] rounded-2xl p-4 space-y-2">
-          <h3 class="text-sm font-extrabold text-stone-900">01. 공정별 실비 투명 공개</h3>
+          <h3 class="text-sm font-extrabold text-stone-900">01. 공정별 투명 공개</h3>
           <p class="text-xs text-stone-600 leading-relaxed">
             철거, 목공, 필름, 도배, 바닥, 조명 등 모든 공정의 자재비와 인건비를 세부 항목별로 투명하게 공개합니다.
           </p>
@@ -219,93 +219,65 @@
       </div>
     </section>
 
-    <!-- 2. 대표 시공 실적 카드 (만수6동) -->
+    <!-- 2. 대표 시공 실적 카드 (용인 전원마을 45평 복층 단독주택) -->
     <section id="featured-card" class="portfolio-item bg-white rounded-3xl p-5 sm:p-6 border brand-border shadow-sm space-y-4" data-tags="40py full">
       <div class="flex items-center justify-between gap-2 flex-wrap">
         <div class="flex items-center gap-2">
           <span class="brand-brown text-white text-[11px] font-bold px-2.5 py-1 rounded-md">대표 시공 실적</span>
-          <span class="text-xs font-medium text-stone-500">Before / After 비교 시공 완료</span>
+          <span class="text-xs font-medium text-stone-500">Before / After 실제 시공 완료</span>
         </div>
-        <span class="text-xs text-stone-400 font-medium">공사기간: 2.5주</span>
+        <span class="text-xs text-stone-400 font-medium">공사기간: 약 4주</span>
       </div>
 
       <div>
-        <h2 class="text-lg sm:text-xl font-extrabold text-stone-900">인천 남동구 만수6동 아파트 48평형 (방 5개) 핵심 실속 올수리</h2>
-        <p class="text-xs sm:text-sm text-stone-500 mt-1">샷시·확장 제외 기존 구조 리폼 · 1,700만 원대 가성비 실속 시공 사례</p>
+        <h2 class="text-lg sm:text-xl font-extrabold text-stone-900">용인 전원마을 45평형 복층 단독주택 리모델링 (주방·거실)</h2>
+        <p class="text-xs sm:text-sm text-stone-500 mt-1">20여 년 된 노후 주택 결로·단열 보강 · 주방 아치 게이트 목공 · 화이트&amp;우드 실속 시공 사례</p>
       </div>
 
       <div class="grid grid-cols-2 gap-3">
         <div class="relative rounded-2xl overflow-hidden aspect-[4/3] bg-stone-100">
-          <img src="/portfolio/mansu_before.jpg" alt="시공 전 실제 현장" class="w-full h-full object-cover" />
+          <img src="/portfolio/mansu_before.jpg" alt="용인 전원마을 주방 시공 전" class="w-full h-full object-cover" />
           <span class="absolute top-2.5 left-2.5 bg-black/70 text-white text-[11px] font-bold px-2.5 py-0.5 rounded-md">Before</span>
         </div>
         <div class="relative rounded-2xl overflow-hidden aspect-[4/3] bg-stone-100">
-          <img src="/portfolio/mansu_after.jpg" alt="시공 후 실제 완공" class="w-full h-full object-cover" />
+          <img src="/portfolio/mansu_after.jpg" alt="용인 전원마을 주방 시공 후" class="w-full h-full object-cover" />
           <span class="absolute top-2.5 right-2.5 brand-brown text-white text-[11px] font-bold px-2.5 py-0.5 rounded-md">After</span>
         </div>
       </div>
 
       <div class="flex flex-wrap items-center gap-2 pt-1">
-        <span class="bg-amber-50 border border-amber-200/80 text-stone-900 text-xs font-extrabold px-3 py-1.5 rounded-lg">실제 공사비: 1,740만 원 (샷시·확장 제외)</span>
-        <span class="bg-stone-100 text-stone-700 text-xs font-semibold px-3 py-1.5 rounded-lg">모노플랜 표준견적</span>
+        <span class="bg-amber-50 border border-amber-200/80 text-stone-900 text-xs font-extrabold px-3 py-1.5 rounded-lg">실제 시공비: 4,000만 원대 (복층 전체 리모델링)</span>
+        <span class="bg-stone-100 text-stone-700 text-xs font-semibold px-3 py-1.5 rounded-lg">성현건설 직영 시공</span>
       </div>
 
       <div class="space-y-1.5">
         <p class="text-xs font-bold text-stone-700">주요 시공 항목</p>
         <div class="flex flex-wrap gap-1.5 text-[11px] text-stone-500">
-          <span class="bg-stone-50 border border-stone-200 px-2 py-0.5 rounded-md">#만수6동인테리어</span>
-          <span class="bg-stone-50 border border-stone-200 px-2 py-0.5 rounded-md">#48평형방5개</span>
-          <span class="bg-stone-50 border border-stone-200 px-2 py-0.5 rounded-md">#1700만원대올수리</span>
-          <span class="bg-stone-50 border border-stone-200 px-2 py-0.5 rounded-md">#인테리어필름리폼</span>
-          <span class="bg-stone-50 border border-stone-200 px-2 py-0.5 rounded-md">#실크도배</span>
+          <span class="bg-stone-50 border border-stone-200 px-2 py-0.5 rounded-md">#용인전원마을</span>
+          <span class="bg-stone-50 border border-stone-200 px-2 py-0.5 rounded-md">#45평단독주택</span>
+          <span class="bg-stone-50 border border-stone-200 px-2 py-0.5 rounded-md">#4000만원대리모델링</span>
+          <span class="bg-stone-50 border border-stone-200 px-2 py-0.5 rounded-md">#주방아치게이트</span>
+          <span class="bg-stone-50 border border-stone-200 px-2 py-0.5 rounded-md">#단열결로보강</span>
         </div>
       </div>
 
-      <button type="button" onclick="openDetailModal('mansu48')" class="w-full pt-3 border-t border-stone-100 flex items-center justify-between text-xs sm:text-sm font-bold brand-brown-text hover:opacity-80">
-        <span>상세 표준견적 및 전·중·후 시공 일지 보기</span>
+      <a href="https://blog.naver.com/seong2022/224406433633" target="_blank" rel="noopener noreferrer" class="w-full pt-3 border-t border-stone-100 flex items-center justify-between text-xs sm:text-sm font-bold brand-brown-text hover:opacity-80">
+        <span>용인 전원마을 45평 실제 시공 후기 블로그에서 보기</span>
         <span>→</span>
-      </button>
+      </a>
     </section>
 
-    <!-- 3. 추가 시공 실적 그리드 -->
-    <section id="portfolio-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-      <article class="portfolio-item bg-white rounded-3xl p-5 border brand-border shadow-sm flex flex-col justify-between space-y-3" data-tags="20py full">
-        <div class="space-y-2">
-          <div class="flex items-center justify-between text-xs">
-            <span class="font-bold brand-brown-text">20평대 · 올수리</span>
-            <span class="text-stone-400">공사기간: 2.5주</span>
-          </div>
-          <h3 class="font-extrabold text-base text-stone-900 truncate">25평형 화이트&amp;우드 실속 올수리</h3>
-          <p class="text-xs text-stone-500 truncate">화이트 실크도배·강마루·9mm 문선·매립 LED 조명·올수리</p>
-          <div class="grid grid-cols-2 gap-2 pt-1">
-            <div class="relative rounded-xl overflow-hidden aspect-[4/3] bg-stone-100">
-              <img src="/portfolio/py25_before.jpg" alt="25평형 시공 전" class="w-full h-full object-cover" />
-              <span class="absolute top-1.5 left-1.5 bg-black/70 text-white text-[10px] font-bold px-2 py-0.5 rounded">Before</span>
-            </div>
-            <div class="relative rounded-xl overflow-hidden aspect-[4/3] bg-stone-100">
-              <img src="/portfolio/py25_after.jpg" alt="25평형 시공 후" class="w-full h-full object-cover" />
-              <span class="absolute top-1.5 right-1.5 brand-brown text-white text-[10px] font-bold px-2 py-0.5 rounded">After</span>
-            </div>
-          </div>
-        </div>
-        <div class="space-y-2 pt-1">
-          <div class="flex items-center justify-between gap-2">
-            <span class="bg-amber-50 text-stone-900 text-xs font-extrabold px-2.5 py-1 rounded-lg">참고 공사비: 4,450만 원</span>
-            <button type="button" onclick="applyPortfolioCaseToQuote({pyeong:25,rooms:3,baths:1,budget:4450,name:'25평형 화이트&우드 실속 올수리'})" class="bg-stone-100 hover:bg-amber-100 text-stone-700 text-[11px] font-bold px-2.5 py-1 rounded-lg">우리 평형 표준견적</button>
-          </div>
-          <p class="text-[11px] text-stone-400">#25평올수리 #화이트우드인테리어 #신혼집인테리어</p>
-        </div>
-      </article>
-
+    <!-- 3. 추가 시공 실적 그리드 (실제 시공 현장 중심) -->
+    <section id="portfolio-grid" class="grid grid-cols-1 gap-4">
       <article class="portfolio-item bg-white rounded-3xl p-5 border brand-border shadow-sm flex flex-col justify-between space-y-3" data-tags="40py full">
         <div class="space-y-2">
           <div class="flex items-center justify-between text-xs">
-            <span class="font-bold brand-brown-text">40평대+ · 올수리</span>
-            <span class="text-stone-400">공사기간: 4주</span>
+            <span class="font-bold brand-brown-text">40평대+ · 복층 거실·박공천장</span>
+            <span class="text-stone-400">공사기간: 약 4주</span>
           </div>
-          <h3 class="font-extrabold text-base text-stone-900 truncate">용인 전원마을 45평형 복층 단독주택 리모델링</h3>
-          <p class="text-xs text-stone-500 truncate">단열·박공천장 목공 평탄화·실링팬·간접조명·화이트&amp;우드 맞춤 시공</p>
-          <div class="grid grid-cols-2 gap-2 pt-1">
+          <h3 class="font-extrabold text-base text-stone-900">용인 전원마을 45평형 복층 박공천장 · 거실 마감</h3>
+          <p class="text-xs text-stone-500">단열 보강·박공천장 목공 평탄화·실링팬·간접조명·화이트&amp;우드 맞춤 시공</p>
+          <div class="grid grid-cols-2 gap-3 pt-1">
             <div class="relative rounded-xl overflow-hidden aspect-[4/3] bg-stone-100">
               <img src="/portfolio/yongin_before.jpg" alt="용인 복층 시공 전" class="w-full h-full object-cover" />
               <span class="absolute top-1.5 left-1.5 bg-black/70 text-white text-[10px] font-bold px-2 py-0.5 rounded">Before</span>
@@ -317,67 +289,11 @@
           </div>
         </div>
         <div class="space-y-2 pt-1">
-          <div class="flex items-center justify-between gap-2">
-            <span class="bg-amber-50 text-stone-900 text-xs font-extrabold px-2.5 py-1 rounded-lg">참고 공사비: 6,800만 원</span>
-            <button type="button" onclick="applyPortfolioCaseToQuote({pyeong:45,rooms:4,baths:2,budget:6800,name:'용인 전원마을 45평형'})" class="bg-stone-100 hover:bg-amber-100 text-stone-700 text-[11px] font-bold px-2.5 py-1 rounded-lg">우리 평형 표준견적</button>
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <span class="bg-amber-50 text-stone-900 text-xs font-extrabold px-2.5 py-1 rounded-lg">실제 시공비: 4,000만 원대 (주방·복층 전체)</span>
+            <button type="button" onclick="applyPortfolioCaseToQuote({pyeong:42,rooms:4,baths:2,budget:4000,name:'용인 전원마을 45평형'})" class="bg-stone-100 hover:bg-amber-100 text-stone-700 text-[11px] font-bold px-2.5 py-1 rounded-lg">우리 평형 표준견적 계산하기 →</button>
           </div>
-          <p class="text-[11px] text-stone-400">#용인전원마을 #45평복층 #단독주택리모델링</p>
-        </div>
-      </article>
-
-      <article class="portfolio-item bg-white rounded-3xl p-5 border brand-border shadow-sm flex flex-col justify-between space-y-3" data-tags="30py full">
-        <div class="space-y-2">
-          <div class="flex items-center justify-between text-xs">
-            <span class="font-bold brand-brown-text">30평대 · 올수리</span>
-            <span class="text-stone-400">공사기간: 3주</span>
-          </div>
-          <h3 class="font-extrabold text-base text-stone-900 truncate">송도 센트럴시티 34평형 내추럴 화이트 올수리</h3>
-          <p class="text-xs text-stone-500 truncate">간접 우물조명·무몰딩 라인·9mm 문선·아치 게이트 시공</p>
-          <div class="grid grid-cols-2 gap-2 pt-1">
-            <div class="relative rounded-xl overflow-hidden aspect-[4/3] bg-stone-100">
-              <img src="/portfolio/songdo_before.jpg" alt="34평형 시공 전" class="w-full h-full object-cover" />
-              <span class="absolute top-1.5 left-1.5 bg-black/70 text-white text-[10px] font-bold px-2 py-0.5 rounded">Before</span>
-            </div>
-            <div class="relative rounded-xl overflow-hidden aspect-[4/3] bg-stone-100">
-              <img src="/portfolio/songdo_after.jpg" alt="34평형 시공 후" class="w-full h-full object-cover" />
-              <span class="absolute top-1.5 right-1.5 brand-brown text-white text-[10px] font-bold px-2 py-0.5 rounded">After</span>
-            </div>
-          </div>
-        </div>
-        <div class="space-y-2 pt-1">
-          <div class="flex items-center justify-between gap-2">
-            <span class="bg-amber-50 text-stone-900 text-xs font-extrabold px-2.5 py-1 rounded-lg">참고 공사비: 5,850만 원</span>
-            <button type="button" onclick="applyPortfolioCaseToQuote({pyeong:34,rooms:3,baths:2,budget:5850,name:'송도 센트럴시티 34평형'})" class="bg-stone-100 hover:bg-amber-100 text-stone-700 text-[11px] font-bold px-2.5 py-1 rounded-lg">우리 평형 표준견적</button>
-          </div>
-          <p class="text-[11px] text-stone-400">#송도인테리어 #34평올수리 #9mm문선</p>
-        </div>
-      </article>
-
-      <article class="portfolio-item bg-white rounded-3xl p-5 border brand-border shadow-sm flex flex-col justify-between space-y-3" data-tags="30py partial">
-        <div class="space-y-2">
-          <div class="flex items-center justify-between text-xs">
-            <span class="font-bold brand-brown-text">30평대 · 부분시공</span>
-            <span class="text-stone-400">공사기간: 10일</span>
-          </div>
-          <h3 class="font-extrabold text-base text-stone-900 truncate">마포 32평형 도배·바닥·필름·조명 부분시공</h3>
-          <p class="text-xs text-stone-500 truncate">입주 전 10일 완성 · 핵심 마감재 교체로 신축 분위기 연출</p>
-          <div class="grid grid-cols-2 gap-2 pt-1">
-            <div class="relative rounded-xl overflow-hidden aspect-[4/3] bg-stone-100">
-              <img src="/portfolio/mapo_before.jpg" alt="32평형 부분시공 전" class="w-full h-full object-cover" />
-              <span class="absolute top-1.5 left-1.5 bg-black/70 text-white text-[10px] font-bold px-2 py-0.5 rounded">Before</span>
-            </div>
-            <div class="relative rounded-xl overflow-hidden aspect-[4/3] bg-stone-100">
-              <img src="/portfolio/mapo_after.jpg" alt="32평형 부분시공 후" class="w-full h-full object-cover" />
-              <span class="absolute top-1.5 right-1.5 brand-brown text-white text-[10px] font-bold px-2 py-0.5 rounded">After</span>
-            </div>
-          </div>
-        </div>
-        <div class="space-y-2 pt-1">
-          <div class="flex items-center justify-between gap-2">
-            <span class="bg-amber-50 text-stone-900 text-xs font-extrabold px-2.5 py-1 rounded-lg">참고 공사비: 1,450만 원</span>
-            <button type="button" onclick="applyPortfolioCaseToQuote({pyeong:32,rooms:3,baths:2,budget:1450,name:'마포 32평형 부분시공'})" class="bg-stone-100 hover:bg-amber-100 text-stone-700 text-[11px] font-bold px-2.5 py-1 rounded-lg">우리 평형 표준견적</button>
-          </div>
-          <p class="text-[11px] text-stone-400">#32평부분수리 #도배장판필름 #가성비리모델링</p>
+          <p class="text-[11px] text-stone-400">#용인전원마을 #45평복층 #박공천장목공 #성현건설</p>
         </div>
       </article>
     </section>
@@ -531,6 +447,29 @@
       <!-- TAB 1: Quote Body -->
       <div id="view-quote" class="chat-scroll flex-1 min-h-0 space-y-4 overflow-y-auto p-4 sm:p-5 print-expand">
         <p id="quote-subtitle" class="text-xs text-slate-500">대화를 진행하거나 상단에서 아파트를 조회하면 공종별 사양과 금액이 즉시 반영됩니다.</p>
+        <!-- KPI Strip (v74: Clean 2-Card Turnkey + Duration/Per-Pyeong, Half-self hidden) -->
+        <div class="grid gap-3 sm:grid-cols-2">
+          <div id="kpi-card-turnkey" class="rounded-xl border border-blue-200 bg-blue-50/80 p-3.5 transition-all ring-2 ring-blue-500 shadow-sm">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-[11px] font-semibold text-blue-700">모노플랜 표준 턴키 예상 총액</span>
+              <span id="kpi-badge-turnkey" class="rounded-full bg-blue-600 px-1.5 py-0.5 text-[9.5px] font-bold text-white">현장관리·A/S 포함</span>
+            </div>
+            <div id="kpi-turnkey" class="mt-1 text-xl font-bold text-slate-900 tabular-nums">0원</div>
+            <div id="kpi-turnkey-sub" class="mt-0.5 text-[11px] text-slate-500">현장 관리비 포함 · VAT 10% 포함</div>
+          </div>
+          <div id="kpi-card-halfself" class="hidden">
+            <span id="kpi-badge-halfself" class="hidden"></span>
+            <div id="kpi-halfself">0원</div>
+            <div id="kpi-halfself-sub"></div>
+            <div id="kpi-savings">0원</div>
+          </div>
+          <div class="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+            <div class="text-[11px] font-semibold text-slate-600">예상 공사기간 · 평당가</div>
+            <div id="kpi-est-days" class="mt-1 text-xl font-bold text-stone-900 tabular-nums">평형 선택 대기</div>
+            <div id="kpi-per-pyeong" class="mt-0.5 text-[11px] text-slate-500">평당 0원 (표준 턴키 기준)</div>
+          </div>
+        </div>
+
         <!-- v74 Situation 3-Sec Quick Start + Unified Pyeong Bar -->
         <div id="quick-budget-bar" class="rounded-xl border border-stone-200 bg-stone-50/90 p-3 space-y-2.5 no-print">
           <div class="space-y-1.5">
@@ -538,7 +477,7 @@
               <span class="text-[11px] font-extrabold text-stone-900">⚡ 내 상황별 3초 빠른 견적</span>
               <button id="btn-share-quote-family" type="button" class="rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1 text-[11px] font-bold text-blue-800 hover:bg-blue-100">🔗 가족에게 견적 공유</button>
             </div>
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+            <div class="grid grid-cols-2 gap-1.5">
               <button type="button" data-v74-preset="full_std" class="btn-v74-preset rounded-lg border border-blue-200 bg-white px-2.5 py-2 text-left hover:bg-blue-50 hover:border-blue-400 transition">
                 <div class="text-[11px] font-extrabold text-slate-900">🏠 표준 올수리</div>
                 <div class="text-[10px] text-slate-500">샷시 포함 전체</div>
@@ -576,29 +515,6 @@
             <span class="text-[11px] text-stone-500">만 원</span>
             <button id="btn-auto-budget-fit" type="button" class="rounded-md bg-stone-800 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-stone-900">자동 조합 맞추기</button>
             <span id="budget-fit-result-msg" class="text-[10.5px] font-semibold text-emerald-700"></span>
-          </div>
-        </div>
-
-        <!-- KPI Strip (v74: Clean 2-Card Turnkey + Duration/Per-Pyeong, Half-self hidden) -->
-        <div class="grid gap-3 sm:grid-cols-2">
-          <div id="kpi-card-turnkey" class="rounded-xl border border-blue-200 bg-blue-50/80 p-3.5 transition-all ring-2 ring-blue-500 shadow-sm">
-            <div class="flex items-center justify-between gap-1">
-              <span class="text-[11px] font-semibold text-blue-700">모노플랜 표준 턴키 예상 총액</span>
-              <span id="kpi-badge-turnkey" class="rounded-full bg-blue-600 px-1.5 py-0.5 text-[9.5px] font-bold text-white">현장관리·A/S 포함</span>
-            </div>
-            <div id="kpi-turnkey" class="mt-1 text-xl font-bold text-slate-900 tabular-nums">0원</div>
-            <div id="kpi-turnkey-sub" class="mt-0.5 text-[11px] text-slate-500">현장 관리비 포함 · VAT 10% 포함</div>
-          </div>
-          <div id="kpi-card-halfself" class="hidden">
-            <span id="kpi-badge-halfself" class="hidden"></span>
-            <div id="kpi-halfself">0원</div>
-            <div id="kpi-halfself-sub"></div>
-            <div id="kpi-savings">0원</div>
-          </div>
-          <div class="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
-            <div class="text-[11px] font-semibold text-slate-600">예상 공사기간 · 평당가</div>
-            <div id="kpi-est-days" class="mt-1 text-xl font-bold text-stone-900 tabular-nums">평형 선택 대기</div>
-            <div id="kpi-per-pyeong" class="mt-0.5 text-[11px] text-slate-500">평당 0원 (표준 턴키 기준)</div>
           </div>
         </div>
 
@@ -651,20 +567,20 @@
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h4 class="text-xs font-extrabold text-stone-900">💬 이 예산·조건으로 1:1 맞춤 상담을 받아보세요</h4>
-              <p id="quote-survey-cta-desc" class="text-[11px] text-stone-600 mt-0.5">먼저 무료 비대면 1차 상담으로 예산과 일정을 맞춘 뒤, 가계약(10만 원 · 본계약 100% 차감) 후 정밀 실측을 진행합니다.</p>
+              <p id="quote-survey-cta-desc" class="text-[11px] text-stone-600 mt-0.5">먼저 무료 비대면 1차 상담으로 예산과 일정을 맞춘 뒤, 가계약(본계약 시 100% 차감) 후 정밀 실측을 진행합니다.</p>
             </div>
             <div class="flex flex-wrap items-center gap-1.5">
               <button id="btn-request-survey-from-quote" type="button" disabled class="rounded-xl px-4 py-2 text-xs font-extrabold transition bg-stone-200 text-stone-400 cursor-not-allowed">
                 견적 확인 후 1:1 상담
               </button>
               <button type="button" onclick="openConsultModalV74('provisional')" class="rounded-xl border border-amber-400 bg-white px-3 py-2 text-xs font-extrabold text-amber-900 hover:bg-amber-50 cursor-pointer">
-                📅 착공 일정 가계약 (10만)
+                📅 착공 일정 가계약
               </button>
             </div>
           </div>
           <div class="grid grid-cols-3 gap-1.5 pt-2 border-t border-amber-200/70 text-[10.5px] text-stone-700">
             <div class="rounded-lg bg-white/80 px-2.5 py-1.5"><strong class="text-amber-800">Step 1.</strong> 무료 비대면 1차 상담</div>
-            <div class="rounded-lg bg-white/80 px-2.5 py-1.5"><strong class="text-amber-800">Step 2.</strong> 실측·일정 가계약 (10만)</div>
+            <div class="rounded-lg bg-white/80 px-2.5 py-1.5"><strong class="text-amber-800">Step 2.</strong> 실측·일정 가계약</div>
             <div class="rounded-lg bg-white/80 px-2.5 py-1.5"><strong class="text-amber-800">Step 3.</strong> 정밀 실측 · 확정 견적</div>
           </div>
         </div>
@@ -714,23 +630,23 @@
         <!-- v74 Guide 2: Popular Budget Tiers (3 options for current pyeong) -->
         <div id="v74-budget-tier-box" class="rounded-2xl border border-slate-200 bg-white p-3.5 space-y-2.5 shadow-sm">
           <div>
-            <div class="text-xs font-extrabold text-slate-900">💰 같은 평형대 예산별 인기 조합 3선</div>
-            <p class="text-[11px] text-slate-500 mt-0.5">원하시는 예산대를 누르면 견적서에 즉시 반영되어 총액을 바로 체감하실 수 있습니다.</p>
+            <div class="text-xs font-extrabold text-slate-900">🏠 우리 집 스타일별 인기 시공 구성 3선</div>
+            <p class="text-[11px] text-slate-500 mt-0.5">원하시는 시공 방향을 누르면 견적서에 즉시 반영됩니다.</p>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
             <button type="button" data-v74-tier="basic" class="btn-v74-tier rounded-xl border border-slate-200 bg-slate-50 p-3 text-left hover:border-emerald-400 hover:bg-emerald-50/50 transition">
               <div class="flex items-center justify-between"><span class="text-xs font-extrabold text-slate-900">🌿 실속 가성비형</span><span class="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800">추천</span></div>
-              <div id="v74-tier-basic-price" class="mt-1 text-sm font-extrabold text-emerald-700 tabular-nums">3,000만 원대~</div>
+              <div id="v74-tier-basic-price" class="mt-1 text-sm font-extrabold text-emerald-700 tabular-nums">합리적 핵심 리폼</div>
               <div class="mt-0.5 text-[10.5px] text-slate-500">핵심 마감·필름·도배·바닥 중심</div>
             </button>
             <button type="button" data-v74-tier="standard" class="btn-v74-tier rounded-xl border-2 border-blue-500 bg-blue-50/50 p-3 text-left hover:bg-blue-50 transition">
               <div class="flex items-center justify-between"><span class="text-xs font-extrabold text-slate-900">🏠 표준 올수리형</span><span class="rounded-full bg-blue-600 px-2 py-0.5 text-[10px] font-bold text-white">인기 1위</span></div>
-              <div id="v74-tier-std-price" class="mt-1 text-sm font-extrabold text-blue-700 tabular-nums">5,000만 원대~</div>
+              <div id="v74-tier-std-price" class="mt-1 text-sm font-extrabold text-blue-700 tabular-nums">균형 잡힌 표준 올수리</div>
               <div class="mt-0.5 text-[10.5px] text-slate-500">샷시·욕실·주방·도배·마루 표준</div>
             </button>
             <button type="button" data-v74-tier="premium" class="btn-v74-tier rounded-xl border border-indigo-200 bg-indigo-50/30 p-3 text-left hover:border-indigo-400 hover:bg-indigo-50/60 transition">
               <div class="flex items-center justify-between"><span class="text-xs font-extrabold text-slate-900">💎 호텔식 프리미엄</span><span class="rounded-full bg-indigo-100 px-2 py-0.5 text-[10px] font-bold text-indigo-800">고급</span></div>
-              <div id="v74-tier-prem-price" class="mt-1 text-sm font-extrabold text-indigo-700 tabular-nums">6,500만 원대~</div>
+              <div id="v74-tier-prem-price" class="mt-1 text-sm font-extrabold text-indigo-700 tabular-nums">디테일 강조 프리미엄</div>
               <div class="mt-0.5 text-[10.5px] text-slate-500">무몰딩·라인조명·프리미엄 마감</div>
             </button>
           </div>
@@ -801,7 +717,7 @@
         <div class="rounded-2xl border border-amber-200 bg-[#fbf7f0] p-3.5 flex flex-wrap items-center justify-between gap-2 no-print">
           <div>
             <div class="text-xs font-extrabold text-stone-900">💬 도면·시공가이드 확인이 끝나셨나요?</div>
-            <div class="text-[11px] text-stone-600 mt-0.5">무료 1차 비대면 상담 후 가계약(10만 원)으로 정밀 실측 일정을 잡아드립니다.</div>
+            <div class="text-[11px] text-stone-600 mt-0.5">무료 1차 비대면 상담 후 가계약으로 정밀 실측 및 착공 일정을 잡아드립니다.</div>
           </div>
           <button type="button" onclick="openConsultModalV74('consult')" class="rounded-xl brand-brown px-4 py-2 text-xs font-extrabold text-white shadow-sm hover:opacity-95 cursor-pointer">💬 1:1 맞춤 상담</button>
         </div>
@@ -922,14 +838,14 @@
           <div class="flex flex-wrap items-start justify-between gap-2">
             <div>
               <div class="inline-flex items-center gap-1 rounded-full bg-amber-800 px-2 py-0.5 text-[10px] font-extrabold text-white">STEP 3 · 착공 일정 선점</div>
-              <div class="text-sm font-extrabold text-stone-900 mt-1">📅 이 디자인으로 착공 일정 우선 예약 (실측 가계약 10만 원)</div>
+              <div class="text-sm font-extrabold text-stone-900 mt-1">📅 이 디자인으로 착공 일정 우선 예약 (실측 가계약)</div>
               <div class="text-[11px] text-stone-700 mt-0.5 leading-relaxed">
-                ① 희망 입주일 착공 일정 선점 · ② 현장 정밀 실측 &amp; 확정 견적서·맞춤 공정표 제공 · ③ <strong>본계약 시 10만 원 100% 공사비 차감</strong>
+                ① 희망 입주일 착공 일정 선점 · ② 현장 정밀 실측 &amp; 확정 견적서·맞춤 공정표 제공 · ③ <strong>본계약 시 가계약금 100% 공사비 차감</strong>
               </div>
               <div class="text-[10.5px] text-stone-500 mt-1">※ 현장 실측·설계 착수 전 취소 시 100% 환불 / 착수 후 미진행 시 실측 실비 정산 (접수 후 확인 통화 → 모두싸인 전자서명 진행)</div>
             </div>
             <div class="flex flex-wrap gap-1.5 shrink-0">
-              <button type="button" onclick="openConsultModalV74('provisional')" class="rounded-xl brand-brown px-4 py-2 text-xs font-extrabold text-white shadow-sm hover:opacity-95 cursor-pointer">📅 가계약(10만) 일정 예약</button>
+              <button type="button" onclick="openConsultModalV74('provisional')" class="rounded-xl brand-brown px-4 py-2 text-xs font-extrabold text-white shadow-sm hover:opacity-95 cursor-pointer">📅 착공 일정 가계약 예약</button>
               <button type="button" onclick="openConsultModalV74('consult')" class="rounded-xl border border-stone-300 bg-white px-3 py-2 text-xs font-bold text-stone-800 hover:bg-stone-50 cursor-pointer">💬 먼저 무료 상담</button>
             </div>
           </div>
@@ -1395,7 +1311,7 @@
   <div id="detail-modal" class="hidden fixed inset-0 bg-black/55 z-50 flex items-center justify-center p-4 no-print">
     <div class="bg-white rounded-3xl max-w-lg w-full p-6 space-y-4 max-h-[85vh] overflow-y-auto shadow-xl">
       <div class="flex items-center justify-between border-b border-stone-100 pb-3">
-        <h3 class="font-extrabold text-base text-stone-900">인천 만수6동 아파트 표준견적 상세</h3>
+        <h3 class="font-extrabold text-base text-stone-900">용인 전원마을 45평 단독주택 시공 상세</h3>
         <button type="button" onclick="closeDetailModal()" class="text-stone-400 hover:text-stone-800 text-lg">✕</button>
       </div>
       <div class="space-y-2 text-xs text-stone-700">
@@ -1411,7 +1327,7 @@
         ※ 59평형 전체 철거·9mm 문선 9세트·가벽 신설 확장 사양은 실시공비 25,400,000원(VAT 별도) 기준으로 별도 산출됩니다.
       </p>
       <div class="flex gap-2">
-        <button type="button" onclick="closeDetailModal(); applyPortfolioCaseToQuote({pyeong:48,rooms:5,baths:2,budget:1740,name:'인천 만수6동 아파트 48평형'});" class="flex-1 py-2.5 rounded-xl brand-brown text-white text-xs font-bold">이 사례 조건으로 내 견적 계산하기</button>
+        <button type="button" onclick="closeDetailModal(); applyPortfolioCaseToQuote({pyeong:42,rooms:4,baths:2,budget:4000,name:'용인 전원마을 45평형'});" class="flex-1 py-2.5 rounded-xl brand-brown text-white text-xs font-bold">이 사례 조건으로 내 견적 계산하기</button>
         <button type="button" onclick="closeDetailModal()" class="px-4 py-2.5 rounded-xl brand-dark text-white text-xs font-bold">닫기</button>
       </div>
     </div>
@@ -1425,7 +1341,7 @@
         <button type="button" onclick="closeRegisterModal()" class="text-stone-400 hover:text-stone-800">✕</button>
       </div>
       <div class="space-y-2.5 text-xs">
-        <input id="reg-title" type="text" placeholder="현장 제목 (예: 인천 만수6동 59평형 빈집 올수리)" class="w-full px-3 py-2.5 border border-stone-200 rounded-xl" />
+        <input id="reg-title" type="text" placeholder="현장 제목 (예: 용인 전원마을 45평형 복층 리모델링)" class="w-full px-3 py-2.5 border border-stone-200 rounded-xl" />
         <input id="reg-price" type="text" placeholder="총 견적 금액 (예: 2,540만 원)" class="w-full px-3 py-2.5 border border-stone-200 rounded-xl" />
         <input id="reg-desc" type="text" placeholder="한 줄 요약 (예: 9mm 문선 9세트·3.2T 장판·실크+합지)" class="w-full px-3 py-2.5 border border-stone-200 rounded-xl" />
       </div>
@@ -1439,7 +1355,7 @@
       <div class="flex items-center justify-between brand-dark px-5 py-3.5 text-white">
         <div>
           <h3 id="survey-modal-title" class="text-sm font-bold">💬 모노플랜 1:1 비대면 맞춤 상담</h3>
-          <p id="survey-modal-sub" class="text-[11px] text-stone-300">1차 비대면 상담 후 가계약(10만 원 · 본계약 100% 차감)으로 정밀 실측을 진행합니다</p>
+          <p id="survey-modal-sub" class="text-[11px] text-stone-300">1차 비대면 상담 후 가계약(본계약 시 100% 차감)으로 정밀 실측을 진행합니다</p>
         </div>
         <button id="btn-close-survey" type="button" class="rounded-lg bg-stone-800 px-2.5 py-1 text-xs font-semibold text-stone-200 hover:bg-stone-700">닫기</button>
       </div>
@@ -1447,12 +1363,12 @@
         <input id="survey-req-mode" type="hidden" value="consult" />
         <div class="grid grid-cols-2 gap-1.5 rounded-xl bg-stone-100 p-1">
           <button type="button" id="btn-mode-consult" onclick="setSurveyModeV74('consult')" class="rounded-lg bg-white py-1.5 text-[11px] font-extrabold text-stone-900 shadow-sm">💬 1:1 비대면 상담 (무료)</button>
-          <button type="button" id="btn-mode-provisional" onclick="setSurveyModeV74('provisional')" class="rounded-lg py-1.5 text-[11px] font-bold text-stone-600 hover:text-stone-900">📅 실측·일정 가계약 (10만)</button>
+          <button type="button" id="btn-mode-provisional" onclick="setSurveyModeV74('provisional')" class="rounded-lg py-1.5 text-[11px] font-bold text-stone-600 hover:text-stone-900">📅 실측·일정 가계약</button>
         </div>
         <div id="survey-provisional-notice" class="hidden rounded-xl border border-amber-300 bg-amber-50/90 p-2.5 text-[11px] text-amber-950 leading-relaxed space-y-1">
-          <div class="font-extrabold">📅 실측·착공 일정 우선 예약 (가계약금 10만 원)</div>
+          <div class="font-extrabold">📅 실측·착공 일정 우선 예약 (가계약 · 금액 상담 안내)</div>
           <div>• 희망 입주일 착공 선점 + 정밀 실측 방문 + 확정 견적서·맞춤 공정표 제공</div>
-          <div>• <strong>본계약 시 10만 원 100% 공사비 차감</strong> · 실측 착수 전 취소 시 100% 환불</div>
+          <div>• <strong>본계약 시 가계약금 100% 공사비 차감</strong> · 실측 착수 전 취소 시 100% 환불</div>
           <div class="text-[10.5px] text-amber-800">※ 사이트에서 바로 결제되지 않습니다. 접수 후 확인 통화 및 모두싸인 전자서명으로 안전하게 진행됩니다.</div>
         </div>
         <div id="survey-quote-snapshot" class="rounded-xl border border-amber-200 bg-amber-50 p-2.5 text-[11px] font-bold text-stone-800"></div>
@@ -1494,7 +1410,7 @@
             <a id="btn-view-survey-report" href="#" target="_blank" rel="noopener noreferrer" class="hidden rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-[11px] font-bold text-stone-800 hover:bg-stone-100">📄 견적서 보기</a>
           </div>
           <div id="survey-provisional-upsell" class="mt-2 rounded-lg border border-amber-300 bg-amber-50 p-2.5 text-[11px] text-amber-950 flex flex-wrap items-center justify-between gap-2">
-            <span><strong>📅 원하는 입주일이 빠듯하신가요?</strong> 가계약 10만 원(본계약 100% 차감)으로 실측·착공 일정을 먼저 확보하실 수 있습니다.</span>
+            <span><strong>📅 원하는 입주일이 빠듯하신가요?</strong> 실측·착공 일정 가계약(본계약 시 100% 차감)으로 원하는 입주 일정을 먼저 확보하실 수 있습니다.</span>
             <button type="button" onclick="setSurveyModeV74('provisional')" class="rounded-lg bg-amber-800 px-2.5 py-1 text-[11px] font-extrabold text-white hover:bg-amber-900 shrink-0">가계약 예약으로 전환</button>
           </div>
         </div>
@@ -3298,13 +3214,9 @@
       const weeks = estD <= 14 ? '1~2주' : estD <= 22 ? '3주 내외' : estD <= 30 ? '4~5주' : '5~6주';
       const durEl = document.getElementById('v74-duration-text');
       if (durEl) durEl.textContent = `${pyVal}평 기준 예상 공사기간: 약 ${estD}일 (${weeks} 소요)`;
-      const basePerPy = 175;
-      const bMin = Math.round((pyVal * basePerPy * 0.65) / 100) * 100;
-      const sMin = Math.round((pyVal * basePerPy * 1.0) / 100) * 100;
-      const pMin = Math.round((pyVal * basePerPy * 1.28) / 100) * 100;
-      const elB = document.getElementById('v74-tier-basic-price'); if (elB) elB.textContent = `${bMin.toLocaleString()}만 원대~`;
-      const elS = document.getElementById('v74-tier-std-price'); if (elS) elS.textContent = `${sMin.toLocaleString()}만 원대~`;
-      const elP = document.getElementById('v74-tier-prem-price'); if (elP) elP.textContent = `${pMin.toLocaleString()}만 원대~`;
+      const elB = document.getElementById('v74-tier-basic-price'); if (elB) elB.textContent = `${pyVal}평 실속 핵심 리폼`;
+      const elS = document.getElementById('v74-tier-std-price'); if (elS) elS.textContent = `${pyVal}평 표준 올수리`;
+      const elP = document.getElementById('v74-tier-prem-price'); if (elP) elP.textContent = `${pyVal}평 호텔식 프리미엄`;
 
       document.querySelectorAll('.fp-concept-card').forEach(card => {
         card.addEventListener('click', () => {
@@ -4444,7 +4356,7 @@
       { keywords: ['장판', '3t', '3.0t', '4.5t', '5t', '2.2t', '1.8t'], topic: '1000 바닥(장판 두께별)', answer: '장판은 두께에 따라 쿠션감과 가격이 달라집니다.\n• **1.8T(평당 3.6만):** 임대·최소 비용용\n• **2.2T(평당 4.2만):** 가장 대중적인 실속 표준\n• **3.0T~3.2T(평당 5.8만):** 층간소음 완화·보행감 우수\n• **4.5T~5.0T(평당 7.8만):** 강마루급 두께·고급 모노륨\n원하시는 두께(예: `"장판 3T로 해주세요"`)를 입력하시면 단가에 바로 반영됩니다.' },
       { keywords: ['원목마루', '강마루', '포세린', '바닥'], topic: '1000 바닥재 비교', answer: '바닥재는 **장판 2.2T**(4.2만) · **강화마루**(7.8만) · **친환경 강마루**(10.5만) · **포세린 타일**(21.5만) · **원목마루**(27만) 중 선택 가능하며, 국내 아파트는 내구성과 열전도율이 좋은 **강마루** 비중이 가장 높습니다.' },
       { keywords: ['실크', '합지', '디아망', '도배', '벽지'], topic: '1100 도배 벽지', answer: '**광폭 합지**(평당 4.8만)는 경제적이지만 이음매가 보일 수 있고, **친환경 실크**(11.1만)는 이음매가 깔끔하고 오염 관리가 쉽습니다. **프리미엄 실크(디아망 등, 16.5만)**는 두께감이 있어 구축 벽면 요철 커버에 좋습니다.' },
-      { keywords: ['반셀프', '턴키', '감리'], topic: '반셀프 vs 턴키·감리비', answer: '**턴키**는 업체가 전체 공정·하자를 책임지는 대신 업체 이윤(7%)과 부가세(10%)가 붙습니다. **반셀프**는 직영 발주로 비용을 줄일 수 있으며, 직접 감리가 부담되면 **현장 감리비(예상 공기 × 일 13만 원)**를 포함해 계산할 수 있습니다.' },
+      { keywords: ['반셀프', '턴키', '감리'], topic: '반셀프 vs 턴키·감리비', answer: '모노플랜 표준 턴키는 공정 관리와 품질 감리를 책임지는 **현장 관리비**와 부가세(10%)가 포함됩니다. 입주 후에 발생되는 시공 하자는 계약 기준에 따라 보증하며, 생활·이사 중 파손이나 기간 경과 건은 실비 청구로 진행합니다.' },
       { keywords: ['목문', '방문', '문틀'], topic: '1200 목공사(목문)', answer: '**목문(방문·문틀) 및 목수 인건비**는 200 창호공사가 아닌 **1200 목공사**에 포함됩니다. 문틀 상태가 좋다면 목문 교체를 끄고 **시트 필름(1400)**으로 리폼해 비용을 절감할 수 있습니다.' },
       { keywords: ['등박스', '단내림', '에어컨', '목공'], topic: '1200 목공(등박스·단내림)', answer: '**간접등박스**(약 85만~150만 원)와 **에어컨 단내림**(개소당 15만~25만 원, 표준 20만 원 · 3~4개소 약 60만~80만 원)은 **1200 목공사**에서 복수 선택할 수 있습니다.' },
       { keywords: ['샷시', '창호', '확장', 'kcc', 'lx', '지인'], topic: '200 창호·100 확장', answer: '샷시 브랜드는 주로 **KCC(표준/실속)**와 **LX Z:IN(프리미엄·슈퍼세이브)**를 많이 쓰며, 5단계에서 거실·안방·작은방 등 **부위별로 복수 선택**하실 수 있습니다.' },
@@ -5160,7 +5072,7 @@
       const cfg = loadAiConfig();
       if (!cfg.apiKey) return null;
       const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${cfg.model}:generateContent?key=${encodeURIComponent(cfg.apiKey)}`;
-      const prompt = `당신은 한국 아파트 인테리어 '박목수의 열린견적서' 및 '셀.인. My Home' 기준 AI 상담사입니다.
+      const prompt = `당신은 서울·수도권 아파트 리모델링 '모노플랜(MONOPLAN)' 투명 표준견적 기준 AI 상담사입니다.
 현재 단계: [${currentQ.title}]
 현재 견적 상태: ${JSON.stringify({ pyeong: data.pyeong, age: data.age, floorType: data.floorType, floorThickness: data.floorThickness, wallType: data.wallType, grade: data.grade, mode: data.mode })}
 사용자 질문: "${txt}"
@@ -7422,7 +7334,7 @@
         const restoreUrl = restoreToken ? `${PROD_BASE_URL}/?preset=${encodeURIComponent(restoreToken)}` : PROD_BASE_URL;
         window.__v74LastRestoreUrl = restoreUrl;
         const headerTag = reqMode === 'provisional'
-          ? '[모노플랜 실측·착공 일정 가계약(10만 원) 예약]'
+          ? '[모노플랜 실측·착공 일정 가계약 예약]'
           : '[모노플랜 1:1 비대면 맞춤 상담 신청]';
         lastCopiedSurveyText = [
           headerTag,
@@ -7430,7 +7342,7 @@
           `• 현장주소: ${req.address}`,
           `• 평형/구조: ${req.pyeong} (방${req.rooms}·욕실${req.baths}) / 희망일: ${req.date || '협의'}`,
           `• 예상견적: 표준 턴키 ${req.turnkeyText}`,
-          reqMode === 'provisional' ? '• 예약구분: 실측·착공 일정 우선 예약 (가계약금 10만 원 · 본계약 시 100% 차감)' : '',
+          reqMode === 'provisional' ? '• 예약구분: 실측·착공 일정 우선 예약 (본계약 시 가계약금 100% 차감 · 금액 상담 안내)' : '',
           req.memo ? `• 요청사항: ${req.memo}` : '',
           `• 🔗 내 견적 이어보기 전용 링크:\n${restoreUrl}`,
           reportUrl ? `• 📄 상세 견적서 보기:\n${reportUrl}` : ''
@@ -7440,7 +7352,7 @@
         const succTitleEl = document.getElementById('survey-success-title');
         if (succTitleEl) {
           succTitleEl.textContent = reqMode === 'provisional'
-            ? '✅ 실측·착공 일정 가계약(10만 원) 예약 접수 완료!'
+            ? '✅ 실측·착공 일정 가계약 예약 접수 완료!'
             : '✅ 1:1 맞춤 상담 접수 완료! 내 견적 복원 링크도 저장되었습니다.';
         }
 
@@ -7461,7 +7373,7 @@
         }
 
         document.getElementById('survey-success-box').classList.remove('hidden');
-        if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = (document.getElementById('survey-req-mode')?.value === 'provisional') ? '가계약(10만 원) 일정 예약 접수' : '1:1 맞춤 상담 신청'; }
+        if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = (document.getElementById('survey-req-mode')?.value === 'provisional') ? '실측·착공 일정 가계약 접수' : '1:1 맞춤 상담 신청'; }
         if (typeof appendBotMsg === 'function') {
           appendBotMsg(`📐 **견적 확인 후 방문 실측 접수 완료**\n- ${req.snapshot}\n- 성함/연락처: ${req.name} (${req.phone})\n- 현장: ${req.address}${reportUrl ? `\n- 견적서 문서 링크: ${reportUrl}` : ''}`);
         }
@@ -11256,15 +11168,15 @@
       const bProv = document.getElementById('btn-mode-provisional');
       if (hiddenEl) hiddenEl.value = m;
       if (m === 'provisional') {
-        if (titleEl) titleEl.textContent = '📅 실측·착공 일정 가계약 (10만 원) 예약';
-        if (subEl) subEl.textContent = '본계약 진행 시 10만 원 100% 차감 · 착수 전 100% 환불';
+        if (titleEl) titleEl.textContent = '📅 실측·착공 일정 가계약 예약';
+        if (subEl) subEl.textContent = '본계약 진행 시 가계약금 100% 차감 · 착수 전 100% 환불';
         if (noticeEl) noticeEl.classList.remove('hidden');
-        if (submitEl) submitEl.textContent = '가계약(10만 원) 일정 예약 접수';
+        if (submitEl) submitEl.textContent = '실측·착공 일정 가계약 접수';
         if (bProv) bProv.className = 'rounded-lg bg-amber-800 py-1.5 text-[11px] font-extrabold text-white shadow-sm';
         if (bConsult) bConsult.className = 'rounded-lg py-1.5 text-[11px] font-bold text-stone-600 hover:text-stone-900';
       } else {
         if (titleEl) titleEl.textContent = '💬 모노플랜 1:1 비대면 맞춤 상담';
-        if (subEl) subEl.textContent = '1차 비대면 상담 후 가계약(10만 원 · 본계약 100% 차감)으로 정밀 실측을 진행합니다';
+        if (subEl) subEl.textContent = '1차 비대면 상담 후 가계약(본계약 시 100% 차감)으로 정밀 실측을 진행합니다';
         if (noticeEl) noticeEl.classList.add('hidden');
         if (submitEl) submitEl.textContent = '1:1 맞춤 상담 신청';
         if (bConsult) bConsult.className = 'rounded-lg bg-white py-1.5 text-[11px] font-extrabold text-stone-900 shadow-sm';
