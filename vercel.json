@@ -12,15 +12,11 @@
     },
     {
       "source": "/promo",
-      "destination": "/public/promo.html"
-    },
-    {
-      "source": "/promo.html",
-      "destination": "/public/promo.html"
+      "destination": "/promo.html"
     },
     {
       "source": "/(.*)",
-      "destination": "/public/index.html"
+      "destination": "/index.html"
     }
   ]
 }
