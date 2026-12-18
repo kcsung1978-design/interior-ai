@@ -1,0 +1,2231 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>모노플랜 MONOPLAN | 투명 표준견적 아파트 리모델링</title>
+  <meta name="description" content="서울·수도권 아파트 리모델링 14개 공정 투명 표준견적. 평형별 예상 공사비와 공정 비중을 바로 확인해 보세요." />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="모노플랜 MONOPLAN | 30초 무료 AI 가견적 · 투명 표준견적" />
+  <meta property="og:description" content="인테리어가 처음이어도 쉽게 이해하는 14개 공정 표준 시공 구조와 평형별 예상 공사비를 확인해 보세요." />
+  <meta property="og:url" content="https://monoplan-interior.vercel.app/promo" />
+  <meta property="og:image" content="https://monoplan-interior.vercel.app/og-banner.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600;700;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-ivory: #f6f4ef;
+      --bg-ivory-deep: #efeae0;
+      --espresso: #231914;
+      --espresso-soft: #3a2c24;
+      --terracotta: #8c4a19;
+      --terracotta-hover: #733b12;
+      --terracotta-soft: rgba(140, 74, 25, 0.09);
+      --cream: #fbf7f0;
+      --border: #e9e4db;
+      --border-strong: #d8d0c2;
+      --text-body: #1c1917;
+      --text-muted: #5f564f;
+      --text-subtle: #7e746b;
+      --shadow-sm: 0 2px 10px rgba(35, 25, 20, 0.04);
+      --shadow-md: 0 12px 32px rgba(35, 25, 20, 0.06);
+      --shadow-lg: 0 20px 50px rgba(35, 25, 20, 0.09);
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --radius-lg: 24px;
+      --max-w: 1160px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      font-size: 16px;
+    }
+
+    body {
+      font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', sans-serif;
+      background-color: var(--bg-ivory);
+      color: var(--text-body);
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      background: none;
+    }
+
+    .container {
+      width: 100%;
+      max-width: var(--max-w);
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* Sticky Header */
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(246, 244, 239, 0.9);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+      transition: box-shadow 0.25s ease, background 0.25s ease;
+    }
+
+    .site-header.scrolled {
+      background: rgba(251, 247, 240, 0.96);
+      box-shadow: 0 6px 24px rgba(35, 25, 20, 0.05);
+    }
+
+    .header-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 74px;
+      gap: 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    .brand-mark {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: var(--espresso);
+      color: var(--cream);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 1.05rem;
+      letter-spacing: -0.02em;
+      position: relative;
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+    }
+
+    .brand-mark::after {
+      content: '';
+      position: absolute;
+      bottom: 6px;
+      right: 6px;
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--terracotta);
+    }
+
+    .brand-text {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.15;
+    }
+
+    .brand-name-row {
+      display: flex;
+      align-items: baseline;
+      gap: 7px;
+    }
+
+    .brand-ko {
+      font-size: 1.02rem;
+      font-weight: 800;
+      color: var(--espresso);
+      letter-spacing: -0.02em;
+    }
+
+    .brand-en {
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      color: var(--terracotta);
+    }
+
+    .brand-by {
+      font-size: 0.68rem;
+      font-weight: 500;
+      color: var(--text-subtle);
+      letter-spacing: 0.02em;
+      margin-top: 2px;
+    }
+
+    .header-nav {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+    }
+
+    .header-nav a {
+      font-size: 0.88rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      transition: color 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .header-nav a:hover {
+      color: var(--espresso);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-weight: 600;
+      border-radius: 999px;
+      transition: all 0.22s ease;
+      white-space: nowrap;
+      line-height: 1;
+    }
+
+    .btn-sm {
+      font-size: 0.82rem;
+      padding: 10px 16px;
+    }
+
+    .btn-md {
+      font-size: 0.94rem;
+      padding: 14px 24px;
+    }
+
+    .btn-lg {
+      font-size: 0.98rem;
+      padding: 16px 30px;
+    }
+
+    .btn-primary {
+      background: var(--espresso);
+      color: var(--cream);
+      box-shadow: 0 6px 18px rgba(35, 25, 20, 0.16);
+    }
+
+    .btn-primary:hover {
+      background: var(--terracotta);
+      transform: translateY(-1px);
+      box-shadow: 0 10px 24px rgba(140, 74, 25, 0.24);
+    }
+
+    .btn-accent {
+      background: var(--terracotta);
+      color: #fff;
+      box-shadow: 0 8px 22px rgba(140, 74, 25, 0.22);
+    }
+
+    .btn-accent:hover {
+      background: var(--terracotta-hover);
+      transform: translateY(-1px);
+    }
+
+    .btn-outline {
+      background: var(--cream);
+      color: var(--espresso);
+      border: 1px solid var(--border-strong);
+    }
+
+    .btn-outline:hover {
+      border-color: var(--espresso);
+      background: #fff;
+      transform: translateY(-1px);
+    }
+
+    .btn-ghost-light {
+      background: rgba(251, 247, 240, 0.1);
+      color: var(--cream);
+      border: 1px solid rgba(251, 247, 240, 0.28);
+    }
+
+    .btn-ghost-light:hover {
+      background: rgba(251, 247, 240, 0.18);
+      border-color: rgba(251, 247, 240, 0.55);
+      transform: translateY(-1px);
+    }
+
+    .menu-toggle {
+      display: none;
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      border: 1px solid var(--border-strong);
+      background: var(--cream);
+      align-items: center;
+      justify-content: center;
+      color: var(--espresso);
+    }
+
+    .mobile-drawer {
+      display: none;
+      padding: 12px 24px 20px;
+      border-top: 1px solid var(--border);
+      background: var(--cream);
+    }
+
+    .mobile-drawer.open {
+      display: block;
+    }
+
+    .mobile-drawer-links {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-bottom: 14px;
+    }
+
+    .mobile-drawer-links a {
+      padding: 10px 4px;
+      font-size: 0.94rem;
+      font-weight: 500;
+      color: var(--espresso);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .mobile-drawer-ctas {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    /* Section Basics */
+    section {
+      padding: 88px 0;
+    }
+
+    .section-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--terracotta);
+      margin-bottom: 14px;
+    }
+
+    .section-eyebrow::before {
+      content: '';
+      width: 22px;
+      height: 1.5px;
+      background: var(--terracotta);
+      display: inline-block;
+    }
+
+    .section-title {
+      font-size: clamp(1.65rem, 3vw, 2.35rem);
+      font-weight: 800;
+      color: var(--espresso);
+      letter-spacing: -0.03em;
+      line-height: 1.28;
+      margin-bottom: 14px;
+      word-break: keep-all;
+    }
+
+    .section-desc {
+      font-size: 1rem;
+      color: var(--text-muted);
+      max-width: 640px;
+      word-break: keep-all;
+      line-height: 1.72;
+    }
+
+    .section-header {
+      margin-bottom: 44px;
+    }
+
+    .section-header.center {
+      text-align: center;
+    }
+
+    .section-header.center .section-desc {
+      margin: 0 auto;
+    }
+
+    /* Hero */
+    .hero {
+      padding: 72px 0 84px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(to right, rgba(35, 25, 20, 0.035) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(35, 25, 20, 0.035) 1px, transparent 1px);
+      background-size: 56px 56px;
+      mask-image: radial-gradient(circle at 70% 35%, rgba(0, 0, 0, 0.8), transparent 72%);
+      -webkit-mask-image: radial-gradient(circle at 70% 35%, rgba(0, 0, 0, 0.8), transparent 72%);
+      pointer-events: none;
+    }
+
+    .hero-grid {
+      position: relative;
+      display: grid;
+      grid-template-columns: 1fr;
+      max-width: 780px;
+      gap: 28px;
+      align-items: center;
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: var(--cream);
+      border: 1px solid var(--border-strong);
+      color: var(--terracotta);
+      font-size: 0.82rem;
+      font-weight: 600;
+      margin-bottom: 22px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .hero-badge-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--terracotta);
+    }
+
+    .hero-title {
+      font-size: clamp(2.15rem, 4.5vw, 3.35rem);
+      font-weight: 900;
+      color: var(--espresso);
+      letter-spacing: -0.04em;
+      line-height: 1.18;
+      margin-bottom: 20px;
+      word-break: keep-all;
+    }
+
+    .hero-title span {
+      color: var(--terracotta);
+    }
+
+    .hero-desc {
+      font-size: 1.06rem;
+      color: var(--text-muted);
+      line-height: 1.75;
+      max-width: 540px;
+      margin-bottom: 32px;
+      word-break: keep-all;
+    }
+
+    .hero-ctas {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 20px;
+    }
+
+    .hero-sub-note {
+      font-size: 0.82rem;
+      color: var(--text-subtle);
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .hero-sub-note a {
+      color: var(--espresso);
+      font-weight: 600;
+      border-bottom: 1px solid var(--border-strong);
+      padding-bottom: 1px;
+    }
+
+    .hero-sub-note a:hover {
+      color: var(--terracotta);
+      border-color: var(--terracotta);
+    }
+
+    /* Architectural Preview Card in Hero */
+    .hero-visual {
+      background: var(--espresso);
+      color: var(--cream);
+      border-radius: var(--radius-lg);
+      padding: 28px;
+      box-shadow: var(--shadow-lg);
+      position: relative;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .hero-visual::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(to right, rgba(251, 247, 240, 0.06) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(251, 247, 240, 0.06) 1px, transparent 1px);
+      background-size: 28px 28px;
+      pointer-events: none;
+    }
+
+    .hero-visual-inner {
+      position: relative;
+      z-index: 1;
+    }
+
+    .blueprint-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.72rem;
+      letter-spacing: 0.12em;
+      color: rgba(251, 247, 240, 0.65);
+      padding-bottom: 16px;
+      border-bottom: 1px solid rgba(251, 247, 240, 0.14);
+      margin-bottom: 20px;
+    }
+
+    .blueprint-status {
+      color: #f0b284;
+      font-weight: 600;
+    }
+
+    .blueprint-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+      margin-bottom: 22px;
+    }
+
+    .blueprint-meta {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      padding-top: 16px;
+      border-top: 1px solid rgba(251, 247, 240, 0.14);
+    }
+
+    .blueprint-meta-item {
+      background: rgba(251, 247, 240, 0.06);
+      border: 1px solid rgba(251, 247, 240, 0.12);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+
+    .blueprint-meta-label {
+      font-size: 0.7rem;
+      color: rgba(251, 247, 240, 0.6);
+      margin-bottom: 4px;
+    }
+
+    .blueprint-meta-value {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--cream);
+      letter-spacing: -0.02em;
+    }
+
+    /* Trust Metric Cards */
+    .trust-strip {
+      margin-top: 44px;
+      position: relative;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+    }
+
+    .trust-card {
+      background: var(--cream);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 22px 24px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+
+    .trust-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--border-strong);
+    }
+
+    .trust-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: var(--terracotta-soft);
+      color: var(--terracotta);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .trust-title {
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: var(--espresso);
+      letter-spacing: -0.02em;
+    }
+
+    .trust-sub {
+      font-size: 0.8rem;
+      color: var(--text-subtle);
+      margin-top: 2px;
+    }
+
+    /* Principles */
+    .principles-section {
+      background: var(--cream);
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .principles-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 24px;
+    }
+
+    .principle-card {
+      background: var(--bg-ivory);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 34px 28px;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: transform 0.22s ease, box-shadow 0.22s ease;
+    }
+
+    .principle-card:hover {
+      transform: translateY(-3px);
+      box-shadow: var(--shadow-md);
+    }
+
+    .principle-num {
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      color: var(--terracotta);
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border-strong);
+      margin-bottom: 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .principle-num span:last-child {
+      font-size: 0.72rem;
+      color: var(--text-subtle);
+      letter-spacing: 0.08em;
+      font-weight: 600;
+    }
+
+    .principle-headline {
+      font-size: 1.18rem;
+      font-weight: 800;
+      color: var(--espresso);
+      letter-spacing: -0.025em;
+      line-height: 1.42;
+      margin-bottom: 12px;
+      word-break: keep-all;
+    }
+
+    .principle-desc {
+      font-size: 0.92rem;
+      color: var(--text-muted);
+      line-height: 1.68;
+      word-break: keep-all;
+    }
+
+    /* Reference Estimate Section */
+    .estimate-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin-bottom: 26px;
+    }
+
+    .segmented-toggle {
+      display: inline-flex;
+      background: var(--bg-ivory-deep);
+      border: 1px solid var(--border-strong);
+      padding: 4px;
+      border-radius: 999px;
+      gap: 4px;
+    }
+
+    .toggle-btn {
+      padding: 10px 22px;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      transition: all 0.22s ease;
+      white-space: nowrap;
+    }
+
+    .toggle-btn.active {
+      background: var(--espresso);
+      color: var(--cream);
+      box-shadow: 0 4px 12px rgba(35, 25, 20, 0.16);
+    }
+
+    .sort-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--cream);
+      border: 1px solid var(--border);
+      padding: 4px;
+      border-radius: 999px;
+    }
+
+    .sort-btn {
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-subtle);
+      transition: all 0.2s ease;
+    }
+
+    .sort-btn.active {
+      background: var(--terracotta-soft);
+      color: var(--terracotta);
+    }
+
+    .estimate-summary-card {
+      background: var(--espresso);
+      color: var(--cream);
+      border-radius: var(--radius-lg);
+      padding: 32px 34px;
+      margin-bottom: 24px;
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 28px;
+      align-items: center;
+      box-shadow: var(--shadow-md);
+    }
+
+    .summary-label {
+      font-size: 0.8rem;
+      color: rgba(251, 247, 240, 0.68);
+      letter-spacing: 0.04em;
+      margin-bottom: 8px;
+    }
+
+    .summary-total-row {
+      display: flex;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 8px;
+    }
+
+    .summary-total {
+      font-size: clamp(2rem, 4vw, 2.85rem);
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      line-height: 1.1;
+    }
+
+    .summary-vat {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: #f0b284;
+      background: rgba(240, 178, 132, 0.14);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .summary-pyeong {
+      font-size: 0.94rem;
+      color: rgba(251, 247, 240, 0.8);
+    }
+
+    .summary-breakdown {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .summary-stat {
+      background: rgba(251, 247, 240, 0.07);
+      border: 1px solid rgba(251, 247, 240, 0.12);
+      border-radius: 14px;
+      padding: 14px 16px;
+    }
+
+    .summary-stat-label {
+      font-size: 0.74rem;
+      color: rgba(251, 247, 240, 0.64);
+      margin-bottom: 4px;
+    }
+
+    .summary-stat-value {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--cream);
+    }
+
+    .trades-panel {
+      background: var(--cream);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .trades-panel-head {
+      display: grid;
+      grid-template-columns: 72px 1fr 190px 68px;
+      gap: 14px;
+      padding: 16px 26px;
+      background: var(--bg-ivory-deep);
+      border-bottom: 1px solid var(--border);
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      letter-spacing: 0.04em;
+    }
+
+    .trades-panel-head .right {
+      text-align: right;
+    }
+
+    .trade-row {
+      display: grid;
+      grid-template-columns: 72px 1fr 190px 68px;
+      gap: 14px;
+      align-items: center;
+      padding: 16px 26px;
+      border-bottom: 1px solid var(--border);
+      transition: background 0.18s ease, opacity 0.25s ease;
+    }
+
+    .trade-row:last-child {
+      border-bottom: none;
+    }
+
+    .trade-row:hover {
+      background: rgba(140, 74, 25, 0.03);
+    }
+
+    .trade-row.excluded {
+      opacity: 0.45;
+      background: rgba(35, 25, 20, 0.02);
+    }
+
+    .trade-code {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--terracotta);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .trade-row.excluded .trade-code {
+      color: var(--text-subtle);
+    }
+
+    .trade-info {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .trade-name-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .trade-name {
+      font-size: 0.94rem;
+      font-weight: 600;
+      color: var(--espresso);
+    }
+
+    .trade-row.excluded .trade-name {
+      text-decoration: line-through;
+      color: var(--text-subtle);
+    }
+
+    .excluded-tag {
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(35, 25, 20, 0.08);
+      color: var(--text-muted);
+    }
+
+    .trade-bar-track {
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--bg-ivory-deep);
+      overflow: hidden;
+    }
+
+    .trade-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--espresso) 0%, var(--terracotta) 100%);
+      transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .trade-amount {
+      text-align: right;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--espresso);
+      font-variant-numeric: tabular-nums;
+      white-space: normal;
+      word-break: keep-all;
+      line-height: 1.4;
+    }
+
+    .trade-row.excluded .trade-amount {
+      color: var(--text-subtle);
+      text-decoration: line-through;
+    }
+
+    .trade-share {
+      text-align: right;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-subtle);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .estimate-footnote {
+      margin-top: 18px;
+      padding: 16px 20px;
+      border-radius: var(--radius-sm);
+      background: var(--cream);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .estimate-footnote strong {
+      color: var(--espresso);
+    }
+
+    /* Strengths & Process */
+    .process-section {
+      background: var(--cream);
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .strengths-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+      margin-bottom: 52px;
+    }
+
+    .strength-box {
+      background: var(--bg-ivory);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 24px 22px;
+    }
+
+    .strength-tag {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--terracotta);
+      margin-bottom: 8px;
+    }
+
+    .strength-title {
+      font-size: 1.04rem;
+      font-weight: 700;
+      color: var(--espresso);
+      margin-bottom: 6px;
+    }
+
+    .strength-desc {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      word-break: keep-all;
+    }
+
+    .process-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 18px;
+      position: relative;
+    }
+
+    .process-step {
+      background: var(--bg-ivory);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 26px 22px;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .step-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: var(--espresso);
+      color: var(--cream);
+      font-size: 0.82rem;
+      font-weight: 800;
+      margin-bottom: 4px;
+    }
+
+    .step-title {
+      font-size: 1.04rem;
+      font-weight: 800;
+      color: var(--espresso);
+      letter-spacing: -0.02em;
+    }
+
+    .step-desc {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      line-height: 1.62;
+      word-break: keep-all;
+    }
+
+    /* Portfolio Highlight */
+    .case-card {
+      background: var(--cream);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      display: grid;
+      grid-template-columns: 1fr 1.15fr;
+      box-shadow: var(--shadow-md);
+    }
+
+    .case-graphic {
+      background:
+        radial-gradient(circle at 20% 20%, rgba(140, 74, 25, 0.28), transparent 52%),
+        linear-gradient(145deg, #2b1f19 0%, #1d1511 100%);
+      color: var(--cream);
+      padding: 40px 36px;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 320px;
+    }
+
+    .case-graphic::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(to right, rgba(251, 247, 240, 0.05) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(251, 247, 240, 0.05) 1px, transparent 1px);
+      background-size: 24px 24px;
+      pointer-events: none;
+    }
+
+    .case-graphic-top {
+      position: relative;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.72rem;
+      letter-spacing: 0.14em;
+      color: rgba(251, 247, 240, 0.65);
+    }
+
+    .case-graphic-center {
+      position: relative;
+      margin: 28px 0;
+    }
+
+    .case-big-spec {
+      font-size: clamp(2.6rem, 5vw, 3.6rem);
+      font-weight: 900;
+      letter-spacing: -0.04em;
+      line-height: 1;
+      color: var(--cream);
+    }
+
+    .case-big-spec span {
+      font-size: 1.35rem;
+      font-weight: 600;
+      color: #f0b284;
+      margin-left: 4px;
+    }
+
+    .case-graphic-caption {
+      font-size: 0.88rem;
+      color: rgba(251, 247, 240, 0.74);
+      margin-top: 8px;
+    }
+
+    .case-graphic-bottom {
+      position: relative;
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .case-chip {
+      font-size: 0.74rem;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(251, 247, 240, 0.22);
+      background: rgba(251, 247, 240, 0.06);
+      color: var(--cream);
+    }
+
+    .case-body {
+      padding: 40px 40px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .case-location {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--terracotta);
+      letter-spacing: 0.04em;
+      margin-bottom: 10px;
+    }
+
+    .case-title {
+      font-size: clamp(1.4rem, 2.4vw, 1.85rem);
+      font-weight: 800;
+      color: var(--espresso);
+      letter-spacing: -0.03em;
+      line-height: 1.32;
+      margin-bottom: 14px;
+      word-break: keep-all;
+    }
+
+    .case-desc {
+      font-size: 0.96rem;
+      color: var(--text-muted);
+      line-height: 1.72;
+      margin-bottom: 26px;
+      word-break: keep-all;
+    }
+
+    .case-metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      padding: 20px 0;
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 24px;
+    }
+
+    .case-metric-label {
+      font-size: 0.74rem;
+      color: var(--text-subtle);
+      margin-bottom: 4px;
+    }
+
+    .case-metric-value {
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: var(--espresso);
+    }
+
+    .case-note {
+      font-size: 0.82rem;
+      color: var(--text-subtle);
+    }
+
+    /* Bottom CTA */
+    .cta-section {
+      padding: 84px 0 92px;
+    }
+
+    .cta-box {
+      background: var(--espresso);
+      color: var(--cream);
+      border-radius: var(--radius-lg);
+      padding: 58px 40px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+      box-shadow: var(--shadow-lg);
+    }
+
+    .cta-box::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 80% 15%, rgba(140, 74, 25, 0.35), transparent 50%);
+      pointer-events: none;
+    }
+
+    .cta-inner {
+      position: relative;
+      max-width: 680px;
+      margin: 0 auto;
+    }
+
+    .cta-title {
+      font-size: clamp(1.6rem, 3.2vw, 2.3rem);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.3;
+      margin-bottom: 14px;
+      word-break: keep-all;
+    }
+
+    .cta-desc {
+      font-size: 0.98rem;
+      color: rgba(251, 247, 240, 0.78);
+      margin-bottom: 30px;
+      word-break: keep-all;
+    }
+
+    .cta-buttons {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .cta-tel-copy {
+      margin-top: 18px;
+      font-size: 0.84rem;
+      color: rgba(251, 247, 240, 0.68);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      padding: 6px 12px;
+      border-radius: 999px;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+
+    .cta-tel-copy:hover {
+      background: rgba(251, 247, 240, 0.08);
+      color: var(--cream);
+    }
+
+    /* Footer */
+    .site-footer {
+      border-top: 1px solid var(--border);
+      background: var(--bg-ivory-deep);
+      padding: 40px 0;
+    }
+
+    .footer-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+
+    .footer-brand {
+      font-size: 0.94rem;
+      font-weight: 700;
+      color: var(--espresso);
+    }
+
+    .footer-meta {
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .footer-divider {
+      color: var(--border-strong);
+    }
+
+    .footer-notice {
+      width: 100%;
+      margin-top: 10px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      font-size: 0.78rem;
+      color: var(--text-subtle);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    /* Reveal animation */
+    .reveal {
+      opacity: 0;
+      transform: translateY(18px);
+      transition: opacity 0.6s ease, transform 0.6s ease;
+    }
+
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: var(--espresso);
+      color: var(--cream);
+      padding: 12px 22px;
+      border-radius: 999px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      box-shadow: var(--shadow-lg);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      z-index: 200;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Responsive */
+    @media (max-width: 1024px) {
+      .hero-grid {
+        grid-template-columns: 1fr;
+        gap: 36px;
+      }
+
+      .estimate-summary-card {
+        grid-template-columns: 1fr;
+      }
+
+      .process-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .case-card {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 820px) {
+      .header-nav,
+      .header-actions {
+        display: none;
+      }
+
+      .menu-toggle {
+        display: inline-flex;
+      }
+
+      .trust-strip,
+      .principles-grid,
+      .strengths-row {
+        grid-template-columns: 1fr;
+      }
+
+      section {
+        padding: 64px 0;
+      }
+
+      .hero {
+        padding: 44px 0 60px;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .container {
+        padding: 0 18px;
+      }
+
+      .header-inner {
+        height: 66px;
+      }
+
+      .estimate-summary-card {
+        padding: 24px 20px;
+      }
+
+      .summary-breakdown {
+        grid-template-columns: 1fr;
+      }
+
+      .trades-panel-head {
+        display: none;
+      }
+
+      .trade-row {
+        grid-template-columns: 52px 1fr auto;
+        grid-template-areas:
+          "code info amount"
+          "code info share";
+        gap: 4px 10px;
+        padding: 14px 16px;
+      }
+
+      .trade-code {
+        grid-area: code;
+      }
+
+      .trade-info {
+        grid-area: info;
+      }
+
+      .trade-amount {
+        grid-area: amount;
+        font-size: 0.9rem;
+      }
+
+      .trade-share {
+        grid-area: share;
+        font-size: 0.74rem;
+      }
+
+      .process-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .case-body {
+        padding: 28px 22px;
+      }
+
+      .case-graphic {
+        padding: 28px 22px;
+        min-height: 260px;
+      }
+
+      .case-metrics {
+        grid-template-columns: 1fr;
+        gap: 12px;
+      }
+
+      .cta-box {
+        padding: 42px 22px;
+      }
+
+      .cta-buttons .btn {
+        width: 100%;
+      }
+    }
+
+    /* v2 Real Site Gallery & Locked Amount Pill */
+    .trade-lock-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--terracotta-soft);
+      color: var(--terracotta);
+      font-size: 0.74rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+
+    
+    .summary-pyeong-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 14px;
+    }
+    .summary-pyeong-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 7px 12px;
+      border-radius: 999px;
+      background: rgba(251, 247, 240, 0.12);
+      border: 1px solid rgba(251, 247, 240, 0.26);
+      color: var(--cream);
+      font-size: 0.8rem;
+      font-weight: 600;
+      text-decoration: none;
+      transition: background 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
+    }
+    .summary-pyeong-btn {
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .summary-pyeong-btn:hover,
+    .summary-pyeong-btn.active {
+      background: var(--terracotta);
+      border-color: #c27843;
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(140, 74, 25, 0.35);
+      transform: translateY(-1px);
+    }
+
+    
+    /* Quote Structure Comparison Card */
+    .compare-wrap {
+      margin-top: 32px;
+      background: var(--cream);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+    }
+    .compare-head {
+      padding: 20px 26px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .compare-title {
+      font-size: 1.08rem;
+      font-weight: 800;
+      color: var(--espresso);
+      letter-spacing: -0.02em;
+    }
+    .compare-sub {
+      font-size: 0.84rem;
+      color: var(--ink-muted);
+    }
+    .compare-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+    .compare-table th,
+    .compare-table td {
+      padding: 13px 20px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+    .compare-table thead th {
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      background: var(--bg-ivory);
+      color: var(--ink-muted);
+    }
+    .compare-table thead th.col-mono {
+      background: rgba(140, 74, 25, 0.09);
+      color: var(--terracotta);
+    }
+    .compare-table tbody td.col-item {
+      font-weight: 700;
+      color: var(--espresso);
+      width: 18%;
+      white-space: nowrap;
+    }
+    .compare-table tbody td.col-gen {
+      color: var(--ink-muted);
+      width: 40%;
+    }
+    .compare-table tbody td.col-mono {
+      background: rgba(140, 74, 25, 0.04);
+      color: var(--espresso);
+      font-weight: 600;
+      width: 42%;
+    }
+    .compare-table tbody tr:last-child td {
+      border-bottom: none;
+    }
+    .compare-cta-bar {
+      padding: 15px 24px;
+      background: var(--bg-ivory);
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 0.86rem;
+      color: var(--ink-muted);
+    }
+    .compare-cta-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 9px 16px;
+      border-radius: 999px;
+      background: var(--terracotta);
+      color: #fff;
+      font-size: 0.84rem;
+      font-weight: 700;
+      text-decoration: none;
+      transition: background 0.18s ease, transform 0.18s ease;
+    }
+    .compare-cta-link:hover {
+      background: var(--terracotta-dark);
+      transform: translateY(-1px);
+    }
+    @media (max-width: 720px) {
+      .compare-head { padding: 16px 18px 12px; }
+      .compare-table th, .compare-table td { padding: 10px 12px; font-size: 0.82rem; }
+      .compare-table tbody td.col-item { white-space: normal; }
+      .compare-cta-bar { padding: 14px 18px; }
+    }
+
+    .pyeong-link-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 14px 18px;
+      margin-bottom: 18px;
+      border-radius: var(--radius-md);
+      background: var(--cream);
+      border: 1px solid var(--border-strong);
+      box-shadow: var(--shadow-sm);
+    }
+    .pyeong-link-label {
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--espresso);
+    }
+    .pyeong-link-btns {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .pyeong-link-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: #fff;
+      border: 1px solid var(--border-strong);
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--espresso);
+      transition: all 0.2s ease;
+    }
+    .pyeong-link-btn:hover {
+      background: var(--terracotta);
+      border-color: var(--terracotta);
+      color: #fff;
+    }
+    .trade-example-unit {
+      display: inline-block;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--espresso-soft);
+      white-space: normal;
+      word-break: keep-all;
+      line-height: 1.4;
+    }
+  </style>
+</head>
+<body>
+
+  <main id="top">
+    <!-- 2. Hero Section -->
+    <section class="hero">
+      <div class="container">
+        <div class="hero-grid">
+          <div>
+            <div class="hero-badge">
+              <span class="hero-badge-dot" aria-hidden="true"></span>
+              거품 없는 아파트 리모델링 · 투명 표준 단가
+            </div>
+            <h1 class="hero-title">
+              우리 집 인테리어,<br />
+              <span>30초 무료 AI 가견적</span>
+            </h1>
+            <p class="hero-desc">
+              공정별 자재·인건비를 투명하게 분리 공개하고,<br />
+              평형별·예산별 맞춤 시공을 제안합니다.
+            </p>
+          </div>
+        </div>
+
+        <!-- 3 Trust Metric Cards -->
+        <div class="trust-strip reveal">
+          <div class="trust-card">
+            <div class="trust-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+            </div>
+            <div>
+              <div class="trust-title">공정별 투명 공개</div>
+              <div class="trust-sub">자재와 인건비를 공정별로 분리 산출</div>
+            </div>
+          </div>
+
+          <div class="trust-card">
+            <div class="trust-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v4l2.5 2.5"/></svg>
+            </div>
+            <div>
+              <div class="trust-title">현장 관리·책임 감리</div>
+              <div class="trust-sub">착공부터 준공까지 공정별 일정·품질 관리</div>
+            </div>
+          </div>
+
+          <div class="trust-card">
+            <div class="trust-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            </div>
+            <div>
+              <div class="trust-title">24시간 AI 즉시 상담</div>
+              <div class="trust-sub">언제 어디서나 30초 만에 가견적 확인</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Principles Section -->
+    <section class="principles-section" id="principles">
+      <div class="container">
+        <div class="section-header reveal">
+          <div class="section-eyebrow">MONOPLAN STANDARD</div>
+          <h2 class="section-title">모노플랜 표준견적 3대 원칙</h2>
+          <p class="section-desc">
+            모노플랜은 ‘식(式)’으로 뭉뚱그린 불투명한 견적서를 지양합니다.
+            고객이 어디에 얼마가 쓰이는지 직접 확인하고 납득할 수 있는 기준을 지킵니다.
+          </p>
+        </div>
+
+        <div class="principles-grid">
+          <article class="principle-card reveal">
+            <div>
+              <div class="principle-num">
+                <span>제1원칙</span>
+                <span>SEPARATION</span>
+              </div>
+              <h3 class="principle-headline">
+                최대로 구분 견적을 하여 거품 없이 합리적으로 산출합니다.
+              </h3>
+              <p class="principle-desc">
+                14개 주요 공정을 세분화하여 불필요한 중복 비용을 걷어내고, 예산에 맞춰 필요한 공정만 정확하게 선택할 수 있도록 설계합니다.
+              </p>
+            </div>
+          </article>
+
+          <article class="principle-card reveal">
+            <div>
+              <div class="principle-num">
+                <span>제2원칙</span>
+                <span>TRANSPARENCY</span>
+              </div>
+              <h3 class="principle-headline">
+                인테리어가 처음이어도, 공사 내역을 쉽게 이해할 수 있게 공개합니다.
+              </h3>
+              <p class="principle-desc">
+                전문 지식이 없어도 공정별 작업 내용과 현장 관리비를 한눈에 파악할 수 있도록, 견적의 근거를 초보자 눈높이에 맞춰 투명하게 정리해 드립니다.
+              </p>
+            </div>
+          </article>
+
+          <article class="principle-card reveal">
+            <div>
+              <div class="principle-num">
+                <span>제3원칙</span>
+                <span>SPECIFICATION</span>
+              </div>
+              <h3 class="principle-headline">
+                시공에 사용하는 자재의 제품명과 규격을 투명하게 공개합니다.
+              </h3>
+              <p class="principle-desc">
+                사용 자재의 브랜드·모델명·규격을 사전에 명확히 안내하며, 현장 수급 상황에 따라 변경이 필요할 경우 사전 협의 후 동일 스펙·동급 이상 사양으로만 적용합니다.
+              </p>
+            </div>
+          </article>
+        </div>
+
+        <!-- 일반 '식(式)' 견적서 vs 모노플랜 표준견적서 비교 -->
+        <div class="compare-wrap reveal">
+          <div class="compare-head">
+            <div class="compare-title">일반 ‘식(式)’ 견적서 vs 모노플랜 표준견적서</div>
+            <div class="compare-sub">타사 견적서를 이미 받으셨다면 항목 구조부터 비교해 보세요</div>
+          </div>
+          <table class="compare-table" aria-label="견적서 구조 비교">
+            <thead>
+              <tr>
+                <th>비교 항목</th>
+                <th>일반 ‘식(式)’ 견적서</th>
+                <th class="col-mono">모노플랜 표준견적서</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="col-item">견적 표기</td>
+                <td class="col-gen">목공사 1식, 욕실 1식 등 뭉뚱그려 표기</td>
+                <td class="col-mono">공정별 자재·인건비 분리 산출</td>
+              </tr>
+              <tr>
+                <td class="col-item">사용 자재</td>
+                <td class="col-gen">“국산 브랜드”, “고급 자재” 등 모호한 표기</td>
+                <td class="col-mono">브랜드·모델명·규격 사전 명시</td>
+              </tr>
+              <tr>
+                <td class="col-item">옵션 변경</td>
+                <td class="col-gen">변경 시 추가금 산출 근거 확인 어려움</td>
+                <td class="col-mono">항목별 증감 금액을 즉시 비교·선택</td>
+              </tr>
+              <tr>
+                <td class="col-item">추가금 위험</td>
+                <td class="col-gen">시공 중 현장 추가 비용 발생 가능성 높음</td>
+                <td class="col-mono">표준 기준 사전 산출 · 실측 후 확정</td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="compare-cta-bar">
+            <span>이미 받으신 타사 견적서가 있다면, 우리 집 평형 표준견적과 바로 비교해 보세요.</span>
+            <a href="https://monoplan-interior.vercel.app" target="_blank" rel="noopener noreferrer" class="compare-cta-link">
+              AI 표준견적서로 바로 비교하기 →
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Transparent 32py Reference Estimate Section -->
+    <section id="estimate">
+      <div class="container">
+        <div class="section-header reveal">
+          <div class="section-eyebrow">TRANSPARENT PRICING</div>
+          <h2 class="section-title">투명한 14개 공정 표준 시공 구조</h2>
+          <p class="section-desc">
+            2026년 하반기 표준 기준, 아파트 전체 리모델링 시 어떤 공정에 얼마만큼의 비중이 들어가는지 투명하게 확인하실 수 있습니다.
+          </p>
+        </div>
+
+        <div class="estimate-controls reveal">
+          <div class="segmented-toggle" role="tablist" aria-label="샷시 포함 여부 선택">
+            <button type="button" class="toggle-btn active" id="btnIncludeWindow" role="tab" aria-selected="true">
+              샷시 포함 기준
+            </button>
+            <button type="button" class="toggle-btn" id="btnExcludeWindow" role="tab" aria-selected="false">
+              샷시 제외 기준
+            </button>
+          </div>
+
+          <div class="sort-toggle" aria-label="공정 정렬 방식">
+            <button type="button" class="sort-btn active" id="sortCodeBtn">공정 코드순</button>
+            <button type="button" class="sort-btn" id="sortAmountBtn">비중 높은순</button>
+          </div>
+        </div>
+
+        <div class="estimate-summary-card reveal" aria-live="polite">
+          <div>
+            <div class="summary-label" id="summaryLabel">표준 올수리 공정 구성 · 샷시 포함 기준</div>
+            <div class="summary-total-row">
+              <div class="summary-total" id="summaryTotal">AI 가견적 즉시 산출</div>
+            </div>
+            <div class="summary-pyeong" id="summaryPyeong">
+              우리 집 평형과 원하는 공정을 선택해 바로 확인하세요
+            </div>
+            <div class="summary-pyeong-links" role="tablist" aria-label="평형별 예상금액 선택">
+              <button type="button" class="summary-pyeong-btn" data-py="24" role="tab" aria-selected="false">24평</button>
+              <button type="button" class="summary-pyeong-btn active" data-py="32" role="tab" aria-selected="true">32평</button>
+              <button type="button" class="summary-pyeong-btn" data-py="34" role="tab" aria-selected="false">34평(방4)</button>
+              <button type="button" class="summary-pyeong-btn" data-py="42" role="tab" aria-selected="false">42평</button>
+              <button type="button" class="summary-pyeong-btn" data-py="50" role="tab" aria-selected="false">50평</button>
+            </div>
+          </div>
+
+          <div class="summary-breakdown">
+            <div class="summary-stat">
+              <div class="summary-stat-label">포함 공정 범위</div>
+              <div class="summary-stat-value" id="summaryDirect">14개 공정 전체</div>
+            </div>
+            <div class="summary-stat">
+              <div class="summary-stat-label">예상 공사기간</div>
+              <div class="summary-stat-value" id="summaryFee">약 4~5주</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="trades-panel reveal">
+          <div class="trades-panel-head">
+            <span>코드</span>
+            <span>공정명 및 비중</span>
+            <span class="right">주요 세부 항목</span>
+            <span class="right">비중</span>
+          </div>
+          <div id="tradesList"></div>
+        </div>
+
+        <div class="estimate-footnote reveal">
+          <span>
+            <strong>안내:</strong> 실제 공사비는 현장 실측 및 선택 자재 등급에 따라 증감됩니다. (VAT 별도 · 실측 후 최종 확정)
+          </span>
+          <a href="https://monoplan-interior.vercel.app" target="_blank" rel="noopener noreferrer" class="compare-cta-link">
+            우리 집 평형으로 AI 가견적 확인 →
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. Strengths & Process Section -->
+    <section class="process-section" id="process">
+      <div class="container">
+        <div class="section-header reveal">
+          <div class="section-eyebrow">PROCESS &amp; STRENGTH</div>
+          <h2 class="section-title">주요 강점 및 시공 프로세스</h2>
+          <p class="section-desc">
+            불필요한 중간 과정을 줄이고, 첫 가견적 확인부터 준공까지 일관된 기준으로 진행합니다.
+          </p>
+        </div>
+
+        <div class="strengths-row reveal">
+          <div class="strength-box">
+            <div class="strength-tag">STRENGTH 01</div>
+            <h3 class="strength-title">모노플랜 표준견적 기반</h3>
+            <p class="strength-desc">2026년 하반기 표준 기준을 적용해 감이 아닌 명확한 산출 근거로 제안합니다.</p>
+          </div>
+          <div class="strength-box">
+            <div class="strength-tag">STRENGTH 02</div>
+            <h3 class="strength-title">체계적인 공정 관리 · 책임 감리</h3>
+            <p class="strength-desc">불필요한 추가 비용 없이 공정 관리와 품질 감리에 집중하는 투명한 구조입니다.</p>
+          </div>
+          <div class="strength-box">
+            <div class="strength-tag">STRENGTH 03</div>
+            <h3 class="strength-title">직영 시공 &amp; 실측 확정</h3>
+            <p class="strength-desc">현장 실측으로 여건을 정밀 점검한 뒤, 전문 반장님들과 직접 호흡하며 시공합니다.</p>
+          </div>
+        </div>
+
+        <div class="process-grid">
+          <div class="process-step reveal">
+            <div class="step-badge">01</div>
+            <h3 class="step-title">AI 가견적 확인 &amp; 무료 1차 상담</h3>
+            <p class="step-desc">우리 집 평형과 원하는 공사 범위를 입력해 30초 만에 예상 금액·공사기간을 확인하고, 전화나 오픈카톡으로 예산과 자재 방향을 먼저 맞춰 불필요한 방문을 줄입니다.</p>
+          </div>
+          <div class="process-step reveal">
+            <div class="step-badge">02</div>
+            <h3 class="step-title">실측·착공 일정 가계약</h3>
+            <p class="step-desc">희망 입주일 착공 일정을 선점합니다. 본계약 시 가계약금 100% 차감, 착수 전 취소 시 100% 환불되며 모두싸인 전자서명으로 안전하게 진행합니다.</p>
+          </div>
+          <div class="process-step reveal">
+            <div class="step-badge">03</div>
+            <h3 class="step-title">현장 정밀 실측 &amp; 직영 시공</h3>
+            <p class="step-desc">현장 정밀 실측 후 확정 견적서와 맞춤 공정표를 드리고, 전문 반장님들과 직접 시공·감리합니다.</p>
+          </div>
+          <div class="process-step reveal">
+            <div class="step-badge">04</div>
+            <h3 class="step-title">준공 합동 점검 &amp; 책임 하자보수</h3>
+            <p class="step-desc">이사 전 최종 합동 점검으로 마감 상태를 꼼꼼히 보수하며, 입주 후에 발생되는 시공 하자는 계약 기준에 따라 보증합니다. 생활·이사 중 파손이나 기간 경과 건은 실비 청구로 진행합니다.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. Bottom CTA Section -->
+    <section class="cta-section" id="contact">
+      <div class="container">
+        <div class="cta-box reveal">
+          <div class="cta-inner">
+            <div class="section-eyebrow" style="color:#f0b284; justify-content:center;">
+              <span style="display:none;"></span>
+              FREE AI ESTIMATE
+            </div>
+            <h2 class="cta-title">부담 없이 우리 집 예상 공사비부터<br />확인해 보세요.</h2>
+            <p class="cta-desc">
+              30초 AI 가견적으로 공정별 예산을 먼저 살펴보고, 필요한 상담만 편하게 요청하실 수 있습니다.
+            </p>
+            <div class="cta-buttons">
+              <a href="https://monoplan-interior.vercel.app" target="_blank" rel="noopener noreferrer" class="btn btn-lg btn-accent">
+                무료 AI 가견적 시작하기
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-inner">
+        <div class="footer-brand">모노플랜 MONOPLAN</div>
+        <div class="footer-meta">
+          <span>서울 · 수도권</span>
+          <span class="footer-divider" aria-hidden="true">|</span>
+          <a href="tel:010-4090-3204">직통 상담 010-4090-3204</a>
+        </div>
+      </div>
+      <div class="footer-notice">
+        <span>by 성현건설 · 2026년 하반기 표준 기준</span>
+        <span>모든 안내 금액은 VAT 별도 기준이며, 현장 실측 후 최종 확정됩니다.</span>
+      </div>
+    </div>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      const UP = {"expandLiving": 3370000, "sashLiving": 3570000, "sashMaster": 2440000, "sashSmall": 1975000, "sashKitchen": 1785000, "middleDoor": 1260000, "bathDogi": 790000, "bathSujeonFull": 1340000, "bathTileFull": 1890000, "wardrobePerJa": 217000, "inductionLine": 270000, "elasticCoat": 575000, "floorGangmaru": 111000, "wallSilk": 109000, "woodDoor": 390000};
+
+      const PYEONG_PROFILES = {
+        '24': { p: 24, rooms: 3, baths: 1, wardrobeJa: 9,  label: '24평 (방3 · 욕실1)', daysInc: '약 3~4주', daysExc: '약 3주 내외' },
+        '32': { p: 32, rooms: 3, baths: 2, wardrobeJa: 11, label: '32평 (방3 · 욕실2)', daysInc: '약 4~5주', daysExc: '약 3~4주' },
+        '34': { p: 34, rooms: 4, baths: 2, wardrobeJa: 11, label: '34평 (방4 · 욕실2)', daysInc: '약 4~5주', daysExc: '약 3~4주' },
+        '42': { p: 42, rooms: 4, baths: 2, wardrobeJa: 13, label: '42평 (방4 · 욕실2)', daysInc: '약 5주 내외', daysExc: '약 4주 내외' },
+        '50': { p: 50, rooms: 4, baths: 2, wardrobeJa: 15, label: '50평 (방4 · 욕실2)', daysInc: '약 5~6주', daysExc: '약 4~5주' }
+      };
+
+      let selectedPy = '32';
+      let includeWindow = true;
+      let sortMode = 'code';
+
+      const btnInclude = document.getElementById('btnIncludeWindow');
+      const btnExclude = document.getElementById('btnExcludeWindow');
+      const sortCodeBtn = document.getElementById('sortCodeBtn');
+      const sortAmountBtn = document.getElementById('sortAmountBtn');
+      const pyBtns = document.querySelectorAll('.summary-pyeong-btn');
+      const tradesList = document.getElementById('tradesList');
+      const summaryLabel = document.getElementById('summaryLabel');
+      const summaryTotal = document.getElementById('summaryTotal');
+      const summaryVat = document.querySelector('.summary-vat');
+      const summaryPyeong = document.getElementById('summaryPyeong');
+      const summaryDirect = document.getElementById('summaryDirect');
+      const summaryFee = document.getElementById('summaryFee');
+
+      function buildTrades(profile) {
+        const p = profile.p;
+        const rooms = profile.rooms;
+        const baths = profile.baths;
+        const pyScale = p / 32;
+        const roomScale = 0.55 + 0.15 * rooms;
+        const roomDelta = rooms - 3;
+        const doorCount = rooms + baths;
+
+        const sashFull =
+          Math.round(UP.sashLiving * pyScale) +
+          Math.round(UP.sashMaster * pyScale) +
+          Math.round(UP.sashSmall * pyScale) * 2 +
+          Math.round(UP.sashKitchen * pyScale) +
+          UP.middleDoor;
+
+        return [
+          { code: '100',  name: '확장·단열공사',         amount: UP.expandLiving, example: '거실 확장 · 단열보드 · 난방 배관' },
+          { code: '200',  name: '창호·코킹공사',         amount: sashFull, isWindow: true, example: '전체 샷시 · 현관 중문 · 코킹' },
+          { code: '300',  name: '도기·수전·욕실기구공사', amount: Math.round(baths * UP.bathDogi) + Math.round(baths * UP.bathSujeonFull), example: '양변기 · 세면기 · 수전 · 욕실장' },
+          { code: '400',  name: '타일·방수·석공사',       amount: Math.round(baths * UP.bathTileFull + 1465000), example: '욕실·주방·현관·발코니 타일 · 방수' },
+          { code: '500',  name: '가구·빌트인가전공사',    amount: Math.round(2500000 + p * 70000) + Math.round(700000 + p * 10000) + Math.round(profile.wardrobeJa * UP.wardrobePerJa + 200000), example: '싱크대 · 신발장 · 붙박이장' },
+          { code: '600',  name: '전기공사',              amount: Math.max(400000, Math.round((1200000 + p * 21000) + roomDelta * 180000)) + UP.inductionLine, example: '배선 증설 · 스위치·콘센트 · 인덕션선' },
+          { code: '700',  name: '조명공사',              amount: Math.max(450000, Math.round((1050000 + p * 25000) + roomDelta * 160000)), example: 'LED 매입등 · 간접조명 · 주방등' },
+          { code: '800',  name: '도장공사',              amount: Math.max(400000, UP.elasticCoat + Math.round((p - 32) * 12000)), example: '발코니 탄성코트 · 방화문 도장' },
+          { code: '900',  name: '바닥공사',              amount: Math.round(p * UP.floorGangmaru * roomScale), example: '친환경 강마루 · 걸레받이 마감' },
+          { code: '1000', name: '도배공사',              amount: Math.round(p * UP.wallSilk * roomScale), example: '전체 실크벽지 · 밑작업 퍼티' },
+          { code: '1100', name: '내장목공사',            amount: Math.round(doorCount * UP.woodDoor) + Math.max(2, Math.ceil(doorCount / 3)) * 300000 + Math.round((1400000 + p * 31000) * roomScale), example: '방문·욕실문 교체 · 천장 몰딩' },
+          { code: '1200', name: '철거·설비공사',         amount: Math.round(1200000 + p * 26000), example: '기존 마감재 철거 · 설비 점검' },
+          { code: '1300', name: '시트·필름공사',         amount: Math.max(350000, Math.round(650000 + p * 28000 + roomDelta * 150000)), example: '방화문 · 샷시틀 · 가구 방염 필름' },
+          { code: '1400', name: '기타·가설·준공공사',    amount: 1200000 + p * 15000 + baths * 320000, example: '승강기 보양 · 폐기물 · 입주청소' }
+        ];
+      }
+
+      function formatMan(n) {
+        return '약 ' + Math.round(n / 10000).toLocaleString('ko-KR') + '만 원';
+      }
+
+      function renderEstimate() {
+        const profile = PYEONG_PROFILES[selectedPy] || PYEONG_PROFILES['32'];
+        const trades = buildTrades(profile);
+        const activeTrades = trades.filter(function (t) {
+          return includeWindow || !t.isWindow;
+        });
+        const directSum = activeTrades.reduce(function (acc, t) {
+          return acc + t.amount;
+        }, 0);
+        const mgmt = Math.round(directSum * 0.07);
+        const grandTotal = Math.floor((directSum + mgmt) / 1000) * 1000;
+        const perPyeong = Math.round(grandTotal / profile.p / 10000);
+
+        summaryLabel.textContent = profile.label + ' 표준 올수리 · ' + (includeWindow ? '샷시 포함 기준' : '샷시 제외 기준');
+        summaryTotal.textContent = formatMan(grandTotal);
+        summaryPyeong.textContent = '아래 평형을 눌러 총 예상금액과 14개 공정 비중을 바로 비교해 보세요';
+        summaryDirect.textContent = includeWindow ? '14개 공정 전체' : '13개 공정 (샷시 제외)';
+        summaryFee.textContent = includeWindow ? profile.daysInc : profile.daysExc;
+
+        const sorted = trades.slice().sort(function (a, b) {
+          if (sortMode === 'amount') {
+            const valA = !includeWindow && a.isWindow ? -1 : a.amount;
+            const valB = !includeWindow && b.isWindow ? -1 : b.amount;
+            return valB - valA;
+          }
+          return Number(a.code) - Number(b.code);
+        });
+
+        const maxActive = Math.max.apply(
+          null,
+          activeTrades.map(function (t) { return t.amount; })
+        );
+
+        tradesList.innerHTML = sorted
+          .map(function (t) {
+            const excluded = !includeWindow && t.isWindow;
+            const share = excluded ? 0 : (t.amount / directSum) * 100;
+            const barWidth = excluded ? 0 : Math.max(4, (t.amount / maxActive) * 100);
+            return (
+              '<div class="trade-row' + (excluded ? ' excluded' : '') + '">' +
+                '<div class="trade-code">' + t.code + '</div>' +
+                '<div class="trade-info">' +
+                  '<div class="trade-name-row">' +
+                    '<span class="trade-name">' + t.name + '</span>' +
+                    (excluded ? '<span class="excluded-tag">샷시 제외 기준</span>' : '') +
+                  '</div>' +
+                  '<div class="trade-bar-track">' +
+                    '<div class="trade-bar-fill" style="width:' + barWidth.toFixed(1) + '%"></div>' +
+                  '</div>' +
+                '</div>' +
+                '<div class="trade-amount">' + (excluded ? '제외' : '<span class="trade-example-unit">' + t.example + '</span>') + '</div>' +
+                '<div class="trade-share">' + (excluded ? '-' : share.toFixed(1) + '%') + '</div>' +
+              '</div>'
+            );
+          })
+          .join('');
+      }
+
+      pyBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          selectedPy = btn.getAttribute('data-py') || '32';
+          pyBtns.forEach(function (b) {
+            const isSel = b === btn;
+            b.classList.toggle('active', isSel);
+            b.setAttribute('aria-selected', isSel ? 'true' : 'false');
+          });
+          renderEstimate();
+        });
+      });
+
+      btnInclude.addEventListener('click', function () {
+        includeWindow = true;
+        btnInclude.classList.add('active');
+        btnInclude.setAttribute('aria-selected', 'true');
+        btnExclude.classList.remove('active');
+        btnExclude.setAttribute('aria-selected', 'false');
+        renderEstimate();
+      });
+
+      btnExclude.addEventListener('click', function () {
+        includeWindow = false;
+        btnExclude.classList.add('active');
+        btnExclude.setAttribute('aria-selected', 'true');
+        btnInclude.classList.remove('active');
+        btnInclude.setAttribute('aria-selected', 'false');
+        renderEstimate();
+      });
+
+      sortCodeBtn.addEventListener('click', function () {
+        sortMode = 'code';
+        sortCodeBtn.classList.add('active');
+        sortAmountBtn.classList.remove('active');
+        renderEstimate();
+      });
+
+      sortAmountBtn.addEventListener('click', function () {
+        sortMode = 'amount';
+        sortAmountBtn.classList.add('active');
+        sortCodeBtn.classList.remove('active');
+        renderEstimate();
+      });
+
+      // Sticky header shadow
+      const header = document.getElementById('siteHeader');
+      if (header) {
+        window.addEventListener('scroll', function () {
+          if (window.scrollY > 12) {
+            header.classList.add('scrolled');
+          } else {
+            header.classList.remove('scrolled');
+          }
+        }, { passive: true });
+      }
+
+      // Mobile drawer
+      const menuToggle = document.getElementById('menuToggle');
+      const mobileDrawer = document.getElementById('mobileDrawer');
+      if (menuToggle && mobileDrawer) {
+        menuToggle.addEventListener('click', function () {
+          const isOpen = mobileDrawer.classList.toggle('open');
+          menuToggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+        });
+
+        mobileDrawer.querySelectorAll('a[href^="#"]').forEach(function (link) {
+          link.addEventListener('click', function () {
+            mobileDrawer.classList.remove('open');
+            menuToggle.setAttribute('aria-expanded', 'false');
+          });
+        });
+      }
+
+      // Scroll reveal with fallback
+      const reveals = document.querySelectorAll('.reveal');
+      if ('IntersectionObserver' in window) {
+        const observer = new IntersectionObserver(function (entries) {
+          entries.forEach(function (entry) {
+            if (entry.isIntersecting) {
+              entry.target.classList.add('visible');
+              observer.unobserve(entry.target);
+            }
+          });
+        }, { threshold: 0.1 });
+        reveals.forEach(function (el) { observer.observe(el); });
+      } else {
+        reveals.forEach(function (el) { el.classList.add('visible'); });
+      }
+
+      renderEstimate();
+    })();
+  </script>
+</body>
+</html>
