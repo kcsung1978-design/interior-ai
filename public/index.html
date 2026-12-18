@@ -63,6 +63,31 @@
 
 
 
+  <style id="v74-mobile-styles">
+    /* v74 Mobile Optimization (PC 2-column layout stays untouched on >=768px) */
+    @media (max-width: 767px) {
+      header .v74-hdr-sub,
+      header .v74-hdr-secondary { display: none !important; }
+      header .v74-hdr-inner { padding-top: 0.5rem !important; padding-bottom: 0.5rem !important; flex-wrap: nowrap !important; }
+      #ai-chat-section { padding-left: 0.5rem !important; padding-right: 0.5rem !important; padding-top: 0.75rem !important; }
+      #panel-chat, #panel-quote { min-height: 70vh !important; }
+      #view-quote, #view-floorplan, #view-preview { padding: 0.85rem !important; padding-bottom: 5.2rem !important; }
+      .v74-quote-table thead { display: none; }
+      .v74-quote-table tbody tr {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 2px 8px;
+        padding: 10px 12px;
+        border-bottom: 1px solid #e2e8f0;
+        background: #ffffff;
+      }
+      .v74-quote-table tbody td { padding: 0 !important; border: 0 !important; }
+      .v74-quote-table tbody td:nth-child(1) { grid-column: 1; grid-row: 1; font-size: 13px; }
+      .v74-quote-table tbody td:nth-child(2) { grid-column: 1 / span 2; grid-row: 2; font-size: 11px; color: #64748b; }
+      .v74-quote-table tbody td:nth-child(3) { grid-column: 2; grid-row: 1; text-align: right; font-size: 13px; }
+      body { padding-bottom: 64px; }
+    }
+  </style>
 </head>
 <body class="min-h-screen flex flex-col">
 
@@ -74,9 +99,9 @@
 
   <!-- Top Bar -->
   <header class="bg-white/95 backdrop-blur border-b brand-border sticky top-0 z-40 no-print">
-    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-2">
-      <div class="flex items-center gap-2.5">
-        <div class="w-11 h-11 rounded-xl border border-stone-200 bg-[#f7f4ee] overflow-hidden flex items-center justify-center shrink-0 shadow-sm">
+    <div class="v74-hdr-inner max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 sm:w-11 sm:h-11 rounded-xl border border-stone-200 bg-[#f7f4ee] overflow-hidden flex items-center justify-center shrink-0 shadow-sm">
           <img src="data:image/png;base64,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" alt="모노플랜 MONOPLAN 로고" class="w-full h-full object-contain">
         </div>
         <div>
@@ -85,38 +110,49 @@
             <span class="text-xs font-bold brand-brown-text tracking-wider">MONOPLAN</span>
             <span class="hidden sm:inline-block rounded-md bg-stone-100 px-1.5 py-0.5 text-[10px] font-bold text-stone-600">by 성현건설</span>
           </div>
-          <p class="text-[11px] text-stone-500 leading-none mt-0.5">모노플랜 표준견적 기반 투명 시공 포트폴리오 · AI 실시간 견적</p>
+          <p class="v74-hdr-sub text-[11px] text-stone-500 leading-none mt-0.5">모노플랜 표준견적 기반 투명 시공 포트폴리오 · AI 실시간 견적</p>
         </div>
       </div>
 
-      <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
-        <a href="tel:01040903204" class="brand-dark text-white px-3 py-1.5 rounded-full text-xs font-bold inline-flex items-center gap-1.5 hover:opacity-90 shrink-0 shadow-sm">
-          <span class="text-amber-400">📞</span> 직통 상담 010-4090-3204
+      <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 shrink-0">
+        <a href="tel:01040903204" class="brand-dark text-white px-2.5 sm:px-3 py-1.5 rounded-full text-xs font-bold inline-flex items-center gap-1 hover:opacity-90 shrink-0 shadow-sm">
+          <span class="text-amber-400">📞</span><span class="hidden sm:inline">직통 상담 010-4090-3204</span><span class="sm:hidden">전화</span>
         </a>
-        <button type="button" onclick="openSurveyModalAfterQuote()" class="brand-brown text-white px-3 py-1.5 rounded-full text-xs font-extrabold inline-flex items-center gap-1 hover:opacity-90 shrink-0 shadow-sm cursor-pointer">
-          <span>📐 실측 요청하기</span>
+        <button type="button" onclick="openConsultModalV74('consult')" class="brand-brown text-white px-2.5 sm:px-3 py-1.5 rounded-full text-xs font-extrabold inline-flex items-center gap-1 hover:opacity-90 shrink-0 shadow-sm cursor-pointer">
+          <span>💬 1:1 맞춤 상담</span>
         </button>
+        <button id="btn-mobile-menu-toggle" type="button" class="md:hidden inline-flex items-center justify-center rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs font-extrabold text-stone-800 hover:bg-stone-100" aria-label="메뉴 열기">☰</button>
         <span id="progress-pill" class="hidden rounded-full bg-amber-50 border border-amber-200 px-3 py-1 text-xs font-semibold brand-brown-text xl:inline-flex">
           맞춤 상담 중
         </span>
-        <button id="btn-ai-settings" type="button" class="hidden items-center gap-1 rounded-lg border border-stone-200 bg-stone-50 px-2.5 py-1.5 text-xs font-semibold text-stone-700 hover:bg-stone-100">
+        <button id="btn-ai-settings" type="button" class="v74-hdr-secondary hidden items-center gap-1 rounded-lg border border-stone-200 bg-stone-50 px-2.5 py-1.5 text-xs font-semibold text-stone-700 hover:bg-stone-100">
           <i data-lucide="cpu" class="h-3.5 w-3.5"></i>
           <span id="ai-mode-label">로컬 DB</span>
         </button>
-        <button id="btn-admin-agent" type="button" class="hidden items-center gap-1 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-xs font-semibold text-amber-900 hover:bg-amber-100">
+        <button id="btn-admin-agent" type="button" class="v74-hdr-secondary hidden items-center gap-1 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-xs font-semibold text-amber-900 hover:bg-amber-100">
           <i data-lucide="sliders-horizontal" class="h-3.5 w-3.5"></i>
           <span>관리자 AI</span>
         </button>
-        <button id="btn-open-usage-guide" type="button" class="inline-flex items-center gap-1 rounded-lg border border-stone-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-stone-700 hover:bg-stone-50">
+        <button id="btn-open-usage-guide" type="button" class="v74-hdr-secondary inline-flex items-center gap-1 rounded-lg border border-stone-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-stone-700 hover:bg-stone-50">
           <span>❓ 사용법</span>
         </button>
-        <button id="btn-resume-consult" type="button" class="inline-flex items-center gap-1 rounded-lg border border-emerald-300 bg-emerald-50 px-2.5 py-1.5 text-xs font-bold text-emerald-800 hover:bg-emerald-100" title="중단한 이전 상담을 불러와 이어서 진행합니다">
+        <button id="btn-resume-consult" type="button" class="v74-hdr-secondary inline-flex items-center gap-1 rounded-lg border border-emerald-300 bg-emerald-50 px-2.5 py-1.5 text-xs font-bold text-emerald-800 hover:bg-emerald-100" title="중단한 이전 상담을 불러와 이어서 진행합니다">
           <span id="btn-resume-label">📂 이어하기</span>
         </button>
-        <button id="btn-restart" type="button" class="inline-flex items-center gap-1 rounded-lg border border-stone-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-stone-600 hover:bg-stone-50">
+        <button id="btn-restart" type="button" class="v74-hdr-secondary inline-flex items-center gap-1 rounded-lg border border-stone-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-stone-600 hover:bg-stone-50">
           <i data-lucide="rotate-ccw" class="h-3.5 w-3.5"></i>
           <span>새 상담</span>
         </button>
+      </div>
+    </div>
+    <!-- Mobile Collapsible Drawer -->
+    <div id="mobile-nav-drawer" class="hidden md:hidden border-t border-stone-200 bg-stone-50 px-4 py-2.5">
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" onclick="document.getElementById('btn-resume-consult')?.click(); document.getElementById('mobile-nav-drawer')?.classList.add('hidden');" class="rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-800">📂 이어하기</button>
+        <button type="button" onclick="document.getElementById('btn-open-usage-guide')?.click(); document.getElementById('mobile-nav-drawer')?.classList.add('hidden');" class="rounded-lg border border-stone-200 bg-white px-3 py-1.5 text-xs font-semibold text-stone-700">❓ 사용법</button>
+        <button type="button" onclick="document.getElementById('btn-restart')?.click(); document.getElementById('mobile-nav-drawer')?.classList.add('hidden');" class="rounded-lg border border-stone-200 bg-white px-3 py-1.5 text-xs font-semibold text-stone-600">🔄 새 상담</button>
+        <button id="btn-mobile-admin-drawer" type="button" onclick="document.getElementById('btn-admin-agent')?.click(); document.getElementById('mobile-nav-drawer')?.classList.add('hidden');" class="hidden rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-900">🛠️ 관리자 AI</button>
+        <button type="button" onclick="openConsultModalV74('provisional'); document.getElementById('mobile-nav-drawer')?.classList.add('hidden');" class="rounded-lg bg-amber-700 px-3 py-1.5 text-xs font-extrabold text-white">📅 착공 일정 가계약(10만)</button>
       </div>
     </div>
   </header>
@@ -359,7 +395,7 @@
               <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> 실시간 연동
             </span>
           </div>
-          <p class="text-xs text-stone-300 mt-0.5">자연스러운 대화로 15개 공종 반셀프 vs 턴키 견적 · 평면도 물량 · 예상 이미지를 즉시 확인하세요</p>
+          <p class="text-xs text-stone-300 mt-0.5">자연스러운 대화로 15개 공종 표준견적 · 시공가이드 · 예상 이미지를 즉시 확인하세요</p>
         </div>
         <div class="grid grid-cols-2 rounded-xl bg-stone-800 p-1 md:hidden">
           <button id="mob-tab-chat" type="button" class="rounded-lg bg-white px-3 py-1.5 text-xs font-bold text-stone-900 shadow-sm">상담 챗봇</button>
@@ -468,7 +504,7 @@
           </button>
           <button id="rtab-floorplan" type="button" class="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900">
             <i data-lucide="layout-template" class="h-3.5 w-3.5"></i>
-            <span>평면도·물량</span>
+            <span>평면도·시공가이드</span>
           </button>
           <button id="rtab-preview" type="button" class="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900">
             <i data-lucide="sparkles" class="h-3.5 w-3.5"></i>
@@ -495,71 +531,80 @@
       <!-- TAB 1: Quote Body -->
       <div id="view-quote" class="chat-scroll flex-1 min-h-0 space-y-4 overflow-y-auto p-4 sm:p-5 print-expand">
         <p id="quote-subtitle" class="text-xs text-slate-500">대화를 진행하거나 상단에서 아파트를 조회하면 공종별 사양과 금액이 즉시 반영됩니다.</p>
-        <!-- Sample Quote by Pyeong Quick Bar -->
-        <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 no-print">
-          <span class="text-[11px] font-bold text-slate-700">📐 평형별 기본 견적서 바로 보기:</span>
-          <div class="flex flex-wrap items-center gap-1.5">
-            <button type="button" data-sample-pyeong="24" data-sample-rooms="3" data-sample-baths="1" data-sample-bay="2bay" class="btn-sample-pyeong rounded-lg border border-blue-200 bg-white px-2.5 py-1 text-[11px] font-bold text-blue-700 hover:bg-blue-600 hover:text-white transition">24평</button>
-            <button type="button" data-sample-pyeong="32" data-sample-rooms="3" data-sample-baths="2" data-sample-bay="3bay" class="btn-sample-pyeong rounded-lg border border-blue-200 bg-white px-2.5 py-1 text-[11px] font-bold text-blue-700 hover:bg-blue-600 hover:text-white transition">32평</button>
-            <button type="button" data-sample-pyeong="42" data-sample-rooms="4" data-sample-baths="2" data-sample-bay="4bay" class="btn-sample-pyeong rounded-lg border border-blue-200 bg-white px-2.5 py-1 text-[11px] font-bold text-blue-700 hover:bg-blue-600 hover:text-white transition">42평</button>
-            <button type="button" data-sample-pyeong="50" data-sample-rooms="4" data-sample-baths="2" data-sample-bay="4bay" class="btn-sample-pyeong rounded-lg border border-blue-200 bg-white px-2.5 py-1 text-[11px] font-bold text-blue-700 hover:bg-blue-600 hover:text-white transition">50평</button>
-          </div>
-        </div>
-        <!-- KPI Strip -->
-        <div class="grid gap-3 sm:grid-cols-3">
-          <div id="kpi-card-turnkey" class="rounded-xl border border-blue-200 bg-blue-50/80 p-3.5 transition-all ring-2 ring-blue-500 shadow-sm">
-            <div class="flex items-center justify-between gap-1">
-              <span class="text-[11px] font-semibold text-blue-700">턴키 예상 총액</span>
-              <span id="kpi-badge-turnkey" class="rounded-full bg-blue-600 px-1.5 py-0.5 text-[9.5px] font-bold text-white">선택 방식</span>
+        <!-- v74 Situation 3-Sec Quick Start + Unified Pyeong Bar -->
+        <div id="quick-budget-bar" class="rounded-xl border border-stone-200 bg-stone-50/90 p-3 space-y-2.5 no-print">
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-extrabold text-stone-900">⚡ 내 상황별 3초 빠른 견적</span>
+              <button id="btn-share-quote-family" type="button" class="rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1 text-[11px] font-bold text-blue-800 hover:bg-blue-100">🔗 가족에게 견적 공유</button>
             </div>
-            <div id="kpi-turnkey" class="mt-1 text-xl font-bold text-slate-900 tabular-nums">0원</div>
-            <div id="kpi-turnkey-sub" class="mt-0.5 text-[11px] text-slate-500">이윤 7% + VAT 10%</div>
-          </div>
-          <div id="kpi-card-halfself" class="rounded-xl border border-emerald-100 bg-emerald-50/60 p-3.5 transition-all opacity-75">
-            <div class="flex items-center justify-between gap-1">
-              <span class="text-[11px] font-semibold text-emerald-700">반셀프(직영) 예상</span>
-              <span id="kpi-badge-halfself" class="hidden rounded-full bg-emerald-600 px-1.5 py-0.5 text-[9.5px] font-bold text-white">선택 방식</span>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+              <button type="button" data-v74-preset="full_std" class="btn-v74-preset rounded-lg border border-blue-200 bg-white px-2.5 py-2 text-left hover:bg-blue-50 hover:border-blue-400 transition">
+                <div class="text-[11px] font-extrabold text-slate-900">🏠 표준 올수리</div>
+                <div class="text-[10px] text-slate-500">샷시 포함 전체</div>
+              </button>
+              <button type="button" data-v74-preset="no_sash" class="btn-v74-preset rounded-lg border border-emerald-200 bg-white px-2.5 py-2 text-left hover:bg-emerald-50 hover:border-emerald-400 transition">
+                <div class="text-[11px] font-extrabold text-slate-900">✨ 샷시 제외 실속</div>
+                <div class="text-[10px] text-slate-500">가성비 전체 리폼</div>
+              </button>
+              <button type="button" data-v74-preset="partial_new" class="btn-v74-preset rounded-lg border border-amber-200 bg-white px-2.5 py-2 text-left hover:bg-amber-50 hover:border-amber-400 transition">
+                <div class="text-[11px] font-extrabold text-slate-900">🛠️ 신축 부분시공</div>
+                <div class="text-[10px] text-slate-500">도배·필름·조명·중문</div>
+              </button>
+              <button type="button" data-v74-preset="hotel_prem" class="btn-v74-preset rounded-lg border border-indigo-200 bg-white px-2.5 py-2 text-left hover:bg-indigo-50 hover:border-indigo-400 transition">
+                <div class="text-[11px] font-extrabold text-slate-900">💎 호텔식 프리미엄</div>
+                <div class="text-[10px] text-slate-500">무몰딩·라인조명</div>
+              </button>
             </div>
-            <div id="kpi-halfself" class="mt-1 text-xl font-bold text-slate-900 tabular-nums">0원</div>
-            <div id="kpi-halfself-sub" class="mt-0.5 text-[11px] text-slate-500">이윤 0% · 직영 발주 기준</div>
           </div>
-          <div class="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
-            <div class="text-[11px] font-semibold text-slate-600">반셀프 예상 절감액</div>
-            <div id="kpi-savings" class="mt-1 text-xl font-bold text-emerald-600 tabular-nums">0원</div>
-            <div id="kpi-per-pyeong" class="mt-0.5 text-[11px] text-slate-500">평당 0원 (턴키 기준)</div>
+          <div class="flex flex-wrap items-center gap-1.5 pt-2 border-t border-stone-200/80">
+            <span class="text-[11px] font-bold text-stone-700">📐 평형:</span>
+            <button type="button" data-qpy="24" class="btn-quick-py rounded-md border border-stone-300 bg-white px-2 py-0.5 text-[11px] font-bold text-stone-700 hover:bg-amber-50 hover:border-amber-400">24평</button>
+            <button type="button" data-qpy="32" class="btn-quick-py rounded-md border border-stone-300 bg-white px-2 py-0.5 text-[11px] font-bold text-stone-700 hover:bg-amber-50 hover:border-amber-400">32평</button>
+            <button type="button" data-qpy="34" data-qrooms="4" class="btn-quick-py rounded-md border border-amber-300 bg-amber-50/70 px-2 py-0.5 text-[11px] font-bold text-amber-900 hover:bg-amber-100">34평(방4)</button>
+            <button type="button" data-qpy="42" class="btn-quick-py rounded-md border border-stone-300 bg-white px-2 py-0.5 text-[11px] font-bold text-stone-700 hover:bg-amber-50 hover:border-amber-400">42평</button>
+            <button type="button" data-qpy="50" class="btn-quick-py rounded-md border border-stone-300 bg-white px-2 py-0.5 text-[11px] font-bold text-stone-700 hover:bg-amber-50 hover:border-amber-400">50평</button>
+            <select id="quick-grade-select" class="rounded-md border border-stone-300 bg-white px-1.5 py-0.5 text-[11px] font-semibold text-stone-700 focus:border-amber-500 focus:outline-none">
+              <option value="basic">실속형</option>
+              <option value="standard" selected>표준형</option>
+              <option value="premium">프리미엄</option>
+            </select>
           </div>
-        </div>
-
-        <!-- Conditions Badge Row -->
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div id="condition-badges" class="flex flex-wrap gap-1.5 text-[11px]"></div>
-
-        </div>
-
-        <!-- Quick 30s Estimate + Target Budget Auto-Fit + Family Share (v59) -->
-        <div id="quick-budget-bar" class="rounded-xl border border-stone-200 bg-stone-50/90 p-3 space-y-2 no-print">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="flex flex-wrap items-center gap-1.5">
-              <span class="text-[11px] font-extrabold text-stone-800">⚡ 30초 빠른 견적:</span>
-              <button type="button" data-qpy="24" class="btn-quick-py rounded-md border border-stone-300 bg-white px-2 py-0.5 text-[11px] font-bold text-stone-700 hover:bg-amber-50 hover:border-amber-400">24평</button>
-              <button type="button" data-qpy="32" class="btn-quick-py rounded-md border border-stone-300 bg-white px-2 py-0.5 text-[11px] font-bold text-stone-700 hover:bg-amber-50 hover:border-amber-400">32평</button>
-              <button type="button" data-qpy="34" data-qrooms="4" class="btn-quick-py rounded-md border border-amber-300 bg-amber-50/70 px-2 py-0.5 text-[11px] font-bold text-amber-900 hover:bg-amber-100">34평(방4)</button>
-              <button type="button" data-qpy="42" class="btn-quick-py rounded-md border border-stone-300 bg-white px-2 py-0.5 text-[11px] font-bold text-stone-700 hover:bg-amber-50 hover:border-amber-400">42평</button>
-              <select id="quick-grade-select" class="rounded-md border border-stone-300 bg-white px-1.5 py-0.5 text-[11px] font-semibold text-stone-700 focus:border-amber-500 focus:outline-none">
-                <option value="basic">실속형</option>
-                <option value="standard" selected>표준형</option>
-                <option value="premium">프리미엄</option>
-              </select>
-            </div>
-            <button id="btn-share-quote-family" type="button" class="rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1 text-[11px] font-bold text-blue-800 hover:bg-blue-100">🔗 가족에게 이 견적 공유</button>
-          </div>
-          <div class="flex flex-wrap items-center gap-1.5 pt-1 border-t border-stone-200/80">
+          <div class="flex flex-wrap items-center gap-1.5 pt-1.5 border-t border-stone-200/80">
             <span class="text-[11px] font-bold text-stone-700">🎯 목표 예산 맞춤:</span>
             <input id="input-target-budget-fit" type="number" min="500" max="30000" step="100" placeholder="예: 3500" class="w-24 rounded-md border border-stone-300 bg-white px-2 py-1 text-right text-[11px] font-bold text-stone-900 focus:border-amber-500 focus:outline-none">
             <span class="text-[11px] text-stone-500">만 원</span>
             <button id="btn-auto-budget-fit" type="button" class="rounded-md bg-stone-800 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-stone-900">자동 조합 맞추기</button>
             <span id="budget-fit-result-msg" class="text-[10.5px] font-semibold text-emerald-700"></span>
           </div>
+        </div>
+
+        <!-- KPI Strip (v74: Clean 2-Card Turnkey + Duration/Per-Pyeong, Half-self hidden) -->
+        <div class="grid gap-3 sm:grid-cols-2">
+          <div id="kpi-card-turnkey" class="rounded-xl border border-blue-200 bg-blue-50/80 p-3.5 transition-all ring-2 ring-blue-500 shadow-sm">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-[11px] font-semibold text-blue-700">모노플랜 표준 턴키 예상 총액</span>
+              <span id="kpi-badge-turnkey" class="rounded-full bg-blue-600 px-1.5 py-0.5 text-[9.5px] font-bold text-white">현장관리·A/S 포함</span>
+            </div>
+            <div id="kpi-turnkey" class="mt-1 text-xl font-bold text-slate-900 tabular-nums">0원</div>
+            <div id="kpi-turnkey-sub" class="mt-0.5 text-[11px] text-slate-500">현장 관리비 포함 · VAT 10% 포함</div>
+          </div>
+          <div id="kpi-card-halfself" class="hidden">
+            <span id="kpi-badge-halfself" class="hidden"></span>
+            <div id="kpi-halfself">0원</div>
+            <div id="kpi-halfself-sub"></div>
+            <div id="kpi-savings">0원</div>
+          </div>
+          <div class="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+            <div class="text-[11px] font-semibold text-slate-600">예상 공사기간 · 평당가</div>
+            <div id="kpi-est-days" class="mt-1 text-xl font-bold text-stone-900 tabular-nums">평형 선택 대기</div>
+            <div id="kpi-per-pyeong" class="mt-0.5 text-[11px] text-slate-500">평당 0원 (표준 턴키 기준)</div>
+          </div>
+        </div>
+
+        <!-- Conditions Badge Row -->
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div id="condition-badges" class="flex flex-wrap gap-1.5 text-[11px]"></div>
         </div>
 
         <!-- Real-time Baseline Delta Panel -->
@@ -583,15 +628,14 @@
           <button type="button" id="btn-toggle-quote-focus" class="rounded-lg border border-amber-300 bg-white px-2.5 py-1 text-[11px] font-bold text-amber-900 hover:bg-amber-100 transition">전체 15개 공정 보기</button>
         </div>
 
-        <!-- Comparison Table -->
+        <!-- Comparison Table (v74: Clean 3-col Turnkey Only + Mobile Card CSS) -->
         <div class="overflow-x-auto rounded-xl border border-slate-200">
-          <table class="w-full text-left text-xs sm:text-sm">
+          <table class="v74-quote-table w-full text-left text-xs sm:text-sm">
             <thead class="bg-slate-100 text-[11px] font-semibold text-slate-700">
               <tr>
                 <th class="px-3 py-2.5 w-28">공종명</th>
                 <th class="px-3 py-2.5">적용 사양 / 상태</th>
-                <th class="px-3 py-2.5 text-right w-28">반셀프(직영)</th>
-                <th class="px-3 py-2.5 text-right w-28">턴키(업체)</th>
+                <th class="px-3 py-2.5 text-right w-32">예상 공사비</th>
               </tr>
             </thead>
             <tbody id="quote-tbody" class="divide-y divide-slate-100 text-xs"></tbody>
@@ -600,18 +644,28 @@
         </div>
 
         <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 text-[11px] leading-relaxed text-slate-500">
-          <strong class="text-slate-700">안내:</strong> 목문(방문·문틀)은 <strong>목공사</strong>에 포함되어 계산됩니다. 반셀프 금액은 업체 이윤(7%) 제외 및 자재 직구 절감분(약 5%)을 반영한 참고치입니다.
+          <strong class="text-slate-700">안내:</strong> 목문(방문·문틀)은 <strong>목공사</strong>에 포함되어 계산됩니다. 현장 여건 및 자재 선택에 따라 정밀 실측 후 최종 확정 견적이 산출됩니다.
         </div>
-        <!-- Quote-Gated Free Site Survey CTA -->
-        <div id="quote-survey-cta-box" class="rounded-2xl border border-amber-200 bg-[#fbf7f0] p-4 space-y-2 no-print">
+        <!-- v74 3-Step Consult -> Provisional Contract (10만원) -> Site Survey CTA -->
+        <div id="quote-survey-cta-box" class="rounded-2xl border border-amber-200 bg-[#fbf7f0] p-4 space-y-2.5 no-print">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h4 class="text-xs font-extrabold text-stone-900">📐 견적 조건이 마음에 드셨나요?</h4>
-              <p id="quote-survey-cta-desc" class="text-[11px] text-stone-600 mt-0.5">먼저 상담 챗봇이나 샘플 평형 버튼으로 예상 견적을 확인하신 뒤 실측을 요청해 주세요.</p>
+              <h4 class="text-xs font-extrabold text-stone-900">💬 이 예산·조건으로 1:1 맞춤 상담을 받아보세요</h4>
+              <p id="quote-survey-cta-desc" class="text-[11px] text-stone-600 mt-0.5">먼저 무료 비대면 1차 상담으로 예산과 일정을 맞춘 뒤, 가계약(10만 원 · 본계약 100% 차감) 후 정밀 실측을 진행합니다.</p>
             </div>
-            <button id="btn-request-survey-from-quote" type="button" disabled class="rounded-xl px-4 py-2 text-xs font-extrabold transition bg-stone-200 text-stone-400 cursor-not-allowed">
-              견적 확인 후 실측 요청
-            </button>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button id="btn-request-survey-from-quote" type="button" disabled class="rounded-xl px-4 py-2 text-xs font-extrabold transition bg-stone-200 text-stone-400 cursor-not-allowed">
+                견적 확인 후 1:1 상담
+              </button>
+              <button type="button" onclick="openConsultModalV74('provisional')" class="rounded-xl border border-amber-400 bg-white px-3 py-2 text-xs font-extrabold text-amber-900 hover:bg-amber-50 cursor-pointer">
+                📅 착공 일정 가계약 (10만)
+              </button>
+            </div>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5 pt-2 border-t border-amber-200/70 text-[10.5px] text-stone-700">
+            <div class="rounded-lg bg-white/80 px-2.5 py-1.5"><strong class="text-amber-800">Step 1.</strong> 무료 비대면 1차 상담</div>
+            <div class="rounded-lg bg-white/80 px-2.5 py-1.5"><strong class="text-amber-800">Step 2.</strong> 실측·일정 가계약 (10만)</div>
+            <div class="rounded-lg bg-white/80 px-2.5 py-1.5"><strong class="text-amber-800">Step 3.</strong> 정밀 실측 · 확정 견적</div>
           </div>
         </div>
       </div>
@@ -640,23 +694,47 @@
             <div id="floorplan-ai-summary" class="hidden rounded-lg bg-emerald-50 px-3 py-2 text-[11px] font-medium text-emerald-900"></div>
           </div>
         </div>
-        <!-- Floorplan-based Base Real Image (Moved directly below floorplan upload) -->
-        <div id="fp-real-showcase-box" class="rounded-2xl border border-indigo-200 bg-white p-3.5 space-y-2.5 shadow-sm">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <div class="text-xs font-bold text-slate-900">🏠 올려진 평면도 기반 기본 실사 이미지</div>
-              <p class="text-[11px] text-slate-500">좌측 [공사 후 예상 이미지 보기] 또는 아래 버튼 실행 시 기본 실사 이미지가 자동 연동됩니다.</p>
-            </div>
-            <button type="button" id="btn-fp-gen-base-real" class="rounded-xl bg-indigo-600 px-3 py-1.5 text-xs font-bold text-white shadow-sm hover:bg-indigo-700">✨ 평면도 기반 기본 실사 생성</button>
-          </div>
-          <div id="fp-base-real-wrap" class="overflow-hidden rounded-xl border border-slate-200 bg-slate-100">
-            <img id="fp-base-real-img" src="" alt="평면도 기반 기본 실사 이미지" class="hidden w-full aspect-video object-cover" />
-            <div id="fp-base-real-empty" class="flex flex-col items-center justify-center py-8 px-4 text-center text-xs text-slate-500">
-              <span>상단에서 평면도를 올리신 뒤 <strong>[평면도 기반 기본 실사 생성]</strong> 또는 좌측 <strong>[공사 후 예상 이미지 보기]</strong>를 누르면 기본 실사 이미지가 여기에 표시됩니다.</span>
-            </div>
-          </div>
+        <!-- Hidden legacy placeholders to preserve JS compatibility -->
+        <div id="fp-real-showcase-box" class="hidden">
+          <button type="button" id="btn-fp-gen-base-real"></button>
+          <div id="fp-base-real-wrap"><img id="fp-base-real-img" src="" alt="" /><div id="fp-base-real-empty"></div></div>
         </div>
         <div id="floorplan-svg-wrap" class="hidden"></div>
+
+        <!-- v74 Guide 1: Estimated Construction Duration (1-line clean card, no checklist risk) -->
+        <div id="v74-duration-card" class="rounded-2xl border border-amber-200 bg-[#fbf7f0] p-3.5 flex flex-wrap items-center justify-between gap-2 shadow-sm">
+          <div class="space-y-0.5">
+            <div class="text-xs font-extrabold text-stone-900">⏱️ 우리 집 예상 공사기간 안내</div>
+            <div id="v74-duration-text" class="text-xs font-bold text-amber-900">32평 올수리 기준 약 25~30일 (4~5주 소요)</div>
+            <div class="text-[11px] text-stone-500">입주일에 맞춘 상세 공정표(동의서·관리사무소 신고 포함)는 가계약·실측 시 제공됩니다.</div>
+          </div>
+          <button type="button" onclick="openConsultModalV74('provisional')" class="rounded-xl bg-amber-800 px-3 py-1.5 text-[11px] font-extrabold text-white hover:bg-amber-900 shrink-0 cursor-pointer">📅 입주일 착공 선점</button>
+        </div>
+
+        <!-- v74 Guide 2: Popular Budget Tiers (3 options for current pyeong) -->
+        <div id="v74-budget-tier-box" class="rounded-2xl border border-slate-200 bg-white p-3.5 space-y-2.5 shadow-sm">
+          <div>
+            <div class="text-xs font-extrabold text-slate-900">💰 같은 평형대 예산별 인기 조합 3선</div>
+            <p class="text-[11px] text-slate-500 mt-0.5">원하시는 예산대를 누르면 견적서에 즉시 반영되어 총액을 바로 체감하실 수 있습니다.</p>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <button type="button" data-v74-tier="basic" class="btn-v74-tier rounded-xl border border-slate-200 bg-slate-50 p-3 text-left hover:border-emerald-400 hover:bg-emerald-50/50 transition">
+              <div class="flex items-center justify-between"><span class="text-xs font-extrabold text-slate-900">🌿 실속 가성비형</span><span class="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800">추천</span></div>
+              <div id="v74-tier-basic-price" class="mt-1 text-sm font-extrabold text-emerald-700 tabular-nums">3,000만 원대~</div>
+              <div class="mt-0.5 text-[10.5px] text-slate-500">핵심 마감·필름·도배·바닥 중심</div>
+            </button>
+            <button type="button" data-v74-tier="standard" class="btn-v74-tier rounded-xl border-2 border-blue-500 bg-blue-50/50 p-3 text-left hover:bg-blue-50 transition">
+              <div class="flex items-center justify-between"><span class="text-xs font-extrabold text-slate-900">🏠 표준 올수리형</span><span class="rounded-full bg-blue-600 px-2 py-0.5 text-[10px] font-bold text-white">인기 1위</span></div>
+              <div id="v74-tier-std-price" class="mt-1 text-sm font-extrabold text-blue-700 tabular-nums">5,000만 원대~</div>
+              <div class="mt-0.5 text-[10.5px] text-slate-500">샷시·욕실·주방·도배·마루 표준</div>
+            </button>
+            <button type="button" data-v74-tier="premium" class="btn-v74-tier rounded-xl border border-indigo-200 bg-indigo-50/30 p-3 text-left hover:border-indigo-400 hover:bg-indigo-50/60 transition">
+              <div class="flex items-center justify-between"><span class="text-xs font-extrabold text-slate-900">💎 호텔식 프리미엄</span><span class="rounded-full bg-indigo-100 px-2 py-0.5 text-[10px] font-bold text-indigo-800">고급</span></div>
+              <div id="v74-tier-prem-price" class="mt-1 text-sm font-extrabold text-indigo-700 tabular-nums">6,500만 원대~</div>
+              <div class="mt-0.5 text-[10.5px] text-slate-500">무몰딩·라인조명·프리미엄 마감</div>
+            </button>
+          </div>
+        </div>
 
         <!-- Visual Concept Image Cards (Click -> Apply Concept & Jump to Tab 3 Preview) -->
         <div class="rounded-2xl border border-indigo-200 bg-indigo-50/40 p-3.5 space-y-2.5">
@@ -677,7 +755,7 @@
             </button>
             <button type="button" data-fpstyle="natural_wood" class="fp-concept-card group overflow-hidden rounded-xl border border-slate-200 bg-white text-left shadow-sm transition hover:border-indigo-400 hover:shadow-md">
               <div class="relative aspect-[16/10] w-full overflow-hidden bg-slate-100">
-                <img src="https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=600&q=80" alt="내추럴 우드&화이트 컨셉" class="h-full w-full object-cover transition duration-300 group-hover:scale-105" />
+                <img src="https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?auto=format&fit=crop&w=600&q=80" alt="내추럴 우드&화이트 컨셉" class="h-full w-full object-cover transition duration-300 group-hover:scale-105" />
                 <span class="absolute right-1.5 bottom-1.5 rounded-md bg-slate-900/75 px-1.5 py-0.5 text-[10px] font-bold text-white">예상 이미지 →</span>
               </div>
               <div class="p-2">
@@ -712,32 +790,20 @@
           <div id="fp-preview-result-box" class="hidden"><div id="fp-preview-status"></div><img id="fp-preview-img" src="" alt="" /></div>
         </div>
 
-        <!-- Extracted Quantities Grid -->
-        <div class="grid gap-2.5 sm:grid-cols-4">
-          <div class="rounded-xl border border-slate-200 bg-white p-3">
-            <div class="text-[11px] text-slate-500">전용/공급 면적</div>
-            <div id="fp-area" class="mt-0.5 text-sm font-bold text-slate-900">84㎡ (32평)</div>
-          </div>
-          <div class="rounded-xl border border-slate-200 bg-white p-3">
-            <div class="text-[11px] text-slate-500">외부·내부 샷시 창</div>
-            <div id="fp-sash-cnt" class="mt-0.5 text-sm font-bold text-slate-900">6개소</div>
-          </div>
-          <div class="rounded-xl border border-slate-200 bg-white p-3">
-            <div class="text-[11px] text-slate-500">목문(방문·욕실문)</div>
-            <div id="fp-door-cnt" class="mt-0.5 text-sm font-bold text-amber-700">5조 (목공사)</div>
-          </div>
-          <div class="rounded-xl border border-slate-200 bg-white p-3">
-            <div class="text-[11px] text-slate-500">발코니 확장 가능</div>
-            <div id="fp-balcony" class="mt-0.5 text-sm font-bold text-emerald-700">전면+후면</div>
-          </div>
+        <!-- Legacy quantity elements hidden (removed from customer view in v74) -->
+        <div class="hidden">
+          <div id="fp-area">84㎡ (32평)</div>
+          <div id="fp-sash-cnt">6개소</div>
+          <div id="fp-door-cnt">5조</div>
+          <div id="fp-balcony">전면+후면</div>
         </div>
 
         <div class="rounded-2xl border border-amber-200 bg-[#fbf7f0] p-3.5 flex flex-wrap items-center justify-between gap-2 no-print">
           <div>
-            <div class="text-xs font-extrabold text-stone-900">📐 도면·물량 확인이 끝나셨나요?</div>
-            <div class="text-[11px] text-stone-600 mt-0.5">확인하신 조건 그대로 현장 실측을 신청해 보세요.</div>
+            <div class="text-xs font-extrabold text-stone-900">💬 도면·시공가이드 확인이 끝나셨나요?</div>
+            <div class="text-[11px] text-stone-600 mt-0.5">무료 1차 비대면 상담 후 가계약(10만 원)으로 정밀 실측 일정을 잡아드립니다.</div>
           </div>
-          <button type="button" onclick="openSurveyModalAfterQuote()" class="rounded-xl brand-brown px-4 py-2 text-xs font-extrabold text-white shadow-sm hover:opacity-95 cursor-pointer">📐 실측 요청하기</button>
+          <button type="button" onclick="openConsultModalV74('consult')" class="rounded-xl brand-brown px-4 py-2 text-xs font-extrabold text-white shadow-sm hover:opacity-95 cursor-pointer">💬 1:1 맞춤 상담</button>
         </div>
       </div>
 
@@ -851,12 +917,22 @@
 
         <!-- Applied Specs Summary for Preview -->
         <div id="preview-spec-summary" class="rounded-xl border border-slate-200 bg-white p-3.5 text-xs text-slate-700 space-y-1.5"></div>
-        <div class="rounded-2xl border border-amber-200 bg-[#fbf7f0] p-3.5 flex flex-wrap items-center justify-between gap-2 no-print">
-          <div>
-            <div class="text-xs font-extrabold text-stone-900">📐 이 디자인으로 시공을 원하시나요?</div>
-            <div class="text-[11px] text-stone-600 mt-0.5">선택하신 컨셉과 견적 조건 그대로 현장 실측을 요청해 보세요.</div>
+        <!-- v74 Stage 3: Provisional Contract (10만원) + Consult Card after Preview -->
+        <div class="rounded-2xl border-2 border-amber-300 bg-gradient-to-br from-[#fbf7f0] to-amber-50/70 p-4 space-y-2.5 shadow-sm no-print">
+          <div class="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <div class="inline-flex items-center gap-1 rounded-full bg-amber-800 px-2 py-0.5 text-[10px] font-extrabold text-white">STEP 3 · 착공 일정 선점</div>
+              <div class="text-sm font-extrabold text-stone-900 mt-1">📅 이 디자인으로 착공 일정 우선 예약 (실측 가계약 10만 원)</div>
+              <div class="text-[11px] text-stone-700 mt-0.5 leading-relaxed">
+                ① 희망 입주일 착공 일정 선점 · ② 현장 정밀 실측 &amp; 확정 견적서·맞춤 공정표 제공 · ③ <strong>본계약 시 10만 원 100% 공사비 차감</strong>
+              </div>
+              <div class="text-[10.5px] text-stone-500 mt-1">※ 현장 실측·설계 착수 전 취소 시 100% 환불 / 착수 후 미진행 시 실측 실비 정산 (접수 후 확인 통화 → 모두싸인 전자서명 진행)</div>
+            </div>
+            <div class="flex flex-wrap gap-1.5 shrink-0">
+              <button type="button" onclick="openConsultModalV74('provisional')" class="rounded-xl brand-brown px-4 py-2 text-xs font-extrabold text-white shadow-sm hover:opacity-95 cursor-pointer">📅 가계약(10만) 일정 예약</button>
+              <button type="button" onclick="openConsultModalV74('consult')" class="rounded-xl border border-stone-300 bg-white px-3 py-2 text-xs font-bold text-stone-800 hover:bg-stone-50 cursor-pointer">💬 먼저 무료 상담</button>
+            </div>
           </div>
-          <button type="button" onclick="openSurveyModalAfterQuote()" class="rounded-xl brand-brown px-4 py-2 text-xs font-extrabold text-white shadow-sm hover:opacity-95 cursor-pointer">📐 실측 요청하기</button>
         </div>
       </div>
     </section>
@@ -881,7 +957,7 @@
           <input id="cs-cust-phone" type="text" placeholder="연락처 (선택)" class="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs">
           <input id="cs-cust-date" type="text" placeholder="희망 시공월 (예: 내년 3월)" class="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs">
         </div>
-        <button id="btn-cs-request-survey" type="button" class="w-full rounded-xl brand-brown py-2.5 text-xs font-extrabold text-white shadow-sm hover:opacity-95 cursor-pointer">📐 이 견적으로 실측 요청하기</button>
+        <button id="btn-cs-request-survey" type="button" class="w-full rounded-xl brand-brown py-2.5 text-xs font-extrabold text-white shadow-sm hover:opacity-95 cursor-pointer">💬 이 견적으로 1:1 맞춤 상담 · 일정 예약</button>
         <div class="grid grid-cols-2 gap-2">
           <button id="btn-cs-copy-kakao" type="button" class="rounded-xl bg-emerald-600 py-2.5 text-xs font-bold text-white hover:bg-emerald-700">📱 카톡·문자용 복사</button>
           <button id="btn-cs-print" type="button" class="rounded-xl bg-blue-600 py-2.5 text-xs font-bold text-white hover:bg-blue-700">🖨️ 인쇄 / PDF 저장</button>
@@ -1362,12 +1438,23 @@
     <div class="w-full max-w-md overflow-hidden rounded-3xl border brand-border bg-white shadow-2xl">
       <div class="flex items-center justify-between brand-dark px-5 py-3.5 text-white">
         <div>
-          <h3 class="text-sm font-bold">📐 모노플랜 방문 실측 요청</h3>
-          <p class="text-[11px] text-stone-300">확인하신 견적 조건을 바탕으로 정확한 현장 실측을 진행합니다</p>
+          <h3 id="survey-modal-title" class="text-sm font-bold">💬 모노플랜 1:1 비대면 맞춤 상담</h3>
+          <p id="survey-modal-sub" class="text-[11px] text-stone-300">1차 비대면 상담 후 가계약(10만 원 · 본계약 100% 차감)으로 정밀 실측을 진행합니다</p>
         </div>
         <button id="btn-close-survey" type="button" class="rounded-lg bg-stone-800 px-2.5 py-1 text-xs font-semibold text-stone-200 hover:bg-stone-700">닫기</button>
       </div>
-      <form id="form-site-survey" class="space-y-3 p-5 text-xs">
+      <form id="form-site-survey" class="space-y-3 p-5 text-xs max-h-[82vh] overflow-y-auto">
+        <input id="survey-req-mode" type="hidden" value="consult" />
+        <div class="grid grid-cols-2 gap-1.5 rounded-xl bg-stone-100 p-1">
+          <button type="button" id="btn-mode-consult" onclick="setSurveyModeV74('consult')" class="rounded-lg bg-white py-1.5 text-[11px] font-extrabold text-stone-900 shadow-sm">💬 1:1 비대면 상담 (무료)</button>
+          <button type="button" id="btn-mode-provisional" onclick="setSurveyModeV74('provisional')" class="rounded-lg py-1.5 text-[11px] font-bold text-stone-600 hover:text-stone-900">📅 실측·일정 가계약 (10만)</button>
+        </div>
+        <div id="survey-provisional-notice" class="hidden rounded-xl border border-amber-300 bg-amber-50/90 p-2.5 text-[11px] text-amber-950 leading-relaxed space-y-1">
+          <div class="font-extrabold">📅 실측·착공 일정 우선 예약 (가계약금 10만 원)</div>
+          <div>• 희망 입주일 착공 선점 + 정밀 실측 방문 + 확정 견적서·맞춤 공정표 제공</div>
+          <div>• <strong>본계약 시 10만 원 100% 공사비 차감</strong> · 실측 착수 전 취소 시 100% 환불</div>
+          <div class="text-[10.5px] text-amber-800">※ 사이트에서 바로 결제되지 않습니다. 접수 후 확인 통화 및 모두싸인 전자서명으로 안전하게 진행됩니다.</div>
+        </div>
         <div id="survey-quote-snapshot" class="rounded-xl border border-amber-200 bg-amber-50 p-2.5 text-[11px] font-bold text-stone-800"></div>
         <div class="grid grid-cols-2 gap-2.5">
           <label class="block space-y-1">
@@ -1389,7 +1476,7 @@
             <input id="survey-pyeong" type="text" readonly class="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-stone-700" />
           </label>
           <label class="block space-y-1">
-            <span class="font-bold text-stone-700">희망 실측일</span>
+            <span class="font-bold text-stone-700">희망 착공/입주일</span>
             <input id="survey-date" type="date" class="w-full rounded-xl border border-stone-300 px-3 py-2 focus:border-amber-700 focus:outline-none" />
           </label>
         </div>
@@ -1398,19 +1485,69 @@
           <textarea id="survey-memo" rows="2" placeholder="확인한 견적에서 현장에서 더 확인받고 싶은 부분" class="w-full rounded-xl border border-stone-300 px-3 py-2 focus:border-amber-700 focus:outline-none"></textarea>
         </label>
         <div id="survey-success-box" class="hidden rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-emerald-900 space-y-2">
-          <p class="font-bold">✅ 방문상담·실측 요청서와 견적서가 자동 복사되었습니다!</p>
-          <p id="survey-success-desc" class="text-[11px] leading-relaxed">오픈카톡방이 열리면 <strong>붙여넣기 → 전송</strong>만 눌러주세요. (전송을 못 하셔도 서버에 안전하게 접수되었습니다.)</p>
+          <p id="survey-success-title" class="font-bold">✅ 맞춤 상담 접수 완료! 내 견적 복원 링크도 함께 저장되었습니다.</p>
+          <p id="survey-success-desc" class="text-[11px] leading-relaxed">오픈카톡방이 열리면 <strong>붙여넣기 → 전송</strong>만 눌러주세요. 며칠 뒤 다른 기기에서 들어오셔도 아래 전용 링크로 내 견적을 그대로 이어보실 수 있습니다.</p>
           <div class="flex flex-wrap gap-1.5 pt-0.5">
-            <a id="btn-open-kakao-survey" href="https://open.kakao.com/o/sx5gTpTh" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 rounded-lg bg-[#FEE500] px-3 py-1.5 text-[11px] font-extrabold text-[#191919] shadow-sm hover:brightness-95">💬 오픈카톡방 열기 (붙여넣기 전송)</a>
-            <button id="btn-recopy-survey" type="button" class="rounded-lg border border-emerald-300 bg-white px-2.5 py-1.5 text-[11px] font-bold text-emerald-800 hover:bg-emerald-100">📋 내용 다시 복사</button>
-            <a id="btn-view-survey-report" href="#" target="_blank" rel="noopener noreferrer" class="hidden rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-[11px] font-bold text-stone-800 hover:bg-stone-100">📄 생성된 견적서 보기</a>
+            <a id="btn-open-kakao-survey" href="https://open.kakao.com/o/sx5gTpTh" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 rounded-lg bg-[#FEE500] px-3 py-1.5 text-[11px] font-extrabold text-[#191919] shadow-sm hover:brightness-95">💬 오픈카톡방 열기</a>
+            <button id="btn-copy-restore-link" type="button" class="rounded-lg border border-blue-300 bg-blue-50 px-2.5 py-1.5 text-[11px] font-extrabold text-blue-800 hover:bg-blue-100">🔗 내 견적 전용 링크 복사</button>
+            <button id="btn-recopy-survey" type="button" class="rounded-lg border border-emerald-300 bg-white px-2.5 py-1.5 text-[11px] font-bold text-emerald-800 hover:bg-emerald-100">📋 접수내용 다시 복사</button>
+            <a id="btn-view-survey-report" href="#" target="_blank" rel="noopener noreferrer" class="hidden rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-[11px] font-bold text-stone-800 hover:bg-stone-100">📄 견적서 보기</a>
+          </div>
+          <div id="survey-provisional-upsell" class="mt-2 rounded-lg border border-amber-300 bg-amber-50 p-2.5 text-[11px] text-amber-950 flex flex-wrap items-center justify-between gap-2">
+            <span><strong>📅 원하는 입주일이 빠듯하신가요?</strong> 가계약 10만 원(본계약 100% 차감)으로 실측·착공 일정을 먼저 확보하실 수 있습니다.</span>
+            <button type="button" onclick="setSurveyModeV74('provisional')" class="rounded-lg bg-amber-800 px-2.5 py-1 text-[11px] font-extrabold text-white hover:bg-amber-900 shrink-0">가계약 예약으로 전환</button>
           </div>
         </div>
         <div class="flex items-center justify-between gap-2 pt-1">
           <a href="tel:01040903204" class="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 font-bold text-emerald-700 hover:bg-emerald-100">📞 바로 전화하기</a>
-          <button type="submit" class="rounded-xl brand-brown px-4 py-2 font-extrabold text-white hover:opacity-95">이 견적으로 실측 신청</button>
+          <button id="btn-submit-survey" type="submit" class="rounded-xl brand-brown px-4 py-2 font-extrabold text-white hover:opacity-95">1:1 맞춤 상담 신청</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- v74 Stage 2 Soft Lead Gate Modal (for PDF / Copy / Summary) -->
+  <div id="modal-lead-gate" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 p-3 backdrop-blur-sm no-print">
+    <div class="w-full max-w-sm overflow-hidden rounded-3xl border brand-border bg-white shadow-2xl">
+      <div class="flex items-center justify-between brand-dark px-5 py-3.5 text-white">
+        <div>
+          <h3 class="text-sm font-bold">🔒 상세 견적서 열람 · 저장</h3>
+          <p class="text-[11px] text-stone-300">10초만 입력하시면 복사·PDF 출력과 전용 복원 링크가 바로 열립니다</p>
+        </div>
+        <button id="btn-close-lead-gate" type="button" class="rounded-lg bg-stone-800 px-2.5 py-1 text-xs font-semibold text-stone-200 hover:bg-stone-700">닫기</button>
+      </div>
+      <form id="form-lead-gate" class="space-y-3 p-5 text-xs">
+        <label class="block space-y-1">
+          <span class="font-bold text-stone-700">성함 *</span>
+          <input id="lead-gate-name" type="text" required placeholder="홍길동" class="w-full rounded-xl border border-stone-300 px-3 py-2 focus:border-amber-700 focus:outline-none" />
+        </label>
+        <label class="block space-y-1">
+          <span class="font-bold text-stone-700">연락처 *</span>
+          <input id="lead-gate-phone" type="tel" required placeholder="010-1234-5678" class="w-full rounded-xl border border-stone-300 px-3 py-2 focus:border-amber-700 focus:outline-none" />
+        </label>
+        <label class="block space-y-1">
+          <span class="font-bold text-stone-700">희망 입주 / 착공 시기 *</span>
+          <input id="lead-gate-month" type="text" required placeholder="예: 내년 3월 입주" class="w-full rounded-xl border border-stone-300 px-3 py-2 focus:border-amber-700 focus:outline-none" />
+        </label>
+        <p class="text-[10.5px] text-stone-500 leading-relaxed">※ 입력하신 정보는 맞춤 견적 저장 및 1차 상담 안내에만 사용되며, 스팸 연락은 드리지 않습니다.</p>
+        <button type="submit" class="w-full rounded-xl brand-brown py-2.5 text-xs font-extrabold text-white shadow-sm hover:opacity-95">상세 견적서 바로 열기 →</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- v74 Mobile Fixed Bottom Action Bar (<768px only) -->
+  <div id="v74-mobile-sticky-bar" class="md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-stone-200 bg-white/95 backdrop-blur px-3 py-2 shadow-[0_-4px_14px_rgba(0,0,0,0.08)] no-print">
+    <div class="flex items-center justify-between gap-2">
+      <div class="min-w-0">
+        <div class="text-[10px] font-semibold text-stone-500 leading-none">예상 턴키 총액</div>
+        <div id="v74-mob-total" class="text-sm font-extrabold text-blue-700 tabular-nums truncate mt-0.5">평형 선택</div>
+      </div>
+      <div class="flex items-center gap-1 shrink-0">
+        <button type="button" onclick="window.__v74MobileSwitch('chat')" class="rounded-lg border border-stone-200 bg-stone-50 px-2 py-1.5 text-[11px] font-bold text-stone-800">💬상담</button>
+        <button type="button" onclick="window.__v74MobileSwitch('quote')" class="rounded-lg border border-blue-200 bg-blue-50 px-2 py-1.5 text-[11px] font-bold text-blue-800">📋견적</button>
+        <button type="button" onclick="window.__v74MobileSwitch('floorplan')" class="rounded-lg border border-emerald-200 bg-emerald-50 px-2 py-1.5 text-[11px] font-bold text-emerald-800">🏠가이드</button>
+        <button type="button" onclick="openConsultModalV74('consult')" class="rounded-lg brand-brown px-2.5 py-1.5 text-[11px] font-extrabold text-white">상담신청</button>
+      </div>
     </div>
   </div>
 
@@ -2946,7 +3083,15 @@
       if (typeof updateSurveyGateBtn === 'function') setTimeout(updateSurveyGateBtn, 0);
       const res = computeComparison();
       document.getElementById('kpi-turnkey').textContent = fmtWon(res.finalTurnkey);
-      document.getElementById('kpi-turnkey-sub').textContent = data.includeVat ? `이윤 ${Math.round(adminConfig.turnkeyMarginRate * 100)}% + VAT 10% 포함` : '이윤 7% 포함 · VAT 별도';
+      document.getElementById('kpi-turnkey-sub').textContent = data.includeVat ? '현장 관리비 포함 · VAT 10% 포함' : '현장 관리비 포함 · VAT 별도';
+      const kpiDaysEl = document.getElementById('kpi-est-days');
+      if (kpiDaysEl) {
+        kpiDaysEl.textContent = data.pyeong > 0 ? `약 ${res.estDays}일 (${Math.max(1, Math.round(res.estDays / 6))}주 내외)` : '평형 선택 대기';
+      }
+      const mobTotalEl = document.getElementById('v74-mob-total');
+      if (mobTotalEl) {
+        mobTotalEl.textContent = data.pyeong > 0 ? fmtWon(res.finalTurnkey) : '평형 선택';
+      }
       document.getElementById('kpi-halfself').textContent = fmtWon(res.finalHalfSelf);
       document.getElementById('kpi-halfself-sub').textContent = '이윤 0% · 직영 발주 기준';
       const isHalfMode = data.mode === '반셀프(직영)';
@@ -3084,8 +3229,8 @@
       if (useFocusedTable && displayRows.length === 0) {
         tbody.innerHTML = `
           <tr>
-            <td colspan="4" class="px-3 py-4 text-center text-slate-500">
-              진행 방식 선택에 따라 상단 총액과 절감액이 실시간 반영됩니다. (전체 공정을 보려면 우측 <strong>[전체 15개 공정 보기]</strong>를 눌러 주세요)
+            <td colspan="3" class="px-3 py-4 text-center text-slate-500">
+              선택하신 조건에 따라 상단 예상 총액이 실시간 반영됩니다. (전체 공정을 보려면 우측 <strong>[전체 15개 공정 보기]</strong>를 눌러 주세요)
             </td>
           </tr>
         `;
@@ -3094,15 +3239,12 @@
           const flash = lastUpdatedCats.includes(r.code) ? 'flash-update' : '';
           const muted = r.turnkeyBase === 0 ? 'text-slate-400' : 'text-slate-800';
           const baseRow = quoteBaselineSnapshot && quoteBaselineSnapshot.rowMap ? quoteBaselineSnapshot.rowMap[r.code] : null;
-          const hsDiff = baseRow ? (r.halfSelf - baseRow.halfSelf) : 0;
           const tkDiff = baseRow ? (r.turnkeyBase - baseRow.turnkeyBase) : 0;
-          const hsDiffHtml = hsDiff !== 0 ? `<div class="text-[10px] font-bold ${hsDiff > 0 ? 'text-rose-600' : 'text-emerald-600'}">${fmtSigned(hsDiff)}</div>` : '';
           const tkDiffHtml = tkDiff !== 0 ? `<div class="text-[10px] font-bold ${tkDiff > 0 ? 'text-rose-600' : 'text-emerald-600'}">${fmtSigned(tkDiff)}</div>` : '';
           return `
             <tr class="${flash}">
               <td class="px-3 py-2 font-semibold ${muted}">${r.name}</td>
               <td class="px-3 py-2 text-slate-500">${r.spec}</td>
-              <td class="px-3 py-2 text-right font-medium text-emerald-700 tabular-nums">${fmtWon(r.halfSelf)}${hsDiffHtml}</td>
               <td class="px-3 py-2 text-right font-semibold text-slate-900 tabular-nums">${fmtWon(r.turnkeyBase)}${tkDiffHtml}</td>
             </tr>
           `;
@@ -3112,29 +3254,23 @@
       document.getElementById('quote-tfoot').innerHTML = useFocusedTable ? `
         <tr class="bg-blue-50 text-slate-900 border-t border-slate-300">
           <td colspan="2" class="px-3 py-2.5 text-right font-bold">전체 최종 예상 견적 합계</td>
-          <td class="px-3 py-2.5 text-right font-bold text-emerald-700 tabular-nums">${fmtWon(res.finalHalfSelf)}</td>
           <td class="px-3 py-2.5 text-right font-bold text-blue-700 tabular-nums">${fmtWon(res.finalTurnkey)}</td>
         </tr>
       ` : `
         <tr class="border-t border-slate-300">
           <td colspan="2" class="px-3 py-2 text-right">순공사비 소계</td>
-          <td class="px-3 py-2 text-right text-emerald-700 tabular-nums">${fmtWon(res.rawHalfSelf)}</td>
           <td class="px-3 py-2 text-right tabular-nums">${fmtWon(res.rawTurnkey)}</td>
         </tr>
         <tr>
-          <td colspan="2" class="px-3 py-1.5 text-right text-slate-500">업체 이윤 (턴키 ${Math.round(adminConfig.turnkeyMarginRate * 100)}% / 반셀프 0%)</td>
-          <td class="px-3 py-1.5 text-right text-slate-400 tabular-nums">0원</td>
+          <td colspan="2" class="px-3 py-1.5 text-right text-slate-500">현장 관리비 (시공·일정·A/S 책임 관리)</td>
           <td class="px-3 py-1.5 text-right text-slate-600 tabular-nums">${fmtWon(res.marginAmt)}</td>
         </tr>
-
         <tr>
-          <td colspan="2" class="px-3 py-1.5 text-right text-slate-500">부가세 (턴키 10% / 반셀프 자재 일부)</td>
-          <td class="px-3 py-1.5 text-right text-slate-500 tabular-nums">${fmtWon(res.vatHalfSelf)}</td>
+          <td colspan="2" class="px-3 py-1.5 text-right text-slate-500">부가세 (VAT 10%)</td>
           <td class="px-3 py-1.5 text-right text-slate-600 tabular-nums">${fmtWon(res.vatTurnkey)}</td>
         </tr>
         <tr class="bg-blue-50 text-slate-900">
           <td colspan="2" class="px-3 py-2.5 text-right font-bold">최종 예상 견적 합계</td>
-          <td class="px-3 py-2.5 text-right font-bold text-emerald-700 tabular-nums">${fmtWon(res.finalHalfSelf)}</td>
           <td class="px-3 py-2.5 text-right font-bold text-blue-700 tabular-nums">${fmtWon(res.finalTurnkey)}</td>
         </tr>
       `;
@@ -3151,10 +3287,24 @@
 
       const fpTitleEl = document.getElementById('fp-title'); if (fpTitleEl) fpTitleEl.textContent = `${data.complexName || data.housingType} ${data.pyeong}평형`;
       const fpBayEl = document.getElementById('fp-bay-badge'); if (fpBayEl) fpBayEl.textContent = bay.toUpperCase();
-      document.getElementById('fp-area').textContent = `${exclusiveSqm}㎡ (${data.pyeong}평)`;
-      document.getElementById('fp-sash-cnt').textContent = data.sashZones.length ? `${data.sashZones.length}부위 (${data.sashZones.join('·')})` : '샷시 유지';
-      document.getElementById('fp-door-cnt').textContent = `${doorCount}조 (목공사)`;
-      document.getElementById('fp-balcony').textContent = data.expandZones.length ? `${data.expandZones.join('·')} 확장` : '비확장 유지';
+      const _fpArea = document.getElementById('fp-area'); if (_fpArea) _fpArea.textContent = `${exclusiveSqm}㎡ (${data.pyeong}평)`;
+      const _fpSash = document.getElementById('fp-sash-cnt'); if (_fpSash) _fpSash.textContent = data.sashZones.length ? `${data.sashZones.length}부위 (${data.sashZones.join('·')})` : '샷시 유지';
+      const _fpDoor = document.getElementById('fp-door-cnt'); if (_fpDoor) _fpDoor.textContent = `${doorCount}조 (목공사)`;
+      const _fpBal = document.getElementById('fp-balcony'); if (_fpBal) _fpBal.textContent = data.expandZones.length ? `${data.expandZones.join('·')} 확장` : '비확장 유지';
+      // v74 Guide: update duration 1-line & 3 budget tier ranges
+      const pyVal = data.pyeong > 0 ? data.pyeong : 32;
+      const compForFp = typeof computeComparison === 'function' ? computeComparison() : { estDays: 25 };
+      const estD = compForFp.estDays || (pyVal >= 40 ? 32 : pyVal >= 30 ? 26 : 18);
+      const weeks = estD <= 14 ? '1~2주' : estD <= 22 ? '3주 내외' : estD <= 30 ? '4~5주' : '5~6주';
+      const durEl = document.getElementById('v74-duration-text');
+      if (durEl) durEl.textContent = `${pyVal}평 기준 예상 공사기간: 약 ${estD}일 (${weeks} 소요)`;
+      const basePerPy = 175;
+      const bMin = Math.round((pyVal * basePerPy * 0.65) / 100) * 100;
+      const sMin = Math.round((pyVal * basePerPy * 1.0) / 100) * 100;
+      const pMin = Math.round((pyVal * basePerPy * 1.28) / 100) * 100;
+      const elB = document.getElementById('v74-tier-basic-price'); if (elB) elB.textContent = `${bMin.toLocaleString()}만 원대~`;
+      const elS = document.getElementById('v74-tier-std-price'); if (elS) elS.textContent = `${sMin.toLocaleString()}만 원대~`;
+      const elP = document.getElementById('v74-tier-prem-price'); if (elP) elP.textContent = `${pMin.toLocaleString()}만 원대~`;
 
       document.querySelectorAll('.fp-concept-card').forEach(card => {
         card.addEventListener('click', () => {
@@ -6360,7 +6510,7 @@
         });
       });
 
-      document.getElementById('btn-open-consult-summary').addEventListener('click', openConsultSummaryModal);
+      document.getElementById('btn-open-consult-summary').addEventListener('click', () => window.__v74RunWithLeadGate(() => openConsultSummaryModal()));
       document.getElementById('btn-close-consult-summary').addEventListener('click', () => {
         const m = document.getElementById('modal-consult-summary');
         m.classList.add('hidden');
@@ -6390,13 +6540,12 @@
         const phone = (document.getElementById('cs-cust-phone').value || '').trim();
         const hopeDate = (document.getElementById('cs-cust-date').value || '').trim();
         const lines = [
-          `[박목수의 열린견적서 · 맞춤 상담 요약]`,
+          `[모노플랜 인테리어 · 맞춤 상담 요약]`,
           name ? `• 고객명: ${name}${phone ? ` (${phone})` : ''}` : '',
           hopeDate ? `• 희망 시공일: ${hopeDate}` : '',
           `• 대상 주택: ${data.complexName || data.housingType} ${data.pyeong}평 (${data.bayType.toUpperCase()} · 방${data.rooms}/욕실${data.baths})`,
           `• 디자인 컨셉: ${cp.label}${data.customDesignText ? ` (${data.customDesignText})` : ''}`,
-          `• 전체 턴키 예상: ${fmtWon(res.finalTurnkey)}`,
-          `• 반셀프(직영) 예상: ${fmtWon(res.finalHalfSelf)} (약 ${fmtWon(res.savings)} 절감)`,
+          `• 표준 턴키 예상 총액: ${fmtWon(res.finalTurnkey)}`,
           `• 예상 공사기간: 약 ${res.estDays}일`
         ].filter(Boolean).join('\n');
         navigator.clipboard?.writeText(lines).then(() => {
@@ -6453,10 +6602,12 @@
         });
       });
 
-      document.getElementById('btn-copy-quote').addEventListener('click', copyQuoteSummary);
+      document.getElementById('btn-copy-quote').addEventListener('click', () => window.__v74RunWithLeadGate(() => copyQuoteSummary()));
       document.getElementById('btn-print-quote').addEventListener('click', () => {
-        switchRightTab('quote');
-        window.print();
+        window.__v74RunWithLeadGate(() => {
+          switchRightTab('quote');
+          window.print();
+        });
       });
 
       const tabChat = document.getElementById('mob-tab-chat');
@@ -7266,17 +7417,32 @@
           .map(r => `- ${r.name}(${r.spec}): ${Math.round(r.turnkeyBase / 10000).toLocaleString()}만`)
           .join('\n');
 
+        const reqMode = document.getElementById('survey-req-mode')?.value || 'consult';
+        const restoreToken = typeof encodePresetState === 'function' ? encodePresetState(data) : '';
+        const restoreUrl = restoreToken ? `${PROD_BASE_URL}/?preset=${encodeURIComponent(restoreToken)}` : PROD_BASE_URL;
+        window.__v74LastRestoreUrl = restoreUrl;
+        const headerTag = reqMode === 'provisional'
+          ? '[모노플랜 실측·착공 일정 가계약(10만 원) 예약]'
+          : '[모노플랜 1:1 비대면 맞춤 상담 신청]';
         lastCopiedSurveyText = [
-          '[모노플랜 방문상담·실측 요청]',
+          headerTag,
           `• 성함/연락처: ${req.name} / ${req.phone}`,
           `• 현장주소: ${req.address}`,
           `• 평형/구조: ${req.pyeong} (방${req.rooms}·욕실${req.baths}) / 희망일: ${req.date || '협의'}`,
-          `• 예상견적: 턴키 ${req.turnkeyText} / 반셀프 ${req.halfSelfText}`,
+          `• 예상견적: 표준 턴키 ${req.turnkeyText}`,
+          reqMode === 'provisional' ? '• 예약구분: 실측·착공 일정 우선 예약 (가계약금 10만 원 · 본계약 시 100% 차감)' : '',
           req.memo ? `• 요청사항: ${req.memo}` : '',
-          reportUrl
-            ? `• 📄 상세 견적서·상담요약 보기:\n${reportUrl}`
-            : `• 주요 공사내역:\n${includedBrief}`
+          `• 🔗 내 견적 이어보기 전용 링크:\n${restoreUrl}`,
+          reportUrl ? `• 📄 상세 견적서 보기:\n${reportUrl}` : ''
         ].filter(Boolean).join('\n');
+        const upsellEl = document.getElementById('survey-provisional-upsell');
+        if (upsellEl) upsellEl.classList.toggle('hidden', reqMode === 'provisional');
+        const succTitleEl = document.getElementById('survey-success-title');
+        if (succTitleEl) {
+          succTitleEl.textContent = reqMode === 'provisional'
+            ? '✅ 실측·착공 일정 가계약(10만 원) 예약 접수 완료!'
+            : '✅ 1:1 맞춤 상담 접수 완료! 내 견적 복원 링크도 저장되었습니다.';
+        }
 
         try {
           if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -7295,7 +7461,7 @@
         }
 
         document.getElementById('survey-success-box').classList.remove('hidden');
-        if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = '실측 요청하기'; }
+        if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = (document.getElementById('survey-req-mode')?.value === 'provisional') ? '가계약(10만 원) 일정 예약 접수' : '1:1 맞춤 상담 신청'; }
         if (typeof appendBotMsg === 'function') {
           appendBotMsg(`📐 **견적 확인 후 방문 실측 접수 완료**\n- ${req.snapshot}\n- 성함/연락처: ${req.name} (${req.phone})\n- 현장: ${req.address}${reportUrl ? `\n- 견적서 문서 링크: ${reportUrl}` : ''}`);
         }
@@ -11037,6 +11203,256 @@
 })();
 </script>
 <!-- MONOPLAN v68 ERP MODULE END -->
+  <script id="v74-controller-script">
+  (function() {
+    // 1. Mobile Header Drawer Toggle
+    const mobMenuBtn = document.getElementById('btn-mobile-menu-toggle');
+    const mobDrawer = document.getElementById('mobile-nav-drawer');
+    if (mobMenuBtn && mobDrawer) {
+      mobMenuBtn.addEventListener('click', () => {
+        mobDrawer.classList.toggle('hidden');
+      });
+    }
+    // Sync admin button visibility into mobile drawer
+    const syncAdminDrawer = () => {
+      const deskAdmin = document.getElementById('btn-admin-agent');
+      const mobAdmin = document.getElementById('btn-mobile-admin-drawer');
+      if (deskAdmin && mobAdmin) {
+        const isVis = !deskAdmin.classList.contains('hidden');
+        mobAdmin.classList.toggle('hidden', !isVis);
+      }
+    };
+    setTimeout(syncAdminDrawer, 600);
+    setTimeout(syncAdminDrawer, 1800);
+
+    // 2. Mobile Bottom Sticky Bar Tab Switcher
+    window.__v74MobileSwitch = function(target) {
+      const pChat = document.getElementById('panel-chat');
+      const pQuote = document.getElementById('panel-quote');
+      const tabChat = document.getElementById('mob-tab-chat');
+      const tabQuote = document.getElementById('mob-tab-quote');
+      if (target === 'chat') {
+        if (tabChat) tabChat.click();
+        else if (pChat && pQuote) { pChat.classList.remove('hidden'); pQuote.classList.add('hidden'); }
+      } else {
+        if (tabQuote) tabQuote.click();
+        else if (pChat && pQuote) { pChat.classList.add('hidden'); pQuote.classList.remove('hidden'); pQuote.classList.add('flex'); }
+        if (typeof switchRightTab === 'function') {
+          switchRightTab(target === 'floorplan' ? 'floorplan' : 'quote');
+        }
+      }
+      document.getElementById('ai-chat-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+
+    // 3. Consult / Provisional Contract (10만원) Mode Controller
+    window.setSurveyModeV74 = function(mode) {
+      const m = mode === 'provisional' ? 'provisional' : 'consult';
+      const hiddenEl = document.getElementById('survey-req-mode');
+      const titleEl = document.getElementById('survey-modal-title');
+      const subEl = document.getElementById('survey-modal-sub');
+      const noticeEl = document.getElementById('survey-provisional-notice');
+      const submitEl = document.getElementById('btn-submit-survey');
+      const bConsult = document.getElementById('btn-mode-consult');
+      const bProv = document.getElementById('btn-mode-provisional');
+      if (hiddenEl) hiddenEl.value = m;
+      if (m === 'provisional') {
+        if (titleEl) titleEl.textContent = '📅 실측·착공 일정 가계약 (10만 원) 예약';
+        if (subEl) subEl.textContent = '본계약 진행 시 10만 원 100% 차감 · 착수 전 100% 환불';
+        if (noticeEl) noticeEl.classList.remove('hidden');
+        if (submitEl) submitEl.textContent = '가계약(10만 원) 일정 예약 접수';
+        if (bProv) bProv.className = 'rounded-lg bg-amber-800 py-1.5 text-[11px] font-extrabold text-white shadow-sm';
+        if (bConsult) bConsult.className = 'rounded-lg py-1.5 text-[11px] font-bold text-stone-600 hover:text-stone-900';
+      } else {
+        if (titleEl) titleEl.textContent = '💬 모노플랜 1:1 비대면 맞춤 상담';
+        if (subEl) subEl.textContent = '1차 비대면 상담 후 가계약(10만 원 · 본계약 100% 차감)으로 정밀 실측을 진행합니다';
+        if (noticeEl) noticeEl.classList.add('hidden');
+        if (submitEl) submitEl.textContent = '1:1 맞춤 상담 신청';
+        if (bConsult) bConsult.className = 'rounded-lg bg-white py-1.5 text-[11px] font-extrabold text-stone-900 shadow-sm';
+        if (bProv) bProv.className = 'rounded-lg py-1.5 text-[11px] font-bold text-stone-600 hover:text-stone-900';
+      }
+    };
+
+    window.openConsultModalV74 = function(mode) {
+      window.setSurveyModeV74(mode || 'consult');
+      if (typeof openSurveyModalAfterQuote === 'function') {
+        openSurveyModalAfterQuote();
+      } else {
+        const m = document.getElementById('modal-site-survey');
+        if (m) { m.classList.remove('hidden'); m.classList.add('flex'); }
+      }
+      // Ensure modal opens even if quote wasn't started yet when user clicks header CTA
+      const m = document.getElementById('modal-site-survey');
+      if (m && m.classList.contains('hidden')) {
+        m.classList.remove('hidden');
+        m.classList.add('flex');
+      }
+      window.setSurveyModeV74(mode || 'consult');
+    };
+
+    // 4. Dedicated Restore Link Copy Button
+    document.getElementById('btn-copy-restore-link')?.addEventListener('click', async () => {
+      const url = window.__v74LastRestoreUrl || window.location.href;
+      try {
+        await navigator.clipboard.writeText(url);
+        if (typeof showToast === 'function') showToast('내 견적 전용 복원 링크가 복사되었습니다! 카톡 나에게 보내기로 보관하세요.');
+      } catch (_) {
+        if (typeof showToast === 'function') showToast('링크 복사 권한을 확인해 주세요.');
+      }
+    });
+
+    // 5. Stage 2 Soft Lead Gate for PDF / Copy / Summary (Admin bypasses automatically)
+    let pendingGateAction = null;
+    window.__v74RunWithLeadGate = function(actionFn) {
+      const isAdmin = new URLSearchParams(window.location.search).get('admin') === '1';
+      const unlocked = sessionStorage.getItem('monoplan_lead_unlocked_v74') === '1';
+      if (isAdmin || unlocked) {
+        actionFn();
+        return;
+      }
+      pendingGateAction = actionFn;
+      const modal = document.getElementById('modal-lead-gate');
+      if (modal) {
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      } else {
+        actionFn();
+      }
+    };
+
+    document.getElementById('btn-close-lead-gate')?.addEventListener('click', () => {
+      const modal = document.getElementById('modal-lead-gate');
+      if (modal) { modal.classList.add('hidden'); modal.classList.remove('flex'); }
+      pendingGateAction = null;
+    });
+
+    document.getElementById('form-lead-gate')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const name = (document.getElementById('lead-gate-name')?.value || '').trim();
+      const phone = (document.getElementById('lead-gate-phone')?.value || '').trim();
+      const month = (document.getElementById('lead-gate-month')?.value || '').trim();
+      if (!name || !phone) return;
+      sessionStorage.setItem('monoplan_lead_unlocked_v74', '1');
+      // Prefill survey & summary fields
+      const setIfEmpty = (id, v) => { const el = document.getElementById(id); if (el && !el.value) el.value = v; };
+      setIfEmpty('survey-name', name);
+      setIfEmpty('survey-phone', phone);
+      setIfEmpty('cs-cust-name', name);
+      setIfEmpty('cs-cust-phone', phone);
+      setIfEmpty('cs-cust-date', month);
+      // Silent server log so owner sees unlocked leads in Supabase
+      try {
+        if (typeof window.__sendAgentNotification === 'function') {
+          const comp = typeof computeComparison === 'function' ? computeComparison() : { finalTurnkey: 0 };
+          window.__sendAgentNotification('lead_unlock', {
+            name, phone, address: month, pyeong: (typeof data !== 'undefined' && data.pyeong) ? `${data.pyeong}평` : '미선택',
+            finalTurnkey: comp.finalTurnkey || 0,
+            turnkeyText: typeof fmtWon === 'function' ? fmtWon(comp.finalTurnkey || 0) : '',
+            memo: `상세 견적 열람 해제 (희망시기: ${month})`
+          });
+        }
+      } catch (_) {}
+      const modal = document.getElementById('modal-lead-gate');
+      if (modal) { modal.classList.add('hidden'); modal.classList.remove('flex'); }
+      if (typeof showToast === 'function') showToast('상세 견적서 열람·저장이 해제되었습니다!');
+      if (typeof pendingGateAction === 'function') {
+        const fn = pendingGateAction;
+        pendingGateAction = null;
+        fn();
+      }
+    });
+
+    // 6. Situation 3-Sec Presets & Budget Tier 3 Cards
+    function applyV74Situation(presetKey) {
+      if (typeof data === 'undefined') return;
+      const py = data.pyeong > 0 ? data.pyeong : (presetKey === 'hotel_prem' ? 34 : 32);
+      data.housingType = '아파트';
+      data.pyeong = py;
+      data.rooms = presetKey === 'hotel_prem' ? 4 : (py >= 34 ? 4 : 3);
+      data.baths = py <= 25 ? 1 : 2;
+      data.bayType = py >= 40 ? '4bay' : '3bay';
+      data.mode = '턴키(올수리)';
+
+      if (presetKey === 'full_std') {
+        data.grade = 'standard';
+        data.sashZones = ['거실', '안방', '작은방1', '작은방2', '주방·다용도실'];
+        data.sash = 'full';
+        data.expandZones = ['거실']; data.expand = 'living';
+        data.middleDoor = true;
+        data.bathScopes = data.baths >= 2 ? ['full', 'full', 'none'] : ['full', 'none', 'none'];
+        data.bathMode = 'full';
+        data.kitchen = true; data.shoeCabinet = true;
+        data.floorType = 'gangmaru'; data.wallType = 'silk';
+        data.woodDoors = true; data.woodItems = ['목문', '몰딩'];
+        data.film = true; data.paint = true; data.elecMode = 'full';
+      } else if (presetKey === 'no_sash') {
+        data.grade = 'basic';
+        data.sashZones = []; data.sash = 'none';
+        data.expandZones = []; data.expand = 'none';
+        data.middleDoor = true;
+        data.bathScopes = data.baths >= 2 ? ['full', 'full', 'none'] : ['full', 'none', 'none'];
+        data.bathMode = 'full';
+        data.kitchen = true; data.shoeCabinet = true;
+        data.floorType = 'gangmaru'; data.wallType = 'silk';
+        data.woodDoors = true; data.woodItems = ['목문', '몰딩'];
+        data.film = true; data.paint = true; data.elecMode = 'full';
+      } else if (presetKey === 'partial_new') {
+        data.grade = 'standard';
+        data.sashZones = []; data.sash = 'none';
+        data.expandZones = []; data.expand = 'none';
+        data.middleDoor = true;
+        data.bathScopes = ['none', 'none', 'none']; data.bathMode = 'none';
+        data.kitchen = false; data.shoeCabinet = false;
+        data.floorType = 'none'; data.wallType = 'silk';
+        data.woodDoors = false; data.woodItems = [];
+        data.film = true; data.paint = false; data.elecMode = 'lighting';
+      } else if (presetKey === 'hotel_prem') {
+        data.grade = 'premium';
+        data.sashZones = ['거실', '안방', '작은방1', '작은방2', '주방·다용도실'];
+        data.sash = 'full';
+        data.expandZones = ['거실']; data.expand = 'living';
+        data.middleDoor = true;
+        data.bathScopes = ['full', 'full', 'none']; data.bathMode = 'full';
+        data.kitchen = true; data.shoeCabinet = true;
+        data.floorType = 'porcelain'; data.wallType = 'silk';
+        data.woodDoors = true; data.woodItems = ['목문', '무몰딩', '라인조명'];
+        data.film = true; data.paint = true; data.elecMode = 'full';
+      }
+      const gSel = document.getElementById('quick-grade-select');
+      if (gSel) gSel.value = data.grade;
+      if (typeof renderQuote === 'function') renderQuote();
+      if (typeof renderFloorplan === 'function') renderFloorplan();
+      if (typeof drawInteriorScene === 'function') drawInteriorScene();
+      if (typeof showToast === 'function') {
+        const names = { full_std: '표준 올수리(샷시 포함)', no_sash: '샷시 제외 실속 올수리', partial_new: '신축 부분시공', hotel_prem: '호텔식 프리미엄' };
+        showToast(`${py}평 ${names[presetKey] || ''} 견적을 불러왔습니다.`);
+      }
+    }
+
+    document.querySelectorAll('.btn-v74-preset').forEach(btn => {
+      btn.addEventListener('click', () => applyV74Situation(btn.dataset.v74Preset));
+    });
+
+    document.querySelectorAll('.btn-v74-tier').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const tier = btn.dataset.v74Tier;
+        applyV74Situation(tier === 'basic' ? 'no_sash' : tier === 'premium' ? 'hotel_prem' : 'full_std');
+        if (typeof switchRightTab === 'function') switchRightTab('quote');
+      });
+    });
+
+    // Update quote CTA button label when unlocked by quote
+    const origUpdateGate = window.updateSurveyGateBtn;
+    if (typeof origUpdateGate === 'function') {
+      window.updateSurveyGateBtn = function() {
+        origUpdateGate();
+        const b = document.getElementById('btn-request-survey-from-quote');
+        if (b && !b.disabled) {
+          b.textContent = '💬 1:1 맞춤 상담 신청';
+        }
+      };
+    }
+  })();
+  </script>
 
 </body>
 </html>
