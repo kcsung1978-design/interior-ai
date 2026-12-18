@@ -488,6 +488,15 @@
           </table>
         </div>
 
+        <!-- v80 Quote Change Reasons Box (shown automatically when quote differs from baseline) -->
+        <div id="quote-change-reasons" class="hidden rounded-xl border border-indigo-200 bg-indigo-50/50 p-3 space-y-1.5">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <span class="text-xs font-extrabold text-indigo-950">📌 견적 금액 증감 사유</span>
+            <span id="quote-change-reasons-badge" class="rounded-full bg-white px-2 py-0.5 text-[10.5px] font-extrabold tabular-nums border border-indigo-200"></span>
+          </div>
+          <ul id="quote-change-reasons-list" class="space-y-1 text-[11.5px] leading-relaxed text-slate-700"></ul>
+        </div>
+
         <!-- v79 Half-Self vs Turnkey Comparison Card (shown ONLY when user confirmed Pumsem notice) -->
         <div id="halfself-compare-card" class="hidden rounded-xl border border-amber-200 bg-amber-50/60 p-3.5 space-y-2.5 no-print">
           <div class="flex items-center justify-between gap-2">
@@ -695,15 +704,15 @@
             <span class="text-[10px] font-semibold text-indigo-600">복수 선택 가능</span>
           </div>
           <div class="flex flex-wrap gap-1.5">
-            <button type="button" data-dtag="무몰딩" class="design-tag-btn rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-indigo-50">무몰딩·마이너스 (+85만)</button>
-            <button type="button" data-dtag="히든도어" class="design-tag-btn rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-indigo-50">히든도어·무문선 (+140만)</button>
-            <button type="button" data-dtag="라인조명" class="design-tag-btn rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-indigo-50">라인조명 (+95만)</button>
-            <button type="button" data-dtag="실링팬" class="design-tag-btn rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-indigo-50">실링팬 (+45만)</button>
-            <button type="button" data-dtag="아일랜드주방" class="design-tag-btn rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-indigo-50">대면형 아일랜드 (+180만)</button>
-            <button type="button" data-dtag="포세린아트월" class="design-tag-btn rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-indigo-50">포세린 아트월 (+120만)</button>
-            <button type="button" data-dtag="욕실졸리컷" class="design-tag-btn rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-indigo-50">욕실 졸리컷 면치기 (+30만)</button>
-            <button type="button" data-dtag="간접조명T5" class="design-tag-btn rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-indigo-50">우물천장 T5 간접배선 (+20만)</button>
-            <button type="button" data-dtag="디아망실크" class="design-tag-btn rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-indigo-50">프리미엄 실크·디아망 (+평당 5.4만)</button>
+            <button type="button" data-dtag="무몰딩" class="design-tag-btn rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-indigo-50">무몰딩·마이너스</button>
+            <button type="button" data-dtag="히든도어" class="design-tag-btn rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-indigo-50">히든도어·무문선</button>
+            <button type="button" data-dtag="라인조명" class="design-tag-btn rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-indigo-50">라인조명</button>
+            <button type="button" data-dtag="실링팬" class="design-tag-btn rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-indigo-50">실링팬</button>
+            <button type="button" data-dtag="아일랜드주방" class="design-tag-btn rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-indigo-50">대면형 아일랜드</button>
+            <button type="button" data-dtag="포세린아트월" class="design-tag-btn rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-indigo-50">포세린 아트월</button>
+            <button type="button" data-dtag="욕실졸리컷" class="design-tag-btn rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-indigo-50">욕실 졸리컷 면치기</button>
+            <button type="button" data-dtag="간접조명T5" class="design-tag-btn rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-indigo-50">우물천장 T5 간접배선</button>
+            <button type="button" data-dtag="디아망실크" class="design-tag-btn rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-indigo-50">프리미엄 실크·디아망</button>
           </div>
           <input id="input-custom-design" type="text" placeholder="원하는 디자인을 직접 입력하세요 (예: 화이트 우드 미니멀, 우물천장 간접등, 따뜻한 호텔식 욕실)..." class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-800 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none">
         </div>
@@ -741,8 +750,8 @@
           </div>
         </div>
 
-        <!-- Live Concept Switcher + Quote Impact Banner -->
-        <div class="rounded-2xl border border-indigo-200 bg-indigo-50/60 p-3 space-y-2">
+        <!-- Live Concept Switcher + Quote Impact Banner (hidden in v80: moved to Compare Modal) -->
+        <div class="hidden rounded-2xl border border-indigo-200 bg-indigo-50/60 p-3 space-y-2">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <span class="text-xs font-bold text-indigo-950">🎨 컨셉 변경 시 총 공사금액 즉시 비교</span>
             <span id="preview-quote-diff-banner" class="rounded-full bg-white px-2.5 py-1 text-[11px] font-bold text-indigo-800 border border-indigo-200">
@@ -1430,102 +1439,113 @@
     </div>
   </div>
   <!-- v78 Quick Compare & Live Delta Modal (1-Line Chat Input ABOVE Selection Buttons) -->
-  <div id="quick-compare-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-3 sm:p-4 no-print">
-    <div class="w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden rounded-2xl bg-white shadow-2xl border border-slate-200">
+  <!-- v80 2-Column Live Compare Modal (Left: Baseline vs New Table, Right: Spec+Budget -> 1-Line Chat -> Concept) -->
+  <div id="quick-compare-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-2.5 sm:p-4 no-print">
+    <div class="w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden rounded-2xl bg-white shadow-2xl border border-slate-200">
       <!-- Modal Header -->
       <div class="flex items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-4 py-3 shrink-0">
         <div>
-          <h3 class="text-sm font-extrabold text-slate-900">⚡ 3초 빠른 견적 · 실시간 증감 비교</h3>
-          <p class="text-[11px] text-slate-500">조건을 입력하거나 버튼을 누르면 증감(+/-) 금액이 즉시 바뀝니다.</p>
+          <h3 class="text-sm font-extrabold text-slate-900">⚡ 실시간 견적 비교 · 조건 변경</h3>
+          <p class="text-[11px] text-slate-500">우측에서 시공 사양·예산·컨셉을 바꾸면 좌측 견적서 금액과 증감(+/-)이 즉시 비교됩니다.</p>
         </div>
         <button id="btn-close-quick-compare-modal" type="button" class="rounded-lg p-1.5 text-slate-500 hover:bg-slate-200 hover:text-slate-800 cursor-pointer" aria-label="닫기">✕</button>
       </div>
 
-      <!-- Sticky Live Total & Delta Strip -->
-      <div class="border-b border-indigo-100 bg-indigo-50/70 px-4 py-3 space-y-2 shrink-0">
-        <div class="flex items-center justify-between gap-2 flex-wrap">
-          <div>
-            <div class="text-[10.5px] font-semibold text-indigo-700" id="modal-compare-days">34평 · 표준형</div>
-            <div class="text-xl font-extrabold text-slate-900 tabular-nums" id="modal-compare-total">0원</div>
-          </div>
-          <div class="flex flex-col items-end gap-1">
-            <span id="quote-delta-net" class="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-extrabold text-slate-700 tabular-nums">기본 공사비 유지</span>
-            <button type="button" id="btn-reset-quote-baseline" class="rounded-md border border-indigo-200 bg-white px-2 py-0.5 text-[10px] font-semibold text-indigo-700 hover:bg-indigo-100 cursor-pointer" title="현재 견적을 새 비교 기준으로 설정">현재 금액으로 기준 재설정</button>
-          </div>
-        </div>
-        <!-- Live Per-Trade Delta Chips -->
-        <div id="quote-delta-panel" class="hidden pt-1.5 border-t border-indigo-200/60">
-          <span id="quote-delta-mode-tag" class="hidden">턴키 기준</span>
-          <div id="quote-delta-items" class="flex flex-wrap gap-1 max-h-20 overflow-y-auto text-[10.5px] text-slate-600"></div>
-        </div>
-      </div>
+      <!-- Hidden legacy containers to keep existing JS 100% compatible -->
+      <div id="quote-delta-panel" class="hidden"><span id="quote-delta-mode-tag"></span><div id="quote-delta-items"></div></div>
 
-      <!-- Modal Scrollable Body -->
-      <div class="flex-1 overflow-y-auto p-4 space-y-4">
-        <!-- 1) 1-Line Natural Language Chat Input (ABOVE Selection Buttons) -->
-        <div class="rounded-xl border border-blue-200 bg-blue-50/50 p-3 space-y-2">
-          <label for="modal-quick-chat-input" class="block text-xs font-extrabold text-blue-950">💬 한 줄로 조건 바로 바꾸기</label>
-          <form id="modal-quick-chat-form" class="flex items-center gap-1.5">
-            <input id="modal-quick-chat-input" type="text" placeholder="예: 샷시 빼고 욕실 1개만 올수리해줘" class="flex-1 rounded-lg border border-blue-200 bg-white px-3 py-2 text-xs font-medium text-slate-900 focus:border-blue-500 focus:outline-none">
-            <button type="submit" class="rounded-lg bg-blue-600 px-3.5 py-2 text-xs font-extrabold text-white hover:bg-blue-700 shrink-0 cursor-pointer">반영</button>
-          </form>
-          <div id="modal-quick-chat-status" class="hidden text-[11px] font-semibold text-emerald-700"></div>
-        </div>
+      <!-- 2-Column Body -->
+      <div class="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 overflow-y-auto lg:overflow-hidden">
+        <!-- LEFT COLUMN: Baseline vs Changed Live Quote Table -->
+        <div class="lg:col-span-7 flex flex-col min-h-0 border-b lg:border-b-0 lg:border-r border-slate-200 bg-slate-50/40">
+          <!-- Left Top Total Summary -->
+          <div class="flex items-center justify-between gap-2 flex-wrap border-b border-slate-200 bg-white px-4 py-2.5 shrink-0">
+            <div>
+              <div class="text-[10.5px] font-semibold text-slate-500" id="modal-compare-days">34평 · 표준형</div>
+              <div class="flex items-baseline gap-2 flex-wrap">
+                <span class="text-lg font-extrabold text-slate-900 tabular-nums" id="modal-compare-total">0원</span>
+                <span id="quote-delta-net" class="rounded-full bg-slate-100 px-2 py-0.5 text-[10.5px] font-extrabold text-slate-700 tabular-nums">기본 견적 유지</span>
+              </div>
+            </div>
+            <button type="button" id="btn-revert-modal-original" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-[10.5px] font-bold text-slate-700 hover:bg-slate-100 cursor-pointer whitespace-nowrap" title="팝업을 열기 전 원래 견적으로 되돌리기">↩ 원래 견적으로 되돌리기</button>
+            <button type="button" id="btn-reset-quote-baseline" class="hidden"></button>
+          </div>
 
-        <!-- 2) Selection Buttons (BELOW 1-Line Chat Input) -->
-        <div id="quick-budget-bar" class="space-y-3">
-          <div class="space-y-1.5">
-            <div class="text-xs font-extrabold text-stone-900">상황별 빠른 선택</div>
-            <div class="grid grid-cols-2 gap-2">
-              <button type="button" data-v74-preset="full_std" class="btn-v74-preset rounded-xl border border-blue-200 bg-white px-3 py-2.5 text-left hover:bg-blue-50 hover:border-blue-400 transition cursor-pointer">
-                <div class="text-xs font-extrabold text-slate-900">🏠 표준 올수리</div>
-                <div class="text-[10.5px] text-slate-500 mt-0.5">샷시 포함 전체</div>
-              </button>
-              <button type="button" data-v74-preset="no_sash" class="btn-v74-preset rounded-xl border border-emerald-200 bg-white px-3 py-2.5 text-left hover:bg-emerald-50 hover:border-emerald-400 transition cursor-pointer">
-                <div class="text-xs font-extrabold text-slate-900">✨ 샷시 제외 실속</div>
-                <div class="text-[10.5px] text-slate-500 mt-0.5">가성비 전체 리폼</div>
-              </button>
-              <button type="button" data-v74-preset="partial_new" class="btn-v74-preset rounded-xl border border-amber-200 bg-white px-3 py-2.5 text-left hover:bg-amber-50 hover:border-amber-400 transition cursor-pointer">
-                <div class="text-xs font-extrabold text-slate-900">🛠️ 신축 부분시공</div>
-                <div class="text-[10.5px] text-slate-500 mt-0.5">도배·필름·조명·중문</div>
-              </button>
-              <button type="button" data-v74-preset="hotel_prem" class="btn-v74-preset rounded-xl border border-indigo-200 bg-white px-3 py-2.5 text-left hover:bg-indigo-50 hover:border-indigo-400 transition cursor-pointer">
-                <div class="text-xs font-extrabold text-slate-900">💎 호텔식 프리미엄</div>
-                <div class="text-[10.5px] text-slate-500 mt-0.5">무몰딩·라인조명</div>
-              </button>
+          <!-- Left Scrollable Comparison Table -->
+          <div class="flex-1 lg:overflow-y-auto p-3">
+            <div class="overflow-hidden rounded-xl border border-slate-200 bg-white">
+              <table class="w-full text-left text-[11.5px]">
+                <thead class="bg-slate-100 text-[10.5px] font-bold text-slate-600 border-b border-slate-200">
+                  <tr>
+                    <th class="px-2.5 py-2">공종명</th>
+                    <th class="px-2.5 py-2 text-right">기준 견적</th>
+                    <th class="px-2.5 py-2 text-right">변경 견적 (±증감)</th>
+                  </tr>
+                </thead>
+                <tbody id="modal-compare-tbody" class="divide-y divide-slate-100"></tbody>
+                <tfoot id="modal-compare-tfoot" class="bg-slate-50 border-t border-slate-200 font-bold"></tfoot>
+              </table>
             </div>
           </div>
+        </div>
 
-          <!-- Grade Selector Buttons (synced with hidden select) -->
-          <div class="space-y-1.5 pt-2 border-t border-stone-200/80">
-            <div class="text-xs font-extrabold text-stone-900">자재 등급 선택</div>
-            <div class="flex items-center gap-1.5">
-              <button type="button" data-mgrade="basic" class="btn-modal-grade flex-1 rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs font-bold text-stone-700 hover:bg-stone-50 transition cursor-pointer">실속형</button>
-              <button type="button" data-mgrade="standard" class="btn-modal-grade flex-1 rounded-lg border border-indigo-500 bg-indigo-600 px-2.5 py-1.5 text-xs font-extrabold text-white shadow-xs transition cursor-pointer">표준형</button>
-              <button type="button" data-mgrade="premium" class="btn-modal-grade flex-1 rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs font-bold text-stone-700 hover:bg-stone-50 transition cursor-pointer">프리미엄</button>
-            </div>
-            <select id="quick-grade-select" class="hidden">
-              <option value="basic">실속형</option>
-              <option value="standard" selected>표준형</option>
-              <option value="premium">프리미엄</option>
-            </select>
-          </div>
+        <!-- RIGHT COLUMN: 1) Spec + Target Budget (+ Partial Trades) -> 2) 1-Line Chat -> 3) Concept Change -->
+        <div class="lg:col-span-5 flex flex-col min-h-0 lg:overflow-y-auto p-4 space-y-4 bg-white">
+          <div id="quick-budget-bar" class="space-y-4">
+            <!-- 1) Merged Spec Tier + Target Budget Fit -->
+            <div class="rounded-xl border border-indigo-200 bg-indigo-50/40 p-3 space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-extrabold text-indigo-950">🎯 시공 사양 · 목표 예산 맞춤</span>
+                <span class="text-[10px] font-semibold text-indigo-700/80">자재·시공비 동시 반영</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button type="button" data-mgrade="basic" class="btn-modal-grade flex-1 rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs font-bold text-stone-700 hover:bg-stone-50 transition cursor-pointer">실속형</button>
+                <button type="button" data-mgrade="standard" class="btn-modal-grade flex-1 rounded-lg border border-indigo-500 bg-indigo-600 px-2.5 py-1.5 text-xs font-extrabold text-white shadow-xs transition cursor-pointer">표준형</button>
+                <button type="button" data-mgrade="premium" class="btn-modal-grade flex-1 rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs font-bold text-stone-700 hover:bg-stone-50 transition cursor-pointer">프리미엄</button>
+              </div>
+              <select id="quick-grade-select" class="hidden">
+                <option value="basic">실속형</option>
+                <option value="standard" selected>표준형</option>
+                <option value="premium">프리미엄</option>
+              </select>
+              <div class="flex items-center gap-1.5 pt-1 border-t border-indigo-200/70">
+                <input id="input-target-budget-fit" type="number" min="300" max="30000" step="100" placeholder="목표 예산 (예: 3500)" class="flex-1 min-w-0 rounded-lg border border-indigo-200 bg-white px-2.5 py-1.5 text-right text-xs font-bold text-stone-900 focus:border-indigo-500 focus:outline-none">
+                <span class="text-xs font-semibold text-stone-500 shrink-0">만 원</span>
+                <button id="btn-auto-budget-fit" type="button" class="rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-bold text-white hover:bg-slate-800 cursor-pointer shrink-0">자동 맞춤</button>
+              </div>
+              <div id="budget-fit-result-msg" class="text-[11px] font-semibold text-emerald-700"></div>
 
-          <!-- Target Budget Fit -->
-          <div class="space-y-1.5 pt-2 border-t border-stone-200/80">
-            <div class="text-xs font-extrabold text-stone-900">🎯 목표 예산 자동 맞춤</div>
-            <div class="flex flex-wrap items-center gap-1.5">
-              <input id="input-target-budget-fit" type="number" min="500" max="30000" step="100" placeholder="예: 3500" class="w-28 rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-right text-xs font-bold text-stone-900 focus:border-indigo-500 focus:outline-none">
-              <span class="text-xs text-stone-500">만 원</span>
-              <button id="btn-auto-budget-fit" type="button" class="rounded-lg bg-stone-800 px-3 py-1.5 text-xs font-bold text-white hover:bg-stone-900 cursor-pointer">자동 조합 맞추기</button>
+              <!-- Partial Repair Selector (auto-expanded when target budget < basic full remodel minimum) -->
+              <div id="modal-partial-trades-box" class="hidden rounded-lg border border-amber-300 bg-amber-50/90 p-2.5 space-y-2">
+                <div id="modal-partial-trades-guide" class="text-[11px] font-bold leading-snug text-amber-950"></div>
+                <div id="modal-partial-trades-chips" class="flex flex-wrap gap-1.5"></div>
+              </div>
             </div>
-            <div id="budget-fit-result-msg" class="text-[11px] font-semibold text-emerald-700"></div>
+
+            <!-- 2) 1-Line Natural Language Chat Input -->
+            <div class="rounded-xl border border-blue-200 bg-blue-50/50 p-3 space-y-2">
+              <label for="modal-quick-chat-input" class="block text-xs font-extrabold text-blue-950">💬 한 줄로 조건 바로 바꾸기</label>
+              <form id="modal-quick-chat-form" class="flex items-center gap-1.5">
+                <input id="modal-quick-chat-input" type="text" placeholder="예: 샷시 빼고 욕실 1개만 올수리해줘" class="flex-1 rounded-lg border border-blue-200 bg-white px-3 py-2 text-xs font-medium text-slate-900 focus:border-blue-500 focus:outline-none">
+                <button type="submit" class="rounded-lg bg-blue-600 px-3.5 py-2 text-xs font-extrabold text-white hover:bg-blue-700 shrink-0 cursor-pointer">반영</button>
+              </form>
+              <div id="modal-quick-chat-status" class="hidden text-[11px] font-semibold text-emerald-700"></div>
+            </div>
+
+            <!-- 3) Concept Change Chips -->
+            <div class="space-y-2 pt-2 border-t border-stone-200/80">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-extrabold text-stone-900">🎨 컨셉 변경 (복수 선택)</span>
+                <span id="modal-concept-count" class="text-[10.5px] font-bold text-indigo-600"></span>
+              </div>
+              <div id="modal-concept-chips" class="flex flex-wrap gap-1.5"></div>
+            </div>
           </div>
         </div>
       </div>
 
       <!-- Modal Footer -->
-      <div class="border-t border-slate-200 bg-slate-50 px-4 py-3 flex items-center justify-end gap-2 shrink-0">
+      <div class="border-t border-slate-200 bg-slate-50 px-4 py-2.5 flex items-center justify-end gap-2 shrink-0">
         <button id="btn-apply-close-quick-compare" type="button" class="w-full sm:w-auto rounded-xl bg-slate-900 px-5 py-2.5 text-xs font-extrabold text-white hover:bg-slate-800 transition cursor-pointer">
           ✓ 이 조건 적용하고 닫기
         </button>
@@ -2760,6 +2780,7 @@
       });
       quoteBaselineSnapshot = {
         pyeong: data.pyeong,
+        metaGrade: data.grade,
         finalTurnkey: res.finalTurnkey,
         finalHalfSelf: res.finalHalfSelf,
         rowMap
@@ -3180,6 +3201,112 @@
       const _mDays = document.getElementById('modal-compare-days');
       if (_mTot) _mTot.textContent = data.pyeong > 0 ? fmtWon(isHalfMode ? res.finalHalfSelf : res.finalTurnkey) : '평형 선택 대기';
       if (_mDays) _mDays.textContent = data.pyeong > 0 ? `${data.pyeong}평 · ${gradeText} · 약 ${res.estDays}일` : '먼저 평형을 선택해 주세요';
+      // v80: Populate 2-column modal comparison table + concept chips + partial trades chips
+      const _mTbody = document.getElementById('modal-compare-tbody');
+      const _mTfoot = document.getElementById('modal-compare-tfoot');
+      const _fmtS = (n) => (n > 0 ? `+${fmtWon(n)}` : `-${fmtWon(Math.abs(n))}`);
+      if (_mTbody && data.pyeong > 0) {
+        const snap = quoteBaselineSnapshot;
+        _mTbody.innerHTML = res.rows.map(r => {
+          const curVal = isHalfMode ? r.halfSelf : r.turnkeyBase;
+          const baseRow = snap && snap.rowMap ? snap.rowMap[r.code] : null;
+          const baseVal = baseRow ? (isHalfMode ? baseRow.halfSelf : baseRow.turnkeyBase) : curVal;
+          const diff = curVal - baseVal;
+          const diffBadge = diff === 0
+            ? ''
+            : `<div class="text-[10px] font-extrabold tabular-nums ${diff > 0 ? 'text-rose-600' : 'text-emerald-600'}">${_fmtS(diff)}</div>`;
+          return `
+            <tr class="${diff !== 0 ? (diff > 0 ? 'bg-rose-50/40' : 'bg-emerald-50/40') : ''}">
+              <td class="px-2.5 py-2 font-bold text-slate-800 whitespace-nowrap">${r.name}</td>
+              <td class="px-2.5 py-2 text-right text-slate-500 tabular-nums whitespace-nowrap">${fmtWon(baseVal)}</td>
+              <td class="px-2.5 py-2 text-right font-extrabold text-slate-900 tabular-nums whitespace-nowrap">
+                <div>${fmtWon(curVal)}</div>
+                ${diffBadge}
+              </td>
+            </tr>
+          `;
+        }).join('');
+        if (_mTfoot) {
+          const baseTot = snap ? (isHalfMode ? snap.finalHalfSelf : snap.finalTurnkey) : (isHalfMode ? res.finalHalfSelf : res.finalTurnkey);
+          const curTot = isHalfMode ? res.finalHalfSelf : res.finalTurnkey;
+          const netD = curTot - baseTot;
+          const netHtml = netD === 0
+            ? ''
+            : `<div class="text-[10.5px] font-extrabold tabular-nums ${netD > 0 ? 'text-rose-600' : 'text-emerald-600'}">${_fmtS(netD)}</div>`;
+          _mTfoot.innerHTML = `
+            <tr>
+              <td class="px-2.5 py-2.5 text-slate-800">최종 합계 (VAT 포함)</td>
+              <td class="px-2.5 py-2.5 text-right text-slate-500 tabular-nums">${fmtWon(baseTot)}</td>
+              <td class="px-2.5 py-2.5 text-right text-blue-700 tabular-nums">
+                <div>${fmtWon(curTot)}</div>
+                ${netHtml}
+              </td>
+            </tr>
+          `;
+        }
+      }
+      const _mConcepts = document.getElementById('modal-concept-chips');
+      const _mConceptCnt = document.getElementById('modal-concept-count');
+      if (_mConcepts && typeof SEL_IN_CONCEPT_CHIPS !== 'undefined') {
+        const selChips = Array.isArray(data.selectedConceptChips) ? data.selectedConceptChips : [];
+        if (_mConceptCnt) _mConceptCnt.textContent = selChips.length ? `${selChips.length}개 선택됨` : '';
+        _mConcepts.innerHTML = SEL_IN_CONCEPT_CHIPS.map(c => {
+          const active = selChips.includes(c.value);
+          return `<button type="button" onclick="window.__toggleConceptChip && window.__toggleConceptChip('${c.id}')" class="rounded-full border px-2.5 py-1.5 text-[11px] font-semibold transition cursor-pointer ${active ? 'border-indigo-600 bg-indigo-600 text-white shadow-xs' : 'border-slate-200 bg-white text-slate-700 hover:border-indigo-300 hover:bg-indigo-50/50'}">${active ? '✓ ' : ''}${c.label}</button>`;
+        }).join('');
+      }
+      if (typeof window.__renderModalPartialTrades === 'function') window.__renderModalPartialTrades();
+
+      // v80: Render Quote Change Reasons box below quote table
+      const _rcBox = document.getElementById('quote-change-reasons');
+      const _rcBadge = document.getElementById('quote-change-reasons-badge');
+      const _rcList = document.getElementById('quote-change-reasons-list');
+      if (_rcBox && _rcList && data.pyeong > 0) {
+        const snap = quoteBaselineSnapshot;
+        const curTot = isHalfMode ? res.finalHalfSelf : res.finalTurnkey;
+        const baseTot = snap ? (isHalfMode ? snap.finalHalfSelf : snap.finalTurnkey) : curTot;
+        const netD = curTot - baseTot;
+        if (snap && netD !== 0) {
+          _rcBox.classList.remove('hidden');
+          if (_rcBadge) {
+            _rcBadge.textContent = `기준 대비 ${_fmtS(netD)}`;
+            _rcBadge.className = `rounded-full bg-white px-2 py-0.5 text-[10.5px] font-extrabold tabular-nums border ${netD > 0 ? 'border-rose-200 text-rose-600' : 'border-emerald-200 text-emerald-700'}`;
+          }
+          const reasons = [];
+          const gradeNameMap = { basic: '실속형', standard: '표준형', premium: '프리미엄' };
+          if (snap.metaGrade && snap.metaGrade !== data.grade) {
+            reasons.push(`<li>• <strong>시공 사양 변경:</strong> ${gradeNameMap[snap.metaGrade] || snap.metaGrade} → <strong>${gradeNameMap[data.grade] || data.grade}</strong> (자재·시공비 반영)</li>`);
+          }
+          if (data.mode === '부분수리') {
+            const tradeNames = { '100':'확장','200':'창호','300':'도기','400':'수전','500':'타일','600':'가구','700':'전기','800':'조명','900':'철거','1000':'바닥','1100':'도배','1200':'목공','1300':'보양/잡자재','1400':'필름','1500':'도장' };
+            const picked = (data.halfSelfCats || []).map(c => tradeNames[c] || c).join('·');
+            reasons.push(`<li>• <strong>부분수리 전환:</strong> 선택 공정(${picked || '선택 대기'})만 반영하여 미선택 공정 제외</li>`);
+          }
+          if (data.targetBudgetManwon > 0) {
+            const curMan = Math.round(curTot / 10000);
+            const bDiff = curMan - data.targetBudgetManwon;
+            reasons.push(`<li>• <strong>목표 예산(${data.targetBudgetManwon.toLocaleString()}만 원) 맞춤:</strong> 현재 ${curMan.toLocaleString()}만 원 (${bDiff <= 0 ? `${Math.abs(bDiff).toLocaleString()}만 원 여유` : `+${bDiff.toLocaleString()}만 원 초과`})</li>`);
+          }
+          const selChips = Array.isArray(data.selectedConceptChips) ? data.selectedConceptChips : [];
+          if (selChips.length > 0) {
+            reasons.push(`<li>• <strong>선택 컨셉 반영:</strong> ${selChips.join(', ')}</li>`);
+          }
+          const diffs = res.rows.map(r => {
+            const cV = isHalfMode ? r.halfSelf : r.turnkeyBase;
+            const bR = snap.rowMap ? snap.rowMap[r.code] : null;
+            const bV = bR ? (isHalfMode ? bR.halfSelf : bR.turnkeyBase) : cV;
+            return { name: r.name, d: cV - bV };
+          }).filter(x => x.d !== 0).sort((a, b) => Math.abs(b.d) - Math.abs(a.d));
+          if (diffs.length > 0) {
+            const topStr = diffs.slice(0, 4).map(x => `${x.name} <span class="font-bold ${x.d > 0 ? 'text-rose-600' : 'text-emerald-700'}">${_fmtS(x.d)}</span>`).join(', ');
+            const more = diffs.length > 4 ? ` 외 ${diffs.length - 4}개 공종` : '';
+            reasons.push(`<li>• <strong>주요 공종 증감:</strong> ${topStr}${more}</li>`);
+          }
+          _rcList.innerHTML = reasons.join('');
+        } else {
+          _rcBox.classList.add('hidden');
+        }
+      }
       const _hscCard = document.getElementById('halfself-compare-card');
       if (_hscCard) {
         if (data.compareHalfSelf && data.pyeong > 0) {
@@ -3990,18 +4117,7 @@
                   }).join('');
                   const budgetLabel = data.targetBudgetManwon ? `🎯 목표 예산: ${data.targetBudgetManwon.toLocaleString()}만 원 (변경)` : '💰 맞춤 예산 설정';
                   const budgetCls = data.targetBudgetManwon ? 'border-emerald-600 bg-emerald-600 text-white shadow-sm' : 'border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100';
-                  return `
-                    <div class="mt-1.5 rounded-2xl border border-indigo-100 bg-indigo-50/40 p-2.5 space-y-1.5">
-                      <div class="flex items-center justify-between gap-2">
-                        <span class="text-[11px] font-bold text-indigo-950">🎨 원하시는 컨셉을 복수 선택하거나 맞춤 예산을 정해보세요</span>
-                        ${selChips.length ? `<span class="text-[10px] font-bold text-indigo-600">${selChips.length}개 선택됨</span>` : ''}
-                      </div>
-                      <div class="flex flex-wrap gap-1.5">
-                        ${chipBtns}
-                        <button type="button" onclick="window.__startCustomBudget && window.__startCustomBudget()" class="rounded-full border px-2.5 py-1 text-[11px] font-bold transition ${budgetCls}">${budgetLabel}</button>
-                      </div>
-                    </div>
-                  `;
+                  return "";
                 })() : ''}
                 ${m.actionPreview ? `
                   <div class="flex flex-wrap gap-1.5">
@@ -4381,7 +4497,7 @@
     }
 
     function pushQuestion(idx) {
-      inlineChoicesOpen = false;
+      inlineChoicesOpen = true;
       if (idx < QUESTIONS.length) {
         const q = QUESTIONS[idx];
         messages.push({ role: 'bot', text: q.botText, tip: q.tip || null });
@@ -8139,7 +8255,7 @@
         if (data.pyeong > 0) {
           data.grade = e.target.value;
           renderQuote();
-          showToast(`자재 등급을 [${e.target.options[e.target.selectedIndex].text}]으로 변경했습니다.`);
+          showToast(`시공 사양을 [${e.target.options[e.target.selectedIndex].text}]으로 변경했습니다.`);
         }
       });
 
@@ -8167,7 +8283,38 @@
           { name: '초실속 샷시 필름·광폭합지·장판 2.2T·욕실 도기수전 교체', obj: { p: py, g: 'basic', m: '턴키(올수리)', sz: [], ez: [], md: false, bs: bathFix, fl: 'linoleum', ft: '2.2T', wl: 'hapji', pp: false, il: false, bd: false, fm: true, dt: [] } }
         ];
 
-        let best = candidates[candidates.length - 1];
+        const minCandidate = candidates[candidates.length - 1];
+        applyPresetObject(minCandidate.obj, '');
+        const minFullRes = computeComparison();
+        const partialBox = document.getElementById('modal-partial-trades-box');
+        const partialGuide = document.getElementById('modal-partial-trades-guide');
+
+        if (targetWon < minFullRes.finalTurnkey * 0.92) {
+          data.mode = '부분수리';
+          data.grade = 'basic';
+          data.sash = 'none'; data.sashZones = [];
+          data.expand = 'none'; data.expandZones = [];
+          data.targetBudgetManwon = manwon;
+          if (!Array.isArray(data.halfSelfCats) || data.halfSelfCats.length === 0 || data.halfSelfCats.length >= 12) {
+            data.halfSelfCats = ['1100', '1000', '1400', '800'];
+          }
+          const partRes = computeComparison();
+          data.lastBudgetSnapshotTurnkey = partRes.finalTurnkey;
+          if (partialBox) partialBox.classList.remove('hidden');
+          const minMan = Math.round(minFullRes.finalTurnkey / 10000);
+          if (partialGuide) {
+            partialGuide.innerHTML = `💡 입력하신 <strong>${manwon.toLocaleString()}만 원</strong>은 실속형 전체 올수리 기준(약 ${minMan.toLocaleString()}만 원)보다 낮아 <strong>부분수리</strong>로 진행하시는 것이 현실적입니다. 아래에서 꼭 시공할 공정을 선택해 주세요.`;
+          }
+          renderQuote();
+          if (typeof window.__renderModalPartialTrades === 'function') window.__renderModalPartialTrades();
+          const summaryMsg = `부분수리 모드 전환 · 현재 선택 공정 합계 ${fmtWon(partRes.finalTurnkey)}`;
+          if (msgEl) msgEl.textContent = summaryMsg;
+          showToast('실속형 올수리 이하 예산입니다. 부분수리 공정을 선택해 주세요.');
+          return;
+        }
+
+        if (partialBox) partialBox.classList.add('hidden');
+        let best = minCandidate;
         for (const c of candidates) {
           applyPresetObject(c.obj, '');
           const res = computeComparison();
@@ -11534,7 +11681,78 @@
     const chatInput = document.getElementById('modal-quick-chat-input');
     const chatStatus = document.getElementById('modal-quick-chat-status');
 
+    let modalOriginalDataSnapshot = null;
+
+    const MODAL_PARTIAL_GROUPS = [
+      { label: '도배', codes: ['1100'] },
+      { label: '바닥(장판/마루)', codes: ['1000'] },
+      { label: '욕실(도기·수전·타일)', codes: ['300', '400', '500'] },
+      { label: '주방·가구', codes: ['600'] },
+      { label: '인테리어 필름', codes: ['1400'] },
+      { label: '조명·전기', codes: ['700', '800'] },
+      { label: '목공·도어', codes: ['1200'] },
+      { label: '철거·보양', codes: ['900', '1300'] },
+      { label: '도장·탄성', codes: ['1500'] },
+      { label: '창호·중문', codes: ['200'] }
+    ];
+
+    window.__renderModalPartialTrades = function() {
+      const box = document.getElementById('modal-partial-trades-chips');
+      if (!box || typeof data === 'undefined') return;
+      const cats = Array.isArray(data.halfSelfCats) ? data.halfSelfCats : [];
+      box.innerHTML = MODAL_PARTIAL_GROUPS.map((g, idx) => {
+        const active = g.codes.every(c => cats.includes(c));
+        return `<button type="button" data-ptidx="${idx}" class="btn-modal-partial-chip rounded-full border px-2.5 py-1 text-[11px] font-bold transition cursor-pointer ${active ? 'border-amber-600 bg-amber-600 text-white shadow-xs' : 'border-amber-300 bg-white text-amber-950 hover:bg-amber-100'}">${active ? '✓ ' : '+ '}${g.label}</button>`;
+      }).join('');
+      box.querySelectorAll('.btn-modal-partial-chip').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const g = MODAL_PARTIAL_GROUPS[Number(btn.dataset.ptidx)];
+          if (!g) return;
+          data.mode = '부분수리';
+          if (!Array.isArray(data.halfSelfCats)) data.halfSelfCats = [];
+          const allIn = g.codes.every(c => data.halfSelfCats.includes(c));
+          if (allIn) {
+            data.halfSelfCats = data.halfSelfCats.filter(c => !g.codes.includes(c));
+          } else {
+            g.codes.forEach(c => { if (!data.halfSelfCats.includes(c)) data.halfSelfCats.push(c); });
+          }
+          if (typeof renderQuote === 'function') renderQuote();
+          window.__renderModalPartialTrades();
+          const msgEl = document.getElementById('budget-fit-result-msg');
+          if (msgEl && typeof computeComparison === 'function' && typeof fmtWon === 'function') {
+            const r = computeComparison();
+            msgEl.textContent = `부분수리 선택 ${data.halfSelfCats.length}개 공종 반영 · 합계 ${fmtWon(r.finalTurnkey)}`;
+          }
+        });
+      });
+    };
+
+    document.getElementById('input-target-budget-fit')?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        document.getElementById('btn-auto-budget-fit')?.click();
+      }
+    });
+
+    document.getElementById('btn-revert-modal-original')?.addEventListener('click', () => {
+      if (!modalOriginalDataSnapshot || typeof data === 'undefined') return;
+      try {
+        const restored = JSON.parse(modalOriginalDataSnapshot);
+        Object.keys(data).forEach(k => delete data[k]);
+        Object.assign(data, restored);
+        document.getElementById('modal-partial-trades-box')?.classList.add('hidden');
+        const msgEl = document.getElementById('budget-fit-result-msg');
+        if (msgEl) msgEl.textContent = '';
+        if (typeof renderQuote === 'function') renderQuote();
+        if (typeof renderChat === 'function') renderChat();
+        if (typeof showToast === 'function') showToast('원래 견적으로 되돌렸습니다.');
+      } catch (err) {}
+    });
+
     function openModal() {
+      if (typeof data !== 'undefined') {
+        try { modalOriginalDataSnapshot = JSON.stringify(data); } catch (_) {}
+      }
       if (!modal) return;
       if (typeof renderQuote === 'function') renderQuote();
       modal.classList.remove('hidden');
