@@ -1626,7 +1626,11 @@
       { key: 'hiddenDoor', group: '1200 목공사', label: '히든도어·무문선 (특화)', spec: '숨김 경첩 + 무문선 프레임 · 벽체 일체형 필름/도장 마감', unit: '식', def: 1430000 },
       { key: 'oldPipe', group: '1300 철거·설비', label: '구축 전체 난방배관 교체', spec: '기존 바닥 철거 · XL 난방배관 신설 + 방통 미장', unit: '평', def: 174000 },
       { key: 'bathPipe', group: '1300 철거·설비', label: '욕실 수도·배수 배관 교체', spec: 'PB관 매립 신설·방수 연동 (난방배관 제외 욕실 전용)', unit: '개소', def: 495000 },
-      { key: 'boilerDistributor', group: '1300 철거·설비', label: '보일러 분배기 교체', spec: '황동/스테인리스 분배기 교체 + 에어빼기·누수 점검', unit: '식', def: 360000 }
+      { key: 'boilerDistributor', group: '1300 철거·설비', label: '보일러 분배기 교체', spec: '황동/스테인리스 분배기 교체 + 에어빼기·누수 점검', unit: '식', def: 360000 },
+      { key: 'floorSanding', group: '1300 철거·설비', label: '마루 철거 후 바닥 샌딩·평탄화 (DM-06)', spec: '접착식 강마루·온돌마루 본드 제거 기계 샌딩 + 부분 단차 보정', unit: '평', def: 30000 },
+      { key: 'gasPipeRemoval', group: '1300 철거·설비', label: '도시가스 배관 철거·폐전 (DM-07)', spec: '인덕션 전환 시 주방 벽면 노출 가스배관 절단 및 캡 마감', unit: '식', def: 80000 },
+      { key: 'dishwasherReform', group: '600 가구공사', label: '식기세척기 하부장 리폼·규격장 (GG-09)', spec: '600mm 빌트인 하부장 절단 리폼 + 자투리 틈새 마감·급배수 분기', unit: '식', def: 180000 },
+      { key: 'turningDoor', group: '200 창호공사', label: '확장부 발코니 터닝도어·단열가벽', spec: '일자 발코니 거실·방 확장 시 비확장 구간 냉기 차단용 터닝도어', unit: '개소', def: 850000 }
     ];
     const DEFAULT_UNIT_PRICES = Object.fromEntries(UNIT_PRICE_CATALOG.map(x => [x.key, x.def]));
 
@@ -1683,6 +1687,10 @@
       pipeReplace: false,
       bathPipeReplace: false,
       boilerDistributor: false,
+      floorSanding: false,
+      turningDoorCount: 0,
+      gasPipeRemoval: false,
+      dishwasherReform: false,
       inductionLine: false,
       breakerPanel: false,
       groutType: 'none',
@@ -2294,7 +2302,7 @@
           {
             label: '준공 연식',
             options: [
-              { label: '10년 미만', isSelected: (d) => d.age === '10년 미만', apply: (d) => { d.age = '10년 미만'; } },
+              { label: '10년 미만', isSelected: (d) => d.age === '10년 미만', apply: (d) => { d.age = '10년 미만'; d.floorSanding = false; } },
               { label: '10~20년', isSelected: (d) => d.age === '10~20년', apply: (d) => { d.age = '10~20년'; } },
               { label: '20년+ 구축', isSelected: (d) => d.age === '20년+ 구축', apply: (d) => { d.age = '20년+ 구축'; } }
             ]
@@ -2313,11 +2321,20 @@
               { label: '욕실 수도·배수 배관만 교체', isSelected: (d) => !!d.bathPipeReplace, apply: (d) => { d.bathPipeReplace = !d.bathPipeReplace; } },
               { label: '보일러 분배기 교체', isSelected: (d) => !!d.boilerDistributor, apply: (d) => { d.boilerDistributor = !d.boilerDistributor; } }
             ]
+          },
+          {
+            label: '추가금 방지! 구축 바닥 평탄화 체크 (DM-06)',
+            multi: true,
+            when: (d) => d.age === '20년+ 구축' || d.age === '10~20년',
+            options: [
+              { label: '마루 철거 후 바닥 샌딩·평탄화', isSelected: (d) => !!d.floorSanding, apply: (d) => { d.floorSanding = !d.floorSanding; } }
+            ]
           }
         ],
-        summaryText: (d) => `${d.age} · ${d.pipeReplace ? '전체 난방배관 교체' : '난방배관 유지'}${d.bathPipeReplace ? ' · 욕실 수도·배수 배관' : ''}${d.boilerDistributor ? ' · 보일러 분배기 교체' : ''}`,
+        summaryText: (d) => `${d.age} · ${d.pipeReplace ? '전체 난방배관 교체' : '난방배관 유지'}${d.bathPipeReplace ? ' · 욕실 수도·배수 배관' : ''}${d.boilerDistributor ? ' · 보일러 분배기 교체' : ''}${d.floorSanding && d.age !== '10년 미만' ? ' · 바닥 샌딩·평탄화' : ''}`,
         parseText: (txt, d) => {
           if (txt.includes('분배기')) d.boilerDistributor = !txt.includes('제외');
+          if (txt.includes('샌딩') || txt.includes('평탄화') || txt.includes('수평몰탈')) d.floorSanding = !txt.includes('제외');
           if (txt.includes('욕실') || txt.includes('화장실') || txt.includes('수도')) {
             d.bathPipeReplace = !txt.includes('제외') && !txt.includes('유지');
           }
@@ -2403,13 +2420,23 @@
             label: '확장 부위',
             multi: true,
             options: [
-              { label: '거실 확장', isSelected: (d) => d.expandZones.includes('거실'), apply: (d) => toggleArr(d.expandZones, '거실') },
-              { label: '안방 확장', isSelected: (d) => d.expandZones.includes('안방'), apply: (d) => toggleArr(d.expandZones, '안방') },
-              { label: '작은방1 확장', isSelected: (d) => d.expandZones.includes('작은방1'), apply: (d) => toggleArr(d.expandZones, '작은방1') },
-              { label: '작은방2 확장', isSelected: (d) => d.expandZones.includes('작은방2'), apply: (d) => toggleArr(d.expandZones, '작은방2') }
+              { label: '거실 확장', isSelected: (d) => d.expandZones.includes('거실'), apply: (d) => { toggleArr(d.expandZones, '거실'); if (!d.expandZones.length) d.turningDoorCount = 0; } },
+              { label: '안방 확장', isSelected: (d) => d.expandZones.includes('안방'), apply: (d) => { toggleArr(d.expandZones, '안방'); if (!d.expandZones.length) d.turningDoorCount = 0; } },
+              { label: '작은방1 확장', isSelected: (d) => d.expandZones.includes('작은방1'), apply: (d) => { toggleArr(d.expandZones, '작은방1'); if (!d.expandZones.length) d.turningDoorCount = 0; } },
+              { label: '작은방2 확장', isSelected: (d) => d.expandZones.includes('작은방2'), apply: (d) => { toggleArr(d.expandZones, '작은방2'); if (!d.expandZones.length) d.turningDoorCount = 0; } }
             ]
           },
           {
+            label: '확장 시 추가 확인',
+            multi: true,
+            when: (d) => Array.isArray(d.expandZones) && d.expandZones.length > 0,
+            options: [
+              { label: '발코니 연결 터닝도어 (1개소)', isSelected: (d) => Number(d.turningDoorCount || 0) === 1, apply: (d) => { d.turningDoorCount = Number(d.turningDoorCount || 0) === 1 ? 0 : 1; } },
+              { label: '양쪽 터닝도어 (2개소)', isSelected: (d) => Number(d.turningDoorCount || 0) === 2, apply: (d) => { d.turningDoorCount = Number(d.turningDoorCount || 0) === 2 ? 0 : 2; } },
+              { label: '기존 거실 외창 단창 → 이중창 교체', isSelected: (d) => d.sashZones.includes('거실'), apply: (d) => { if (!d.sashZones.includes('거실')) d.sashZones.push('거실'); else toggleArr(d.sashZones, '거실'); } }
+            ]
+          },
+                    {
             label: '현관 중문',
             options: [
               { label: '중문 설치', isSelected: (d) => d.middleDoor, apply: (d) => { d.middleDoor = true; } },
@@ -2419,7 +2446,8 @@
         ],
         summaryText: (d) => {
           const sTxt = d.sashZones.length ? `샷시(${d.sashZones.join('·')})` : '샷시 유지';
-          const eTxt = d.expandZones.length ? `확장(${d.expandZones.join('·')})` : '확장 안함';
+          const tdTxt = (d.expandZones.length && Number(d.turningDoorCount || 0) > 0) ? ` + 터닝도어 ${d.turningDoorCount}개소` : '';
+          const eTxt = d.expandZones.length ? `확장(${d.expandZones.join('·')})${tdTxt}` : '확장 안함';
           return `${sTxt} / ${eTxt} / ${d.middleDoor ? '중문 설치' : '중문 제외'}`;
         },
         parseText: (txt, d) => {
@@ -2442,6 +2470,8 @@
             if (txt.includes('전체 확장')) ez.push('거실', '안방', '작은방1', '작은방2');
             d.expandZones = ez.length ? ez : ['거실'];
           }
+          if (txt.includes('터닝도어') || txt.includes('터닝')) { d.turningDoorCount = txt.includes('2') || txt.includes('양쪽') ? 2 : (txt.includes('제외') ? 0 : 1); }
+          else if (!d.expandZones.length) { d.turningDoorCount = 0; }
           d.middleDoor = !txt.includes('모두 제외') && !txt.includes('중문 제외');
           return true;
         },
@@ -2530,6 +2560,14 @@
               { label: '12자', isSelected: (d) => (d.wardrobeList || []).includes(12), apply: (d) => { if (!Array.isArray(d.wardrobeList)) d.wardrobeList = d.wardrobeJa > 0 ? [d.wardrobeJa] : []; toggleArr(d.wardrobeList, 12); d.wardrobeJa = d.wardrobeList.reduce((a, b) => a + b, 0); } },
               { label: '15자', isSelected: (d) => (d.wardrobeList || []).includes(15), apply: (d) => { if (!Array.isArray(d.wardrobeList)) d.wardrobeList = d.wardrobeJa > 0 ? [d.wardrobeJa] : []; toggleArr(d.wardrobeList, 15); d.wardrobeJa = d.wardrobeList.reduce((a, b) => a + b, 0); } }
             ]
+          },
+          {
+            label: '주방 가전 연동 추가 체크',
+            multi: true,
+            options: [
+              { label: '인덕션 전환 가스배관 정리', isSelected: (d) => !!d.gasPipeRemoval, apply: (d) => { d.gasPipeRemoval = !d.gasPipeRemoval; } },
+              { label: '식기세척기 하부장 리폼', isSelected: (d) => !!d.dishwasherReform, apply: (d) => { d.dishwasherReform = !d.dishwasherReform; } }
+            ]
           }
         ],
         summaryText: (d) => {
@@ -2540,10 +2578,14 @@
             const detail = Array.isArray(d.wardrobeList) && d.wardrobeList.length > 1 ? ` (${d.wardrobeList.map(x => `${x}자`).join('+')})` : '';
             items.push(`붙박이장 총 ${d.wardrobeJa}자${detail}`);
           }
+          if (d.gasPipeRemoval) items.push('가스배관 정리');
+          if (d.dishwasherReform) items.push('식기세척기장 리폼');
           return items.length ? items.join(' · ') : '가구 전체 제외';
         },
         parseText: (txt, d) => {
-          if (txt.includes('전체 제외')) { d.kitchen = false; d.shoeCabinet = false; d.wardrobeList = []; d.wardrobeJa = 0; }
+          if (txt.includes('가스')) d.gasPipeRemoval = !txt.includes('제외');
+          if (txt.includes('식기세척기') || txt.includes('식세기')) d.dishwasherReform = !txt.includes('제외');
+          if (txt.includes('전체 제외')) { d.kitchen = false; d.shoeCabinet = false; d.wardrobeList = []; d.wardrobeJa = 0; d.gasPipeRemoval = false; d.dishwasherReform = false; }
           else {
             d.kitchen = !txt.includes('싱크대 제외');
             d.shoeCabinet = !txt.includes('신발장 제외');
@@ -2918,6 +2960,11 @@
         sashCost += Math.round(getUP('middleDoor') * gf);
         sashSpecs.push('현관 중문');
       }
+      if (Array.isArray(data.expandZones) && data.expandZones.length > 0 && Number(data.turningDoorCount || 0) > 0) {
+        const tdCnt = Number(data.turningDoorCount);
+        sashCost += Math.round(tdCnt * getUP('turningDoor'));
+        sashSpecs.push(`확장부 터닝도어(${tdCnt}개소)`);
+      }
       addRow('200', '창호공사', sashSpecs.length ? sashSpecs.join(' + ') : '미진행', sashCost);
 
       const activeBaths = getActiveBathScopes(data);
@@ -2970,6 +3017,10 @@
       if (data.designTags.includes('아일랜드주방')) {
         gaguCost += Math.round(getUP('islandKitchen') * gf);
         gaguSpecs.push('대면형 아일랜드');
+      }
+      if (data.dishwasherReform) {
+        gaguCost += getUP('dishwasherReform');
+        gaguSpecs.push('식기세척기 하부장 리폼(GG-09)');
       }
       addRow('600', '가구공사', gaguSpecs.length ? gaguSpecs.join(' + ') : '미진행', gaguCost);
 
@@ -3073,6 +3124,14 @@
       if (data.boilerDistributor) {
         demoCost += getUP('boilerDistributor');
         demoSpecs.push('보일러 분배기 교체');
+      }
+      if (data.floorSanding && data.age !== '10년 미만') {
+        demoCost += Math.round(p * 0.9 * getUP('floorSanding'));
+        demoSpecs.push('마루 철거 바닥 샌딩·평탄화(DM-06)');
+      }
+      if (data.gasPipeRemoval) {
+        demoCost += getUP('gasPipeRemoval');
+        demoSpecs.push('도시가스 배관 철거·폐전(DM-07)');
       }
       addRow('1300', '철거·설비', demoSpecs.join(' + '), demoCost);
 
@@ -8147,6 +8206,10 @@
             bp: !!d.breakerPanel,
             gt: d.groutType || 'none',
             bd: !!d.boilerDistributor,
+            fs: !!d.floorSanding,
+            td: Number(d.turningDoorCount || 0),
+            gp: !!d.gasPipeRemoval,
+            dw: !!d.dishwasherReform,
             fm: !!d.film,
             dt: Array.isArray(d.designTags) ? d.designTags : []
           };
@@ -8189,6 +8252,10 @@
         data.breakerPanel = !!obj.bp;
         data.groutType = (obj.gt === 'polyurea' || obj.gt === 'kerapoxy') ? obj.gt : 'none';
         data.boilerDistributor = !!obj.bd;
+        data.floorSanding = !!obj.fs;
+        data.turningDoorCount = Number(obj.td || 0);
+        data.gasPipeRemoval = !!obj.gp;
+        data.dishwasherReform = !!obj.dw;
         data.film = obj.fm !== undefined ? !!obj.fm : true;
         data.designTags = Array.isArray(obj.dt) ? obj.dt : [];
         data.kitchen = true;
