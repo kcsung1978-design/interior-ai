@@ -1,6 +1,49 @@
 import { createClient } from '@supabase/supabase-js';
 import { ERP_TRADES, ERP_MASTER_ITEMS, DEFAULT_BOM_MATERIALS } from './_catalog-data.js';
 
+
+async function callGeminiHeliumJson(apiKey, prompt, thinkingLevel = 'MEDIUM', fallbackTemp = 0.2) {
+  const models = ['gemini-helium', 'gemini-2.5-flash', 'gemini-3.5-flash-lite'];
+  let lastDetail = 'unknown error';
+  for (const model of models) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 22000);
+    try {
+      const genConfig = model === 'gemini-helium'
+        ? { responseMimeType: 'application/json', thinkingConfig: { thinkingLevel } }
+        : { responseMimeType: 'application/json', temperature: fallbackTemp };
+      const gRes = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+          signal: controller.signal,
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: genConfig
+          })
+        }
+      );
+      const gJson = await gRes.json();
+      if (!gRes.ok) {
+        lastDetail = gJson?.error?.message || JSON.stringify(gJson);
+        continue;
+      }
+      const parts = gJson?.candidates?.[0]?.content?.parts || [];
+      const raw = parts.filter(p => p && !p.thought && typeof p.text === 'string').map(p => p.text).join('\n').trim();
+      const cleaned = raw.replace(/```json|```/g, '').trim();
+      const match = cleaned.match(/\{[\s\S]*\}/);
+      const parsed = JSON.parse(match ? match[0] : cleaned);
+      return { ok: true, parsed, model };
+    } catch (e) {
+      lastDetail = String(e);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  return { ok: false, detail: lastDetail };
+}
+
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
 
@@ -123,21 +166,9 @@ export default async function handler(req, res) {
     "filmM": 숫자(필름 시공 길이 m) 또는 null
   }
 }`;
-      const gRes = await fetch(
-        'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent',
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: prompt }] }],
-            generationConfig: { responseMimeType: 'application/json', temperature: 0.1 }
-          })
-        }
-      );
-      const gJson = await gRes.json();
-      if (!gRes.ok) return res.status(502).json({ error: 'AI 메모 분석 실패', detail: gJson?.error?.message || gJson });
-      const raw = gJson?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-      const parsed = JSON.parse(raw.replace(/```json|```/g, '').trim());
+      const gOut = await callGeminiHeliumJson(apiKey, prompt, 'MEDIUM', 0.1);
+      if (!gOut.ok) return res.status(502).json({ error: 'AI 메모 분석 실패', detail: gOut.detail });
+      const parsed = gOut.parsed;
       return res.status(200).json({ ok: true, parsed });
     } catch (err) {
       return res.status(500).json({ error: '실측 메모 분석 오류', detail: String(err) });
@@ -309,21 +340,9 @@ ${histText}
     "command": "실행 명령어"
   }
 }`;
-      const gRes = await fetch(
-        'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent',
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: prompt }] }],
-            generationConfig: { responseMimeType: 'application/json', temperature: 0.4 }
-          })
-        }
-      );
-      const gJson = await gRes.json();
-      if (!gRes.ok) return res.status(502).json({ error: 'Gemini API error', detail: gJson?.error?.message || gJson });
-      const raw = gJson?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-      const parsed = JSON.parse(raw.replace(/```json|```/g, '').trim());
+      const gOut = await callGeminiHeliumJson(apiKey, prompt, 'LOW', 0.4);
+      if (!gOut.ok) return res.status(502).json({ error: 'Gemini API error', detail: gOut.detail });
+      const parsed = gOut.parsed;
       return res.status(200).json({ ok: true, ...parsed });
     } catch (err) {
       return res.status(500).json({ error: '장단점 비교 분석 실패', detail: String(err) });
@@ -363,21 +382,9 @@ ${histText}
   }
 }`;
 
-    const gRes = await fetch(
-      'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent',
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: { responseMimeType: 'application/json' }
-        })
-      }
-    );
-    const gJson = await gRes.json();
-    if (!gRes.ok) return res.status(502).json({ error: 'Gemini API error', detail: gJson?.error?.message || gJson });
-    const raw = gJson?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-    const result = JSON.parse(raw.replace(/```json|```/g, '').trim());
+    const gOut = await callGeminiHeliumJson(apiKey, prompt, 'MEDIUM', 0.2);
+    if (!gOut.ok) return res.status(502).json({ error: 'Gemini API error', detail: gOut.detail });
+    const result = gOut.parsed;
 
     if (supabase && !result?.unsupported && result?.patch) {
       const p = result.patch;

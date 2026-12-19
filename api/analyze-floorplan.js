@@ -35,15 +35,18 @@ export default async function handler(req, res) {
   "summary": "도면 구조 한 줄 한국어 요약 (예: 3Bay 판상형 · 34평 · 방3·욕실2)"
 }`;
 
-  const models = ['gemini-3.5-flash-lite', 'gemini-2.5-flash'];
+  const models = ['gemini-helium', 'gemini-2.5-flash', 'gemini-3.5-flash-lite'];
   let lastError = null;
 
   for (const model of models) {
     try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 22000);
       const gRes = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
         {
           method: 'POST',
+          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'x-goog-api-key': apiKey
@@ -57,13 +60,13 @@ export default async function handler(req, res) {
                 ]
               }
             ],
-            generationConfig: {
-              temperature: 0.1,
-              responseMimeType: 'application/json'
-            }
+            generationConfig: model === 'gemini-helium'
+              ? { responseMimeType: 'application/json', thinkingConfig: { thinkingLevel: 'LOW' } }
+              : { temperature: 0.1, responseMimeType: 'application/json' }
           })
         }
       );
+      clearTimeout(timer);
       const gJson = await gRes.json();
       if (!gRes.ok) {
         lastError = gJson?.error?.message || JSON.stringify(gJson);
@@ -71,10 +74,14 @@ export default async function handler(req, res) {
         continue;
       }
 
-      const raw = gJson?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-      const parsed = JSON.parse(raw.replace(/```json|```/g, '').trim());
+      const parts = gJson?.candidates?.[0]?.content?.parts || [];
+      const raw = parts.filter(p => p && !p.thought && typeof p.text === 'string').map(p => p.text).join('\n').trim();
+      const cleaned = raw.replace(/```json|```/g, '').trim();
+      const m = cleaned.match(/\{[\s\S]*\}/);
+      const parsed = JSON.parse(m ? m[0] : cleaned);
       return res.status(200).json(parsed);
     } catch (err) {
+      if (typeof timer !== 'undefined') clearTimeout(timer);
       lastError = err?.message || String(err);
       console.error(`Floorplan analyze (${model}) exception:`, lastError);
     }

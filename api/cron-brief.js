@@ -112,23 +112,27 @@ ${logContext}
   let modelUsed = 'fallback';
 
   if (geminiKey) {
-    const models = ['gemini-2.5-flash', 'gemini-3.5-flash-lite'];
+    const models = ['gemini-helium', 'gemini-2.5-flash', 'gemini-3.5-flash-lite'];
     for (const model of models) {
       try {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 22000);
         const gRes = await fetch(
           `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
           {
             method: 'POST',
+            signal: controller.signal,
             headers: { 'Content-Type': 'application/json', 'x-goog-api-key': geminiKey },
             body: JSON.stringify({
               contents: [{ parts: [{ text: prompt }] }],
-              generationConfig: { responseMimeType: 'application/json', temperature: 0.3 }
+              generationConfig: model === 'gemini-helium' ? { responseMimeType: 'application/json', thinkingConfig: { thinkingLevel: 'LOW' } } : { responseMimeType: 'application/json', temperature: 0.3 }
             })
           }
         );
+        clearTimeout(timer);
         const gJson = await gRes.json();
         if (gRes.ok) {
-          const txt = (gJson?.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('\n').trim();
+          const txt = (gJson?.candidates?.[0]?.content?.parts || []).filter(p => p && !p.thought && typeof p.text === 'string').map(p => p.text).join('\n').trim();
           const cleaned = txt.replace(/```json|```/g, '').trim();
           const jsonMatch = cleaned.match(/\{[\s\S]*\}/);
           if (jsonMatch) {
