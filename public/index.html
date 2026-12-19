@@ -545,6 +545,9 @@
               <p id="quote-survey-cta-desc" class="text-[11px] text-stone-600 mt-0.5">먼저 무료 비대면 1차 상담으로 예산과 일정을 맞춘 뒤, 가계약(본계약 시 100% 차감) 후 정밀 실측을 진행합니다.</p>
             </div>
             <div class="flex flex-wrap items-center gap-1.5">
+              <button id="btn-open-monoplan-note" type="button" class="rounded-xl border border-stone-300 bg-white px-3.5 py-2 text-xs font-bold text-stone-700 hover:bg-stone-50 transition">
+                🗓️ 공정표·체크리스트
+              </button>
               <button id="btn-request-survey-from-quote" type="button" disabled class="rounded-xl px-4 py-2 text-xs font-extrabold transition bg-stone-200 text-stone-400 cursor-not-allowed">
                 💬 1:1 무료 맞춤 상담 신청
               </button>
@@ -1691,6 +1694,8 @@
       turningDoorCount: 0,
       gasPipeRemoval: false,
       dishwasherReform: false,
+      liftCondition: 'elevator',
+      unknownNotes: [],
       inductionLine: false,
       breakerPanel: false,
       groutType: 'none',
@@ -2302,7 +2307,7 @@
           {
             label: '준공 연식',
             options: [
-              { label: '10년 미만', isSelected: (d) => d.age === '10년 미만', apply: (d) => { d.age = '10년 미만'; d.floorSanding = false; } },
+              { label: '10년 미만', isSelected: (d) => d.age === '10년 미만', apply: (d) => { d.age = '10년 미만'; d.floorSanding = false; if (Array.isArray(d.unknownNotes)) d.unknownNotes = d.unknownNotes.filter(x => x !== 'floorSanding'); } },
               { label: '10~20년', isSelected: (d) => d.age === '10~20년', apply: (d) => { d.age = '10~20년'; } },
               { label: '20년+ 구축', isSelected: (d) => d.age === '20년+ 구축', apply: (d) => { d.age = '20년+ 구축'; } }
             ]
@@ -2327,11 +2332,20 @@
             multi: true,
             when: (d) => d.age === '20년+ 구축' || d.age === '10~20년',
             options: [
-              { label: '마루 철거 후 바닥 샌딩·평탄화', isSelected: (d) => !!d.floorSanding, apply: (d) => { d.floorSanding = !d.floorSanding; } }
+              { label: '마루 철거 후 바닥 샌딩·평탄화', isSelected: (d) => !!d.floorSanding, apply: (d) => { d.floorSanding = !d.floorSanding; if (d.floorSanding && Array.isArray(d.unknownNotes)) d.unknownNotes = d.unknownNotes.filter(x => x !== 'floorSanding'); } },
+              { label: '잘 모르겠어요 (현장 확인)', isSelected: (d) => Array.isArray(d.unknownNotes) && d.unknownNotes.includes('floorSanding'), apply: (d) => { if (!Array.isArray(d.unknownNotes)) d.unknownNotes = []; if (d.unknownNotes.includes('floorSanding')) d.unknownNotes = d.unknownNotes.filter(x => x !== 'floorSanding'); else { d.unknownNotes.push('floorSanding'); d.floorSanding = false; } } }
+            ]
+          },
+          {
+            label: '양중·사다리차 현장 조건 체크',
+            options: [
+              { label: '엘리베이터 양중 가능', isSelected: (d) => (d.liftCondition || 'elevator') === 'elevator', apply: (d) => { d.liftCondition = 'elevator'; } },
+              { label: '사다리차·계단 확인 필요', isSelected: (d) => d.liftCondition === 'ladder_check', apply: (d) => { d.liftCondition = 'ladder_check'; } },
+              { label: '잘 모르겠어요 (현장 확인)', isSelected: (d) => d.liftCondition === 'unknown', apply: (d) => { d.liftCondition = 'unknown'; } }
             ]
           }
         ],
-        summaryText: (d) => `${d.age} · ${d.pipeReplace ? '전체 난방배관 교체' : '난방배관 유지'}${d.bathPipeReplace ? ' · 욕실 수도·배수 배관' : ''}${d.boilerDistributor ? ' · 보일러 분배기 교체' : ''}${d.floorSanding && d.age !== '10년 미만' ? ' · 바닥 샌딩·평탄화' : ''}`,
+        summaryText: (d) => `${d.age} · ${d.pipeReplace ? '전체 난방배관 교체' : '난방배관 유지'}${d.bathPipeReplace ? ' · 욕실 수도·배수 배관' : ''}${d.boilerDistributor ? ' · 보일러 분배기 교체' : ''}${d.floorSanding && d.age !== '10년 미만' ? ' · 바닥 샌딩·평탄화' : (d.age !== '10년 미만' && Array.isArray(d.unknownNotes) && d.unknownNotes.includes('floorSanding') ? ' · 바닥 샌딩 현장 확인' : '')}${d.liftCondition === 'ladder_check' ? ' · 사다리차·계단 확인' : (d.liftCondition === 'unknown' ? ' · 양중 조건 현장 확인' : '')}`,
         parseText: (txt, d) => {
           if (txt.includes('분배기')) d.boilerDistributor = !txt.includes('제외');
           if (txt.includes('샌딩') || txt.includes('평탄화') || txt.includes('수평몰탈')) d.floorSanding = !txt.includes('제외');
@@ -2420,10 +2434,10 @@
             label: '확장 부위',
             multi: true,
             options: [
-              { label: '거실 확장', isSelected: (d) => d.expandZones.includes('거실'), apply: (d) => { toggleArr(d.expandZones, '거실'); if (!d.expandZones.length) d.turningDoorCount = 0; } },
-              { label: '안방 확장', isSelected: (d) => d.expandZones.includes('안방'), apply: (d) => { toggleArr(d.expandZones, '안방'); if (!d.expandZones.length) d.turningDoorCount = 0; } },
-              { label: '작은방1 확장', isSelected: (d) => d.expandZones.includes('작은방1'), apply: (d) => { toggleArr(d.expandZones, '작은방1'); if (!d.expandZones.length) d.turningDoorCount = 0; } },
-              { label: '작은방2 확장', isSelected: (d) => d.expandZones.includes('작은방2'), apply: (d) => { toggleArr(d.expandZones, '작은방2'); if (!d.expandZones.length) d.turningDoorCount = 0; } }
+              { label: '거실 확장', isSelected: (d) => d.expandZones.includes('거실'), apply: (d) => { toggleArr(d.expandZones, '거실'); if (!d.expandZones.length) { d.turningDoorCount = 0; if (Array.isArray(d.unknownNotes)) d.unknownNotes = d.unknownNotes.filter(x => x !== 'turningDoor'); } } },
+              { label: '안방 확장', isSelected: (d) => d.expandZones.includes('안방'), apply: (d) => { toggleArr(d.expandZones, '안방'); if (!d.expandZones.length) { d.turningDoorCount = 0; if (Array.isArray(d.unknownNotes)) d.unknownNotes = d.unknownNotes.filter(x => x !== 'turningDoor'); } } },
+              { label: '작은방1 확장', isSelected: (d) => d.expandZones.includes('작은방1'), apply: (d) => { toggleArr(d.expandZones, '작은방1'); if (!d.expandZones.length) { d.turningDoorCount = 0; if (Array.isArray(d.unknownNotes)) d.unknownNotes = d.unknownNotes.filter(x => x !== 'turningDoor'); } } },
+              { label: '작은방2 확장', isSelected: (d) => d.expandZones.includes('작은방2'), apply: (d) => { toggleArr(d.expandZones, '작은방2'); if (!d.expandZones.length) { d.turningDoorCount = 0; if (Array.isArray(d.unknownNotes)) d.unknownNotes = d.unknownNotes.filter(x => x !== 'turningDoor'); } } }
             ]
           },
           {
@@ -2431,9 +2445,10 @@
             multi: true,
             when: (d) => Array.isArray(d.expandZones) && d.expandZones.length > 0,
             options: [
-              { label: '발코니 연결 터닝도어 (1개소)', isSelected: (d) => Number(d.turningDoorCount || 0) === 1, apply: (d) => { d.turningDoorCount = Number(d.turningDoorCount || 0) === 1 ? 0 : 1; } },
-              { label: '양쪽 터닝도어 (2개소)', isSelected: (d) => Number(d.turningDoorCount || 0) === 2, apply: (d) => { d.turningDoorCount = Number(d.turningDoorCount || 0) === 2 ? 0 : 2; } },
-              { label: '기존 거실 외창 단창 → 이중창 교체', isSelected: (d) => d.sashZones.includes('거실'), apply: (d) => { if (!d.sashZones.includes('거실')) d.sashZones.push('거실'); else toggleArr(d.sashZones, '거실'); } }
+              { label: '발코니 연결 터닝도어 (1개소)', isSelected: (d) => Number(d.turningDoorCount || 0) === 1, apply: (d) => { d.turningDoorCount = Number(d.turningDoorCount || 0) === 1 ? 0 : 1; if (d.turningDoorCount > 0 && Array.isArray(d.unknownNotes)) d.unknownNotes = d.unknownNotes.filter(x => x !== 'turningDoor'); } },
+              { label: '양쪽 터닝도어 (2개소)', isSelected: (d) => Number(d.turningDoorCount || 0) === 2, apply: (d) => { d.turningDoorCount = Number(d.turningDoorCount || 0) === 2 ? 0 : 2; if (d.turningDoorCount > 0 && Array.isArray(d.unknownNotes)) d.unknownNotes = d.unknownNotes.filter(x => x !== 'turningDoor'); } },
+              { label: '기존 거실 외창 단창 → 이중창 교체', isSelected: (d) => d.sashZones.includes('거실'), apply: (d) => { if (!d.sashZones.includes('거실')) d.sashZones.push('거실'); else toggleArr(d.sashZones, '거실'); } },
+              { label: '잘 모르겠어요 (현장 확인)', isSelected: (d) => Array.isArray(d.unknownNotes) && d.unknownNotes.includes('turningDoor'), apply: (d) => { if (!Array.isArray(d.unknownNotes)) d.unknownNotes = []; if (d.unknownNotes.includes('turningDoor')) d.unknownNotes = d.unknownNotes.filter(x => x !== 'turningDoor'); else { d.unknownNotes.push('turningDoor'); d.turningDoorCount = 0; } } }
             ]
           },
                     {
@@ -2446,7 +2461,7 @@
         ],
         summaryText: (d) => {
           const sTxt = d.sashZones.length ? `샷시(${d.sashZones.join('·')})` : '샷시 유지';
-          const tdTxt = (d.expandZones.length && Number(d.turningDoorCount || 0) > 0) ? ` + 터닝도어 ${d.turningDoorCount}개소` : '';
+          const tdTxt = !d.expandZones.length ? '' : (Number(d.turningDoorCount || 0) > 0 ? ` + 터닝도어 ${d.turningDoorCount}개소` : (Array.isArray(d.unknownNotes) && d.unknownNotes.includes('turningDoor') ? ' + 터닝도어 현장 확인' : ''));
           const eTxt = d.expandZones.length ? `확장(${d.expandZones.join('·')})${tdTxt}` : '확장 안함';
           return `${sTxt} / ${eTxt} / ${d.middleDoor ? '중문 설치' : '중문 제외'}`;
         },
@@ -2565,8 +2580,9 @@
             label: '주방 가전 연동 추가 체크',
             multi: true,
             options: [
-              { label: '인덕션 전환 가스배관 정리', isSelected: (d) => !!d.gasPipeRemoval, apply: (d) => { d.gasPipeRemoval = !d.gasPipeRemoval; } },
-              { label: '식기세척기 하부장 리폼', isSelected: (d) => !!d.dishwasherReform, apply: (d) => { d.dishwasherReform = !d.dishwasherReform; } }
+              { label: '인덕션 전환 가스배관 정리', isSelected: (d) => !!d.gasPipeRemoval, apply: (d) => { d.gasPipeRemoval = !d.gasPipeRemoval; if (d.gasPipeRemoval && Array.isArray(d.unknownNotes)) d.unknownNotes = d.unknownNotes.filter(x => x !== 'kitchenAppliance'); } },
+              { label: '식기세척기 하부장 리폼', isSelected: (d) => !!d.dishwasherReform, apply: (d) => { d.dishwasherReform = !d.dishwasherReform; if (d.dishwasherReform && Array.isArray(d.unknownNotes)) d.unknownNotes = d.unknownNotes.filter(x => x !== 'kitchenAppliance'); } },
+              { label: '잘 모르겠어요 (현장 확인)', isSelected: (d) => Array.isArray(d.unknownNotes) && d.unknownNotes.includes('kitchenAppliance'), apply: (d) => { if (!Array.isArray(d.unknownNotes)) d.unknownNotes = []; if (d.unknownNotes.includes('kitchenAppliance')) d.unknownNotes = d.unknownNotes.filter(x => x !== 'kitchenAppliance'); else { d.unknownNotes.push('kitchenAppliance'); d.gasPipeRemoval = false; d.dishwasherReform = false; } } }
             ]
           }
         ],
@@ -2580,6 +2596,7 @@
           }
           if (d.gasPipeRemoval) items.push('가스배관 정리');
           if (d.dishwasherReform) items.push('식기세척기장 리폼');
+          if (Array.isArray(d.unknownNotes) && d.unknownNotes.includes('kitchenAppliance')) items.push('주방 가전 연동 현장 확인');
           return items.length ? items.join(' · ') : '가구 전체 제외';
         },
         parseText: (txt, d) => {
@@ -8201,7 +8218,7 @@
             ft: d.floorThickness || '2.2T',
             wl: d.wallType || 'silk',
             pp: !!d.pipeReplace,
-            bp: !!d.bathPipeReplace,
+            bpr: !!d.bathPipeReplace,
             il: !!d.inductionLine,
             bp: !!d.breakerPanel,
             gt: d.groutType || 'none',
@@ -8210,6 +8227,8 @@
             td: Number(d.turningDoorCount || 0),
             gp: !!d.gasPipeRemoval,
             dw: !!d.dishwasherReform,
+            lc: d.liftCondition || 'elevator',
+            un: Array.isArray(d.unknownNotes) ? d.unknownNotes : [],
             fm: !!d.film,
             dt: Array.isArray(d.designTags) ? d.designTags : []
           };
@@ -8247,7 +8266,7 @@
         data.floorThickness = obj.ft || '2.2T';
         data.wallType = obj.wl || 'silk';
         data.pipeReplace = !!obj.pp;
-        data.bathPipeReplace = !!obj.bp;
+        data.bathPipeReplace = obj.bpr !== undefined ? !!obj.bpr : !!obj.bp;
         data.inductionLine = !!obj.il;
         data.breakerPanel = !!obj.bp;
         data.groutType = (obj.gt === 'polyurea' || obj.gt === 'kerapoxy') ? obj.gt : 'none';
@@ -8256,6 +8275,8 @@
         data.turningDoorCount = Number(obj.td || 0);
         data.gasPipeRemoval = !!obj.gp;
         data.dishwasherReform = !!obj.dw;
+        data.liftCondition = (obj.lc === 'ladder_check' || obj.lc === 'unknown') ? obj.lc : 'elevator';
+        data.unknownNotes = Array.isArray(obj.un) ? obj.un : [];
         data.film = obj.fm !== undefined ? !!obj.fm : true;
         data.designTags = Array.isArray(obj.dt) ? obj.dt : [];
         data.kitchen = true;
@@ -11896,5 +11917,108 @@
   })();
   </script>
 
+
+  <!-- v84: 모노플랜 노트 라이트 (견적 연동 공정표·현장 체크리스트) -->
+  <div id="modal-monoplan-note" class="fixed inset-0 z-[95] hidden items-center justify-center bg-black/50 p-4 backdrop-blur-[2px]">
+    <div class="w-full max-w-lg max-h-[86vh] overflow-y-auto rounded-2xl bg-white shadow-2xl border border-stone-200">
+      <div class="sticky top-0 flex items-center justify-between border-b border-stone-200 bg-white/95 px-5 py-3.5">
+        <div>
+          <h3 class="text-sm font-extrabold text-stone-900">🗓️ 내 공정표 · 현장 체크리스트</h3>
+          <p class="text-[11px] text-stone-500 mt-0.5">선택하신 견적 조건을 기준으로 자동 정리한 공사 순서입니다.</p>
+        </div>
+        <button id="btn-close-monoplan-note" type="button" class="rounded-lg px-2 py-1 text-stone-500 hover:bg-stone-100 text-sm font-bold">✕</button>
+      </div>
+      <div id="monoplan-note-body" class="p-5 space-y-4 text-xs text-stone-700"></div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      function buildMonoplanNoteHtml() {
+        const d = (typeof data === 'object' && data) ? data : {};
+        const py = Number(d.pyeong) || 0;
+        const unknown = Array.isArray(d.unknownNotes) ? d.unknownNotes : [];
+        const steps = [
+          { name: '철거·보양', desc: '엘리베이터·공용부 보양 및 기존 마감 철거', active: true },
+          { name: '설비·배관', desc: d.pipeReplace ? '전체 난방배관·분배기 교체' : (d.bathPipeReplace ? '욕실 수도·배수 배관 점검/교체' : '기존 배관 누수·압력 점검'), active: true },
+          { name: '창호·확장', desc: (Array.isArray(d.expandZones) && d.expandZones.length) ? `${d.expandZones.join('·')} 확장${Number(d.turningDoorCount || 0) > 0 ? ' + 터닝도어' : ''}` : '샷시 유지 또는 부분 보수', active: (Array.isArray(d.sashZones) && d.sashZones.length > 0) || (Array.isArray(d.expandZones) && d.expandZones.length > 0) || !!d.middleDoor },
+          { name: '목공·가벽', desc: '몰딩·걸레받이·문틀/도어 및 단열 마감', active: true },
+          { name: '전기·조명', desc: '배선 정리, 스위치·콘센트 및 조명 위치 잡기', active: true },
+          { name: '욕실·타일', desc: '방수 2차 점검 후 타일·도기·수전 시공', active: Number(d.baths || 0) > 0 },
+          { name: '필름·도장', desc: '탄성코트·문틀/샷시 필름 마감', active: !!d.film || !!d.paint },
+          { name: '도배·바닥', desc: '바탕 정리 후 벽지·바닥재 시공', active: true },
+          { name: '가구·마무리', desc: '싱크대·신발장·붙박이장 설치 및 입주청소 전 최종 검수', active: true }
+        ].filter(s => s.active);
+
+        const checks = [];
+        if (d.liftCondition === 'ladder_check') checks.push('사다리차·계단 양중 가능 여부 및 관리실 주차 시간 확인');
+        else if (d.liftCondition === 'unknown') checks.push('엘리베이터 크기·양중 조건 현장 확인 필요');
+        else checks.push('엘리베이터 양중 보양 및 관리실 작업 신고 일정 확인');
+
+        if (d.age !== '10년 미만' && d.floorSanding) checks.push('기존 마루 본드 제거 및 바닥 샌딩·평탄화 범위 확인');
+        else if (d.age !== '10년 미만' && unknown.includes('floorSanding')) checks.push('마루 철거 후 바닥 샌딩·평탄화 필요 여부 (현장 확인 요청됨)');
+
+        if (Array.isArray(d.expandZones) && d.expandZones.length > 0) {
+          if (Number(d.turningDoorCount || 0) > 0) checks.push(`발코니 연결 터닝도어 ${d.turningDoorCount}개소 위치·단열 가벽 실측`);
+          else if (unknown.includes('turningDoor')) checks.push('확장부 비확장 구간 터닝도어 필요 여부 (현장 확인 요청됨)');
+        }
+
+        if (d.gasPipeRemoval) checks.push('인덕션 전환 시 도시가스 배관 절단·폐전(도시가스 고객센터 접수 일정)');
+        if (d.dishwasherReform) checks.push('식기세척기 600mm 빌트인 하부장 규격 및 급·배수 분기 위치 확인');
+        if (unknown.includes('kitchenAppliance')) checks.push('가스배관 정리·식기세척기장 리폼 여부 (현장 확인 요청됨)');
+
+        const scopeLine = py > 0
+          ? `${py}평형 · ${d.mode || '전체 올수리'} · ${d.age || '연식 확인 전'}`
+          : '평형을 먼저 선택하시면 맞춤 체크리스트가 더 정확해집니다.';
+
+        return `
+          <div class="rounded-xl bg-stone-50 border border-stone-200 p-3">
+            <div class="text-[11px] font-bold text-stone-500">적용 기준</div>
+            <div class="text-sm font-extrabold text-stone-900 mt-0.5">${scopeLine}</div>
+          </div>
+          <div>
+            <div class="font-extrabold text-stone-900 mb-2">예상 공사 순서 (${steps.length}단계)</div>
+            <ol class="space-y-1.5">
+              ${steps.map((s, idx) => `
+                <li class="flex items-start gap-2.5 rounded-lg border border-stone-100 bg-white px-3 py-2">
+                  <span class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-stone-900 text-[10px] font-extrabold text-white">${idx + 1}</span>
+                  <div>
+                    <div class="font-bold text-stone-900">${s.name}</div>
+                    <div class="text-[11px] text-stone-500">${s.desc}</div>
+                  </div>
+                </li>
+              `).join('')}
+            </ol>
+          </div>
+          <div>
+            <div class="font-extrabold text-stone-900 mb-2">현장 실측 때 꼭 확인할 항목</div>
+            <ul class="space-y-1.5">
+              ${checks.map(c => `<li class="flex items-start gap-2 rounded-lg bg-amber-50/70 border border-amber-200/70 px-3 py-2 text-[11px] text-stone-800"><span>☑️</span><span>${c}</span></li>`).join('')}
+            </ul>
+          </div>
+        `;
+      }
+
+      document.getElementById('btn-open-monoplan-note')?.addEventListener('click', () => {
+        const modal = document.getElementById('modal-monoplan-note');
+        const body = document.getElementById('monoplan-note-body');
+        if (!modal || !body) return;
+        body.innerHTML = buildMonoplanNoteHtml();
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      });
+      document.getElementById('btn-close-monoplan-note')?.addEventListener('click', () => {
+        const modal = document.getElementById('modal-monoplan-note');
+        if (!modal) return;
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      });
+      document.getElementById('modal-monoplan-note')?.addEventListener('click', (e) => {
+        if (e.target.id === 'modal-monoplan-note') {
+          e.currentTarget.classList.add('hidden');
+          e.currentTarget.classList.remove('flex');
+        }
+      });
+    })();
+  </script>
 </body>
 </html>
