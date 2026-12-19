@@ -88,6 +88,7 @@ export default async function handler(req, res) {
 1. 외부 자재 시세 조사는 제안하지 마세요 (별도 전담 리포트로 일원화됨).
 2. 고객 이탈을 막기 위해 기본 10단계 질문 수는 유지하고, ① 기존 질문 문구 다듬기, ② 해당 단계 선택지 칩 보강, ③ 꼭 필요할 때만 조건부 추가 질문(최대 2개 슬롯) 위주로 제안하세요.
 3. 기존 제안 목록(${prevTitles || '없음'})과 중복되지 않는 실무 개선안만 작성하세요.
+4. improvements에는 모노플랜 4대 방향(현장 누락·연동 / 모바일 UX / 견적→공정표 흐름 / 자동화·품질) 기준으로 함께 챙길 개선점 1~2건을 반드시 포함하세요.
 
 [최근 실제 고객 상담·실측 기록 (${realLogs.length}건)]
 ${logContext}
@@ -104,6 +105,13 @@ ${logContext}
       "price_num": 0,
       "detail": "상담 데이터에서 발견된 패턴과 개선 이유 (1~2문장)",
       "command": "관리자 승인 시 적용할 구체적 질문·선택지 수정 지시문"
+    }
+  ],
+  "improvements": [
+    {
+      "pillar": "현장 누락·연동 | 모바일 UX | 견적→공정표 흐름 | 자동화·품질 중 택1",
+      "title": "개선점 제목 (24자 이내)",
+      "detail": "왜 필요한지와 바로 적용할 수 있는 방향 (1문장)"
     }
   ]
 }`;
@@ -205,6 +213,13 @@ ${logContext}
       `• 패턴 요약: ${parsed.market_note || ''}`,
       '',
       ...newProposals.map((p, i) => `${i + 1}. [${p.category}] ${p.title}\n   - ${p.detail}`),
+      ...(Array.isArray(parsed.improvements) && parsed.improvements.length > 0
+        ? [
+            '',
+            `💡 [함께 챙길 모노플랜 개선점]`,
+            ...parsed.improvements.slice(0, 2).map((im, i) => `${i + 1}. [${im.pillar || '운영 개선'}] ${im.title || ''}${im.detail ? ` — ${im.detail}` : ''}`)
+          ]
+        : []),
       '',
       `👉 관리자 승인 대기열: ${adminUrl}`
     ];
@@ -228,6 +243,7 @@ ${logContext}
     dbSaved,
     tgSent,
     market_note: parsed.market_note,
-    proposals: newProposals
+    proposals: newProposals,
+    improvements: Array.isArray(parsed.improvements) ? parsed.improvements.slice(0, 2) : []
   });
 }
