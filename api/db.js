@@ -7,7 +7,7 @@ export default async function handler(req, res) {
   if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
     return res.status(200).json({ qaKnowledge: [], adminConfig: null, consultLogs: [] });
   }
-  const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY);
+  const supabase = createClient(process.env.SUPABASE_URL.trim(), process.env.SUPABASE_SERVICE_ROLE_KEY.trim());
   const [{ data: qaKnowledge }, { data: adminConfig }] = await Promise.all([
     supabase.from('qa_knowledge').select('*').order('created_at', { ascending: false }).limit(100),
     supabase.from('admin_config').select('*').eq('id', 'default').single()
@@ -16,7 +16,7 @@ export default async function handler(req, res) {
   let consultLogs = [];
   const wantLogs = req.query?.includeLogs === '1';
   const passcode = req.query?.passcode || '';
-  const serverPass = process.env.ADMIN_PASSCODE || '';
+  const serverPass = (process.env.ADMIN_PASSCODE || '').trim();
   if (wantLogs && (!serverPass || passcode === serverPass)) {
     try {
       const { data: logs } = await supabase
