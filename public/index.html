@@ -13764,26 +13764,49 @@
         w.document.close();
       });
 
+      function getCtPayTotalV101() {
+        const d = typeof readFormValues === 'function' ? readFormValues() : { items: [], taxInvoiceMode: 'issued' };
+        const supply = (d.items || []).reduce((s, it) => s + (Number(it.amount) || 0), 0);
+        return d.taxInvoiceMode === 'unissued' ? supply : Math.round(supply * 1.1);
+      }
+
+      window.onCtPayLabelChangeV101 = function(i, val) {
+        if (!currentCtSite || !currentCtSite.contract || !currentCtSite.contract.payments[i]) return;
+        const label = String(val || '').trim();
+        currentCtSite.contract.payments[i].label = label;
+        const m = label.match(/(\d+(?:\.\d+)?)\s*%/);
+        if (m) {
+          const total = getCtPayTotalV101();
+          const pct = Number(m[1]);
+          if (total > 0 && pct >= 0 && pct <= 100) {
+            currentCtSite.contract.payments[i].amount = Math.round(total * (pct / 100));
+          }
+        }
+        renderCtPayRowsV100();
+      };
+
       window.renderCtPayRowsV100 = function() {
         const box = document.getElementById('v100-ct-pay-rows');
         if (!box || !currentCtSite || !currentCtSite.contract) return;
         if (!Array.isArray(currentCtSite.contract.payments)) currentCtSite.contract.payments = [];
         const rows = currentCtSite.contract.payments;
-        box.innerHTML = rows.length ? rows.map((p, i) => `
+        const total = getCtPayTotalV101();
+        const sumAmt = rows.reduce((s, p) => s + (Number(p.amount) || 0), 0);
+        const match = total > 0 && Math.abs(sumAmt - total) < 100;
+        const sumBar = rows.length ? `<div class="flex flex-wrap items-center justify-between rounded-lg bg-white/90 px-2.5 py-1 text-[10.5px] font-bold text-slate-700 border border-indigo-100"><span>기준 총액: <strong class="tabular-nums text-slate-900">${total.toLocaleString()}원</strong></span><span class="${match ? 'text-emerald-700' : 'text-amber-700'} tabular-nums">설정 합계: ${sumAmt.toLocaleString()}원 ${match ? '(일치 ✅)' : (total > 0 ? `(차액 ${(total - sumAmt).toLocaleString()}원)` : '')}</span></div>` : '';
+        box.innerHTML = (rows.length ? rows.map((p, i) => `
           <div class="grid grid-cols-12 items-center gap-1.5 rounded-lg border border-white bg-white px-2 py-1.5 text-[11px]">
-            <input type="text" value="${String(p.label || '').replace(/"/g,'&quot;')}" onchange="currentCtSite.contract.payments[${i}].label=this.value.trim()" placeholder="예: 계약금 (30%)" class="col-span-4 rounded border border-slate-300 px-1.5 py-1 font-bold" />
+            <input type="text" value="${String(p.label || '').replace(/"/g,'&quot;')}" onchange="onCtPayLabelChangeV101(${i}, this.value)" placeholder="예: 계약금 (30%)" class="col-span-4 rounded border border-slate-300 px-1.5 py-1 font-bold" />
             <input type="date" value="${String(p.dueDate || '')}" onchange="currentCtSite.contract.payments[${i}].dueDate=this.value" class="col-span-3 rounded border border-slate-300 px-1 py-1" />
-            <input type="number" value="${Number(p.amount) || 0}" onchange="currentCtSite.contract.payments[${i}].amount=Number(this.value)||0" class="col-span-4 rounded border border-slate-300 px-1.5 py-1 text-right font-extrabold tabular-nums" />
+            <input type="number" value="${Number(p.amount) || 0}" onchange="currentCtSite.contract.payments[${i}].amount=Number(this.value)||0;renderCtPayRowsV100();" class="col-span-4 rounded border border-slate-300 px-1.5 py-1 text-right font-extrabold tabular-nums" />
             <button type="button" onclick="currentCtSite.contract.payments.splice(${i},1);renderCtPayRowsV100();" class="col-span-1 rounded py-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600">✕</button>
           </div>
-        `).join('') : '<div class="text-[11px] text-slate-500 py-1">위 비율 버튼을 눌러 결제조건을 자동 생성하세요.</div>';
+        `).join('') : '<div class="text-[11px] text-slate-500 py-1">위 비율 버튼을 눌러 결제조건을 자동 생성하세요.</div>') + sumBar;
       };
 
       window.applyCtPayPresetV100 = function(ratios) {
         if (!currentCtSite || !currentCtSite.contract) return;
-        const d = collectCtForm ? collectCtForm() : { items: [], taxInvoiceMode: 'issued' };
-        const supply = (d.items || []).reduce((s, it) => s + (Number(it.amount) || 0), 0);
-        const total = d.taxInvoiceMode === 'unissued' ? supply : Math.round(supply * 1.1);
+        const total = getCtPayTotalV101();
         const names = ratios.length === 2 ? ['계약금', '준공 잔금'] : ratios.length === 3 ? ['계약금', '중도금', '준공 잔금'] : ['계약금', '중도금 1차', '중도금 2차', '준공 잔금'];
         let used = 0;
         currentCtSite.contract.payments = ratios.map((r, i) => {

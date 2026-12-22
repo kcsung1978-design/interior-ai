@@ -675,8 +675,16 @@
           renderApp();
         }));
         tb.querySelectorAll('[data-py-label]').forEach(el => el.addEventListener('change', () => {
-          m.ct.payments[Number(el.dataset.pyLabel)].label = el.value.trim();
-          scheduleSave('결제조건 명칭 변경');
+          const idx = Number(el.dataset.pyLabel);
+          const lbl = el.value.trim();
+          m.ct.payments[idx].label = lbl;
+          const pctM = lbl.match(/(\d+(?:\.\d+)?)\s*%/);
+          if (pctM && baseTot > 0) {
+            const pct = Number(pctM[1]);
+            if (pct >= 0 && pct <= 100) m.ct.payments[idx].amount = Math.round(baseTot * (pct / 100));
+          }
+          scheduleSave('결제조건 명칭·비율 변경');
+          renderApp();
         }));
         tb.querySelectorAll('[data-py-due]').forEach(el => el.addEventListener('change', () => {
           m.ct.payments[Number(el.dataset.pyDue)].dueDate = el.value;
