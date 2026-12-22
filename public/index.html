@@ -13483,28 +13483,31 @@
       <div id="contract-v87-body" class="p-4 sm:p-5 overflow-y-auto flex-1 space-y-4 text-xs text-slate-800"></div>
       <div class="border-t border-slate-200 bg-slate-50 px-4 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-2">
         <span class="text-[11px] text-slate-500">💡 내부 실행원가·마진·거래처 정보는 계약서와 고객용 노트에서 자동 제외됩니다.</span>
-                <div id="v100-ct-pay-box" class="rounded-xl border border-indigo-200 bg-indigo-50/40 p-3 space-y-2 mb-2">
-          <div class="flex flex-wrap items-center justify-between gap-1.5">
-            <span class="text-xs font-extrabold text-indigo-950">💳 결제조건 (계약금 · 중도금 · 잔금)</span>
-            <div class="flex flex-wrap gap-1">
-              <button type="button" onclick="applyCtPayPresetV100([30,40,30])" class="rounded border border-indigo-300 bg-white px-2 py-0.5 text-[10.5px] font-bold text-indigo-800 hover:bg-indigo-100">30/40/30</button>
-              <button type="button" onclick="applyCtPayPresetV100([10,40,40,10])" class="rounded border border-indigo-300 bg-white px-2 py-0.5 text-[10.5px] font-bold text-indigo-800 hover:bg-indigo-100">10/40/40/10</button>
-              <button type="button" onclick="applyCtPayPresetV100([50,50])" class="rounded border border-indigo-300 bg-white px-2 py-0.5 text-[10.5px] font-bold text-indigo-800 hover:bg-indigo-100">50/50</button>
-              <button type="button" onclick="addCtPayRowV100()" class="rounded bg-indigo-700 px-2 py-0.5 text-[10.5px] font-bold text-white hover:bg-indigo-800">+ 추가</button>
-            </div>
-          </div>
-          <div id="v100-ct-pay-rows" class="space-y-1.5"></div>
-          <div class="text-[10.5px] text-indigo-800">※ 수정 내용은 ERP·관리자 노트(<code>/admin-note</code>)·고객용 현장노트(<code>/note</code>)에 동시 반영됩니다.</div>
-        </div>
-<div class="flex flex-wrap items-center gap-2">
-          <button id="v102-ct-preview-btn" type="button" onclick="openCtPreviewV102()" class="rounded-xl bg-slate-900 hover:bg-slate-800 px-4 py-2 text-xs font-extrabold text-white shadow-sm">👁️ 계약서 미리보기 · 확인</button>
-          <button id="v87-ct-print-pdf" type="button" class="rounded-xl border border-slate-300 bg-white hover:bg-slate-100 px-3.5 py-2 text-xs font-extrabold text-slate-800">🖨️ 계약서 인쇄 · PDF 저장</button>
-          <button id="v87-ct-send" type="button" class="rounded-xl bg-indigo-600 hover:bg-indigo-700 px-4 py-2 text-xs font-extrabold text-white shadow-sm">📤 고객에게 전송하기 (계약 체결 · 노트 동시 발송)</button>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="v102-ct-preview-btn" type="button" onclick="openCtPreviewV102()" class="rounded-xl bg-indigo-600 hover:bg-indigo-700 px-5 py-2.5 text-xs font-extrabold text-white shadow-sm">👁️ 계약서 미리보기 · 발송 확인 →</button>
         </div>
       </div>
     </div>
   </div>
-  <script>
+    <!-- v102 계약서 최종 미리보기 · 확인 모달 -->
+  <div id="modal-contract-preview-v102" class="fixed inset-0 z-[110] hidden items-center justify-center bg-black/70 p-3 backdrop-blur-sm no-print">
+    <div class="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl border border-slate-200">
+      <div class="flex items-center justify-between bg-slate-900 px-4 py-3 text-white">
+        <div class="text-sm font-black">📄 최종 계약서 미리보기 · 확인</div>
+        <button type="button" onclick="closeCtPreviewV102()" class="rounded-lg bg-slate-700 px-2.5 py-1 text-xs font-bold hover:bg-slate-600">닫기</button>
+      </div>
+      <div id="v102-ct-preview-body" class="flex-1 overflow-y-auto p-5 space-y-4 text-xs text-slate-800"></div>
+      <div class="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 bg-slate-50 px-4 py-3">
+        <button type="button" onclick="closeCtPreviewV102()" class="rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100">← 돌아가서 수정</button>
+        <div class="flex flex-wrap gap-2">
+          <button id="v87-ct-print-pdf" type="button" class="rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-extrabold text-slate-800 hover:bg-slate-100">🖨️ 계약서 인쇄 · PDF 저장</button>
+          <button id="v87-ct-send" type="button" onclick="closeCtPreviewV102();" class="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-extrabold text-white hover:bg-indigo-700 shadow-sm">📤 고객에게 전송하기 (계약 체결 · 노트 동시 발송)</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
     (function () {
       const escC = (s) => String(s ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
       const fmtC = (n) => Math.round(Number(n) || 0).toLocaleString('ko-KR');
@@ -13554,11 +13557,18 @@
           </tfoot>
         </table>
         <table>
-          <thead><tr><th>대금 구분</th><th class="c">비율</th><th class="r">금액(원)</th><th>입금 계좌</th></tr></thead>
+          <thead><tr><th>대금 구분</th><th class="c">지급 시기</th><th class="r">금액(원)</th><th>입금 계좌</th></tr></thead>
           <tbody>
-            <tr><td>계약금</td><td class="c">30%</td><td class="r">${fmtC(p1)}</td><td rowspan="3">${escC(d.bankInfo || '')}</td></tr>
-            <tr><td>중도금</td><td class="c">40%</td><td class="r">${fmtC(p2)}</td></tr>
-            <tr><td>잔금</td><td class="c">30%</td><td class="r">${fmtC(p3)}</td></tr>
+            ${(() => {
+              const pays = (currentCtSite && currentCtSite.contract && Array.isArray(currentCtSite.contract.payments) && currentCtSite.contract.payments.length)
+                ? currentCtSite.contract.payments
+                : [
+                    { label: '계약금 (30%)', dueDate: '계약 시', amount: p1 },
+                    { label: '중도금 (40%)', dueDate: '공정 진행 시', amount: p2 },
+                    { label: '잔금 (30%)', dueDate: '준공 시', amount: p3 }
+                  ];
+              return pays.map((p, idx) => `<tr><td>${escC(p.label)}</td><td class="c">${escC(p.dueDate || '협의')}</td><td class="r">${fmtC(Number(p.amount) || 0)}</td>${idx === 0 ? `<td rowspan="${pays.length}">${escC(d.bankInfo || '')}</td>` : ''}</tr>`).join('');
+            })()}
           </tbody>
         </table>
         <div style="padding:8px 12px;border:1px solid #c7d2fe;background:#eef2ff;margin-bottom:14px">
@@ -13651,6 +13661,20 @@
             </div>
           </div>
 
+          <div id="v100-ct-pay-box" class="rounded-xl border border-indigo-200 bg-indigo-50/40 p-3 space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-1.5">
+              <span class="text-xs font-extrabold text-indigo-950">💳 결제조건 (계약금 · 중도금 · 잔금)</span>
+              <div class="flex flex-wrap gap-1">
+                <button type="button" onclick="applyCtPayPresetV100([30,40,30])" class="rounded border border-indigo-300 bg-white px-2 py-0.5 text-[10.5px] font-bold text-indigo-800 hover:bg-indigo-100">30/40/30</button>
+                <button type="button" onclick="applyCtPayPresetV100([10,40,40,10])" class="rounded border border-indigo-300 bg-white px-2 py-0.5 text-[10.5px] font-bold text-indigo-800 hover:bg-indigo-100">10/40/40/10</button>
+                <button type="button" onclick="applyCtPayPresetV100([50,50])" class="rounded border border-indigo-300 bg-white px-2 py-0.5 text-[10.5px] font-bold text-indigo-800 hover:bg-indigo-100">50/50</button>
+                <button type="button" onclick="addCtPayRowV100()" class="rounded bg-indigo-700 px-2 py-0.5 text-[10.5px] font-bold text-white hover:bg-indigo-800">+ 추가</button>
+              </div>
+            </div>
+            <div id="v100-ct-pay-rows" class="space-y-1.5"></div>
+            <div class="text-[10.5px] text-indigo-800">※ 항목명에 <code>%</code>(예: 계약금 30%)를 적으면 금액이 자동 계산되며, ERP·관리자 노트·고객 노트에 동시 반영됩니다.</div>
+          </div>
+
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <label class="block"><span class="text-[10.5px] font-bold text-slate-600">입금 계좌 (부가세 선택에 따라 자동 기입)</span><input id="v87-f-bank" type="text" value="${escC(defaultBank)}" class="mt-0.5 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-bold text-slate-900"></label>
             <label class="block"><span class="text-[10.5px] font-bold text-indigo-700">자동 첨부 고객용 현장노트 링크</span><input id="v87-f-note-url" type="text" value="${escC(noteUrl)}" readonly class="mt-0.5 w-full rounded-lg border border-indigo-300 bg-indigo-50 px-2.5 py-1.5 font-bold text-indigo-900"></label>
@@ -13676,6 +13700,8 @@
             <textarea id="v87-f-terms" rows="3" class="mt-0.5 w-full rounded-lg border border-slate-300 p-2 text-[11.5px]">${escC(defaultTerms)}</textarea>
           </label>
         `;
+
+        if (typeof renderCtPayRowsV100 === 'function') renderCtPayRowsV100();
 
         body.querySelector('#v87-f-vat')?.addEventListener('change', (e) => {
           const mode = e.target.value === 'unissued' ? 'unissued' : 'issued';
@@ -13797,12 +13823,34 @@
         const sumBar = rows.length ? `<div class="flex flex-wrap items-center justify-between rounded-lg bg-white/90 px-2.5 py-1 text-[10.5px] font-bold text-slate-700 border border-indigo-100"><span>기준 총액: <strong class="tabular-nums text-slate-900">${total.toLocaleString()}원</strong></span><span class="${match ? 'text-emerald-700' : 'text-amber-700'} tabular-nums">설정 합계: ${sumAmt.toLocaleString()}원 ${match ? '(일치 ✅)' : (total > 0 ? `(차액 ${(total - sumAmt).toLocaleString()}원)` : '')}</span></div>` : '';
         box.innerHTML = (rows.length ? rows.map((p, i) => `
           <div class="grid grid-cols-12 items-center gap-1.5 rounded-lg border border-white bg-white px-2 py-1.5 text-[11px]">
-            <input type="text" value="${String(p.label || '').replace(/"/g,'&quot;')}" onchange="onCtPayLabelChangeV101(${i}, this.value)" placeholder="예: 계약금 (30%)" class="col-span-4 rounded border border-slate-300 px-1.5 py-1 font-bold" />
-            <input type="text" value="${String(p.dueDate || '').replace(/"/g,'&quot;')}" placeholder="날짜·시기 입력" onchange="currentCtSite.contract.payments[${i}].dueDate=this.value.trim()" class="col-span-3 rounded border border-slate-300 px-1.5 py-1" />
-            <input type="number" value="${Number(p.amount) || 0}" onchange="currentCtSite.contract.payments[${i}].amount=Number(this.value)||0;renderCtPayRowsV100();" class="col-span-4 rounded border border-slate-300 px-1.5 py-1 text-right font-extrabold tabular-nums" />
-            <button type="button" onclick="currentCtSite.contract.payments.splice(${i},1);renderCtPayRowsV100();" class="col-span-1 rounded py-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600">✕</button>
+            <input type="text" data-ct-pay-lbl="${i}" value="${String(p.label || '').replace(/"/g,'&quot;')}" placeholder="예: 계약금 (30%)" class="col-span-4 rounded border border-slate-300 px-1.5 py-1 font-bold" />
+            <input type="text" data-ct-pay-due="${i}" value="${String(p.dueDate || '').replace(/"/g,'&quot;')}" placeholder="날짜·시기 입력" class="col-span-3 rounded border border-slate-300 px-1.5 py-1" />
+            <input type="number" data-ct-pay-amt="${i}" value="${Number(p.amount) || 0}" class="col-span-4 rounded border border-slate-300 px-1.5 py-1 text-right font-extrabold tabular-nums" />
+            <button type="button" data-ct-pay-del="${i}" class="col-span-1 rounded py-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600">✕</button>
           </div>
         `).join('') : '<div class="text-[11px] text-slate-500 py-1">위 비율 버튼을 눌러 결제조건을 자동 생성하세요.</div>') + sumBar;
+
+        box.querySelectorAll('[data-ct-pay-lbl]').forEach(el => el.addEventListener('change', () => {
+          onCtPayLabelChangeV101(Number(el.dataset.ctPayLbl), el.value);
+        }));
+        box.querySelectorAll('[data-ct-pay-due]').forEach(el => el.addEventListener('change', () => {
+          const idx = Number(el.dataset.ctPayDue);
+          if (currentCtSite?.contract?.payments?.[idx]) currentCtSite.contract.payments[idx].dueDate = el.value.trim();
+        }));
+        box.querySelectorAll('[data-ct-pay-amt]').forEach(el => el.addEventListener('change', () => {
+          const idx = Number(el.dataset.ctPayAmt);
+          if (currentCtSite?.contract?.payments?.[idx]) {
+            currentCtSite.contract.payments[idx].amount = Number(el.value) || 0;
+            renderCtPayRowsV100();
+          }
+        }));
+        box.querySelectorAll('[data-ct-pay-del]').forEach(btn => btn.addEventListener('click', () => {
+          const idx = Number(btn.dataset.ctPayDel);
+          if (currentCtSite?.contract?.payments) {
+            currentCtSite.contract.payments.splice(idx, 1);
+            renderCtPayRowsV100();
+          }
+        }));
       };
 
       window.applyCtPayPresetV100 = function(ratios) {
@@ -14112,22 +14160,5 @@
     })();
   </script>
 
-  <!-- v102 계약서 최종 미리보기 · 확인 모달 -->
-  <div id="modal-contract-preview-v102" class="fixed inset-0 z-[70] hidden items-center justify-center bg-black/70 p-3 backdrop-blur-sm no-print">
-    <div class="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl border border-slate-200">
-      <div class="flex items-center justify-between bg-slate-900 px-4 py-3 text-white">
-        <div class="text-sm font-black">📄 최종 계약서 미리보기 · 확인</div>
-        <button type="button" onclick="closeCtPreviewV102()" class="rounded-lg bg-slate-700 px-2.5 py-1 text-xs font-bold hover:bg-slate-600">닫기</button>
-      </div>
-      <div id="v102-ct-preview-body" class="flex-1 overflow-y-auto p-5 space-y-4 text-xs text-slate-800"></div>
-      <div class="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 bg-slate-50 px-4 py-3">
-        <button type="button" onclick="closeCtPreviewV102()" class="rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100">← 돌아가서 수정</button>
-        <div class="flex flex-wrap gap-2">
-          <button type="button" onclick="closeCtPreviewV102();document.getElementById('v87-ct-print-pdf')?.click();" class="rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-extrabold text-slate-800 hover:bg-slate-100">🖨️ 인쇄 · PDF 저장</button>
-          <button type="button" onclick="closeCtPreviewV102();document.getElementById('v87-ct-send')?.click();" class="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-extrabold text-white hover:bg-indigo-700">📤 고객에게 전송하기</button>
-        </div>
-      </div>
-    </div>
-  </div>
 </body>
 </html>
