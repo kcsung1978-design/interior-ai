@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>모노플랜 현장노트 — 내 공사 공정표 · 계약서 · 입금계좌</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif; background: #fafaf9; color: #1c1917; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    #sig-canvas { touch-action: none; }
+    @media print { .no-print { display: none !important; } }
+  </style>
+</head>
+<body class="min-h-screen pb-14">
+  <header class="sticky top-0 z-30 border-b border-stone-200 bg-white/95 backdrop-blur no-print">
+    <div class="mx-auto max-w-2xl px-4 py-3.5 flex items-center justify-between gap-2">
+      <div>
+        <div class="text-[10.5px] font-extrabold tracking-wider text-stone-500">MONOPLAN by 성현건설</div>
+        <h1 class="text-base font-black text-stone-900">🗓️ 내 현장 공정표 · 계약서 · 입금안내</h1>
+      </div>
+      <a href="/" class="rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-[11px] font-bold text-stone-700 hover:bg-stone-100">견적 홈</a>
+    </div>
+  </header>
+
+  <main id="app" class="mx-auto max-w-2xl px-4 pt-5 space-y-4">
+    <div class="rounded-2xl border border-stone-200 bg-white p-6 text-center text-xs text-stone-500">
+      현장 정보를 불러오는 중입니다...
+    </div>
+  </main>
+
+  <footer class="mx-auto max-w-2xl px-4 pt-6 text-center text-[11px] text-stone-400">
+    성현건설 모노플랜 · 문의 010-4090-3204
+  </footer>
+
+  <script>
+    (function () {
+      const esc = (s) => String(s ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+      const fmt = (n) => Math.round(Number(n) || 0).toLocaleString('ko-KR');
+      const params = new URLSearchParams(location.search);
+      const siteId = (params.get('site') || '').trim();
+
+      const BANK_MAP = {
+        issued: '기업은행 40913407604016 (예금주: 성현건설)',
+        unissued: '토스뱅크 100085260434 (예금주: 김승유)'
+      };
+
+      function computeSchedule(startDateStr, trades) {
+        if (!startDateStr) return trades.map(t => ({ ...t, startLabel: '일정 조율 중', endLabel: '' }));
+        const parts = startDateStr.split('-').map(Number);
+        let cur = new Date(parts[0], (parts[1] || 1) - 1, parts[2] || 1);
+        const skipWeekend = (d) => { while (d.getDay() === 0 || d.getDay() === 6) d.setDate(d.getDate() + 1); };
+        const fDate = (d) => `${d.getMonth() + 1}/${d.getDate()}(${['일','월','화','수','목','금','토'][d.getDay()]})`;
+        return trades.map(t => {
+          skipWeekend(cur);
+          const s = new Date(cur);
+          let rem = Math.max(1, Number(t.days) || 2) - 1;
+          while (rem > 0) {
+            cur.setDate(cur.getDate() + 1);
+            if (cur.getDay() !== 0 && cur.getDay() !== 6) rem--;
+          }
+          const e = new Date(cur);
+          cur.setDate(cur.getDate() + 1);
+          return { ...t, startLabel: fDate(s), endLabel: fDate(e) };
+        });
+      }
+
+      function formatKst(iso) {
+        if (!iso) return '';
+        const d = new Date(iso);
+        if (isNaN(d.getTime())) return String(iso);
+        return d.toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+      }
+
+      function setupSignaturePad() {
+        const canvas = document.getElementById('sig-canvas');
+        if (!canvas) return null;
+        const ctx = canvas.getContext('2d');
+        const ratio = Math.max(window.devicePixelRatio || 1, 1);
+        const rect = canvas.getBoundingClientRect();
+        canvas.width = Math.max(280, Math.round(rect.width * ratio));
+        canvas.height = Math.round(160 * ratio);
+        ctx.scale(ratio, ratio);
+        ctx.lineWidth = 2.4;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.strokeStyle = '#0f172a';
+
+        let drawing = false;
+        let hasInk = false;
+
+        const pos = (e) => {
+          const r = canvas.getBoundingClientRect();
+          return { x: e.clientX - r.left, y: e.clientY - r.top };
+        };
+
+        canvas.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          drawing = true;
+          hasInk = true;
+          canvas.setPointerCapture?.(e.pointerId);
+          const p = pos(e);
+          ctx.beginPath();
+          ctx.moveTo(p.x, p.y);
+        });
+        canvas.addEventListener('pointermove', (e) => {
+          if (!drawing) return;
+          e.preventDefault();
+          const p = pos(e);
+          ctx.lineTo(p.x, p.y);
+          ctx.stroke();
+        });
+        const stop = () => { drawing = false; };
+        canvas.addEventListener('pointerup', stop);
+        canvas.addEventListener('pointercancel', stop);
+        canvas.addEventListener('pointerleave', stop);
+
+        return {
+          clear() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            hasInk = false;
+          },
+          isEmpty() { return !hasInk; },
+          toDataURL() { return canvas.toDataURL('image/png'); }
+        };
+      }
+
+      function render(site) {
+        const app = document.getElementById('app');
+        const sched = computeSchedule(site.startDate, site.trades || []);
+        const doneCount = (site.checks || []).filter(c => c.done).length;
+        const totChecks = (site.checks || []).length;
+        const taxMode = site.taxInvoiceMode === 'unissued' ? 'unissued' : 'issued';
+        const isIssued = taxMode === 'issued';
+        const bankInfo = site.bankInfo || BANK_MAP[taxMode];
+        const ct = site.contract || { enabled: false, items: [], supplyTotal: 0, vatAmount: 0, totalAmount: 0, specialTerms: '' };
+        const acctDigits = (bankInfo.match(/\d[\d-]{6,}/) || [bankInfo])[0];
+
+        const p1 = Math.round((ct.totalAmount || 0) * 0.3);
+        const p2 = Math.round((ct.totalAmount || 0) * 0.4);
+        const p3 = (ct.totalAmount || 0) - p1 - p2;
+
+        app.innerHTML = `
+          <!-- 현장 헤더 카드 -->
+          <div class="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm space-y-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="rounded-full px-2.5 py-0.5 text-[10.5px] font-extrabold ${site.isSigned ? 'bg-emerald-600 text-white' : 'bg-amber-100 text-amber-800'}">
+                ${site.isSigned ? '✅ 계약 체결 완료' : '📝 계약 확인 · 서명 대기'}
+              </span>
+              <span class="rounded-full px-2.5 py-0.5 text-[10.5px] font-extrabold ${isIssued ? 'bg-indigo-100 text-indigo-800' : 'bg-stone-100 text-stone-700'}">
+                ${isIssued ? '🧾 세금계산서 발행 (VAT 10% 포함)' : '세금계산서 미발행'}
+              </span>
+              ${site.pyeong ? `<span class="text-xs font-semibold text-stone-500">${site.pyeong}평형</span>` : ''}
+            </div>
+            <h2 class="text-lg font-black text-stone-900">${esc(site.siteName)}</h2>
+            <div class="text-xs text-stone-600">
+              착공 예정일: <strong class="text-stone-900">${esc(site.startDate || '조율 중')}</strong>
+              ${site.endDate ? ` · 준공 예정일: <strong class="text-stone-900">${esc(site.endDate)}</strong>` : ''}
+            </div>
+            ${site.publicNotice ? `
+              <div class="mt-2 rounded-xl bg-amber-50 border border-amber-200 px-3.5 py-2.5 text-xs text-amber-950">
+                <div class="font-extrabold mb-0.5">📢 현장 안내사항</div>
+                <div class="leading-relaxed whitespace-pre-line">${esc(site.publicNotice)}</div>
+              </div>
+            ` : ''}
+          </div>
+
+          <!-- 입금 계좌 안내 카드 -->
+          <div class="rounded-2xl border-2 ${isIssued ? 'border-indigo-200 bg-indigo-50/40' : 'border-emerald-200 bg-emerald-50/40'} p-5 shadow-sm space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="text-sm font-black text-stone-900">💳 공사 대금 입금 계좌 안내</h3>
+              <span class="rounded-full px-2.5 py-0.5 text-[10.5px] font-extrabold ${isIssued ? 'bg-indigo-600 text-white' : 'bg-emerald-700 text-white'}">
+                ${isIssued ? '세금계산서 발행 계좌' : '세금계산서 미발행 계좌'}
+              </span>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-stone-200 bg-white px-3.5 py-3">
+              <div>
+                <div class="text-sm font-black text-stone-900 tabular-nums">${esc(bankInfo)}</div>
+                <div class="text-[11px] text-stone-500 mt-0.5">
+                  ${isIssued ? '부가가치세(10%) 포함 금액 입금 · 세금계산서 발행' : '부가가치세 미적용 금액 입금 · 세금계산서 미발행'}
+                </div>
+              </div>
+              <button type="button" id="btn-copy-bank" data-copy="${esc(acctDigits)}" class="no-print shrink-0 rounded-xl bg-stone-900 hover:bg-stone-800 px-3 py-2 text-[11.5px] font-extrabold text-white">
+                계좌 복사
+              </button>
+            </div>
+            ${ct.totalAmount > 0 ? `
+              <div class="grid grid-cols-3 gap-2 text-center">
+                <div class="rounded-lg border border-stone-200 bg-white/90 px-2 py-2">
+                  <div class="text-[10px] font-bold text-stone-500">계약금 30%</div>
+                  <div class="text-xs font-black text-stone-900 tabular-nums mt-0.5">${fmt(p1)}원</div>
+                </div>
+                <div class="rounded-lg border border-stone-200 bg-white/90 px-2 py-2">
+                  <div class="text-[10px] font-bold text-stone-500">중도금 40%</div>
+                  <div class="text-xs font-black text-stone-900 tabular-nums mt-0.5">${fmt(p2)}원</div>
+                </div>
+                <div class="rounded-lg border border-stone-200 bg-white/90 px-2 py-2">
+                  <div class="text-[10px] font-bold text-stone-500">잔금 30%</div>
+                  <div class="text-xs font-black text-stone-900 tabular-nums mt-0.5">${fmt(p3)}원</div>
+                </div>
+              </div>
+            ` : ''}
+          </div>
+
+          <!-- 계약서 확인 및 전자서명 카드 -->
+          ${(ct.enabled || (ct.items && ct.items.length > 0)) ? `
+            <div class="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <h3 class="text-sm font-black text-stone-900">📄 계약서 확인 · 전자서명</h3>
+                <button type="button" onclick="window.print()" class="no-print rounded-lg border border-stone-300 px-2.5 py-1 text-[11px] font-bold text-stone-700 hover:bg-stone-50">🖨️ 인쇄</button>
+              </div>
+
+              <div class="overflow-x-auto rounded-xl border border-stone-200">
+                <table class="w-full text-xs">
+                  <thead class="bg-stone-100 text-stone-700">
+                    <tr>
+                      <th class="px-2.5 py-2 text-left font-bold">공종</th>
+                      <th class="px-2.5 py-2 text-left font-bold">시공 범위</th>
+                      <th class="px-2.5 py-2 text-right font-bold">금액(원)</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-stone-100">
+                    ${(ct.items || []).map(it => `
+                      <tr>
+                        <td class="px-2.5 py-2 font-extrabold text-stone-900 whitespace-nowrap">${esc(it.name)}</td>
+                        <td class="px-2.5 py-2 text-stone-600">${esc(it.spec || '-')}</td>
+                        <td class="px-2.5 py-2 text-right font-bold tabular-nums whitespace-nowrap">${fmt(it.amount)}</td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                  <tfoot class="border-t border-stone-300 bg-stone-50 text-xs">
+                    <tr>
+                      <td colspan="2" class="px-2.5 py-1.5 text-right font-bold text-stone-600">공급가액 합계</td>
+                      <td class="px-2.5 py-1.5 text-right font-extrabold tabular-nums">${fmt(ct.supplyTotal)}원</td>
+                    </tr>
+                    ${isIssued ? `
+                      <tr>
+                        <td colspan="2" class="px-2.5 py-1.5 text-right font-bold text-indigo-700">부가가치세 (10%)</td>
+                        <td class="px-2.5 py-1.5 text-right font-extrabold text-indigo-700 tabular-nums">${fmt(ct.vatAmount)}원</td>
+                      </tr>
+                    ` : ''}
+                    <tr class="bg-stone-900 text-white">
+                      <td colspan="2" class="px-2.5 py-2 text-right font-black">총 계약금액 (${isIssued ? 'VAT 포함' : '미발행'})</td>
+                      <td class="px-2.5 py-2 text-right font-black tabular-nums">${fmt(ct.totalAmount)}원</td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+
+              ${ct.specialTerms ? `
+                <div class="rounded-xl border border-stone-200 bg-stone-50 p-3 text-[11.5px] text-stone-700 whitespace-pre-line leading-relaxed">
+                  <div class="font-extrabold text-stone-900 mb-1">특약사항</div>${esc(ct.specialTerms)}
+                </div>
+              ` : ''}
+
+              ${site.isSigned ? `
+                <div class="rounded-xl border-2 border-emerald-300 bg-emerald-50 p-4 space-y-1">
+                  <div class="text-sm font-black text-emerald-900">✅ 계약 체결 및 서명이 완료되었습니다</div>
+                  <div class="text-xs text-emerald-800">
+                    ${site.signedByName ? `서명자: <strong>${esc(site.signedByName)}</strong> · ` : ''}
+                    ${site.signedAt ? `체결 일시: <strong>${esc(formatKst(site.signedAt))}</strong>` : '정상 접수되었습니다.'}
+                  </div>
+                </div>
+              ` : `
+                <div class="no-print rounded-xl border-2 border-indigo-200 bg-indigo-50/30 p-4 space-y-3">
+                  <div class="text-xs font-extrabold text-indigo-950">✍️ 계약 내용에 동의하시면 아래에 서명 후 전송해 주세요</div>
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <input id="sig-name" type="text" placeholder="서명자 성명 (필수)" class="rounded-lg border border-stone-300 bg-white px-3 py-2 text-xs font-bold" />
+                    <input id="sig-phone" type="tel" placeholder="연락처 (선택 · 010-...)" class="rounded-lg border border-stone-300 bg-white px-3 py-2 text-xs" />
+                  </div>
+                  <div class="space-y-1.5">
+                    <div class="flex items-center justify-between text-[11px] font-bold text-stone-600">
+                      <span>서명란 (손가락 또는 마우스로 서명)</span>
+                      <button type="button" id="sig-clear" class="rounded border border-stone-300 bg-white px-2 py-0.5 text-[10.5px] font-bold text-stone-600 hover:bg-stone-100">지우기</button>
+                    </div>
+                    <canvas id="sig-canvas" class="w-full h-40 rounded-xl border-2 border-dashed border-stone-300 bg-white cursor-crosshair"></canvas>
+                  </div>
+                  <button type="button" id="sig-submit" class="w-full rounded-xl bg-indigo-600 hover:bg-indigo-700 py-3 text-xs sm:text-sm font-black text-white shadow-sm">
+                    ✅ 계약 내용 동의 및 서명 완료
+                  </button>
+                  <div id="sig-msg" class="hidden text-center text-xs font-bold"></div>
+                </div>
+              `}
+            </div>
+          ` : ''}
+
+          <!-- 예상 공사 순서 -->
+          <div class="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-extrabold text-stone-900">📅 예상 공사 순서 (주말 제외 · ${sched.length}단계)</h3>
+            </div>
+            <ol class="space-y-2">
+              ${sched.map((s, idx) => `
+                <li class="flex items-center justify-between gap-3 rounded-xl border border-stone-200 bg-stone-50/50 px-3.5 py-2.5">
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-stone-900 text-[11px] font-extrabold text-white">${idx + 1}</span>
+                    <div class="text-xs font-extrabold text-stone-900 truncate">${esc(s.name)}</div>
+                  </div>
+                  <div class="text-right shrink-0">
+                    <div class="text-[11.5px] font-extrabold text-indigo-700 tabular-nums">${s.endLabel ? `${s.startLabel} ~ ${s.endLabel}` : s.startLabel}</div>
+                    <div class="text-[10px] text-stone-400">${s.days || 2}일 예상</div>
+                  </div>
+                </li>
+              `).join('')}
+            </ol>
+          </div>
+
+          ${totChecks ? `
+            <div class="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="text-sm font-extrabold text-stone-900">☑️ 현장 체크리스트</h3>
+                <span class="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-extrabold text-emerald-700">${doneCount} / ${totChecks} 완료</span>
+              </div>
+              <ul class="space-y-1.5">
+                ${site.checks.map(c => `
+                  <li class="flex items-start gap-2 rounded-xl border px-3 py-2 text-xs ${c.done ? 'border-emerald-200 bg-emerald-50/50 text-stone-500 line-through' : 'border-stone-200 bg-white text-stone-800'}">
+                    <span>${c.done ? '✅' : '⬜'}</span>
+                    <span>${esc(c.text)}</span>
+                  </li>
+                `).join('')}
+              </ul>
+            </div>
+          ` : ''}
+        `;
+
+        // 계좌 복사
+        const copyBtn = document.getElementById('btn-copy-bank');
+        copyBtn?.addEventListener('click', () => {
+          const val = copyBtn.getAttribute('data-copy') || bankInfo;
+          navigator.clipboard?.writeText(val).catch(() => {});
+          const prev = copyBtn.textContent;
+          copyBtn.textContent = '복사됨 ✓';
+          setTimeout(() => { copyBtn.textContent = prev; }, 1600);
+        });
+
+        // 전자서명 패드
+        const pad = setupSignaturePad();
+        document.getElementById('sig-clear')?.addEventListener('click', () => pad?.clear());
+        document.getElementById('sig-submit')?.addEventListener('click', async () => {
+          const msgEl = document.getElementById('sig-msg');
+          const btn = document.getElementById('sig-submit');
+          const signerName = (document.getElementById('sig-name')?.value || '').trim();
+          const signerPhone = (document.getElementById('sig-phone')?.value || '').trim();
+
+          const showErr = (t) => {
+            if (!msgEl) return;
+            msgEl.textContent = t;
+            msgEl.className = 'text-center text-xs font-bold text-rose-600';
+          };
+
+          if (!signerName) return showErr('서명자 성명을 입력해 주세요.');
+          if (!pad || pad.isEmpty()) return showErr('서명란에 서명을 입력해 주세요.');
+
+          btn.disabled = true;
+          btn.textContent = '서명 저장 및 전송 중...';
+          try {
+            const res = await fetch('/api/note-sign', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                siteId: site.id,
+                signerName,
+                signerPhone,
+                signatureDataUrl: pad.toDataURL()
+              })
+            });
+            const data = await res.json();
+            if (!res.ok || !data.ok) {
+              btn.disabled = false;
+              btn.textContent = '✅ 계약 내용 동의 및 서명 완료';
+              return showErr(data.error || '서명 전송에 실패했습니다. 잠시 후 다시 시도해 주세요.');
+            }
+            alert('계약 서명이 완료되었습니다! 담당자에게 자동 알림이 전송되었습니다.');
+            init();
+          } catch (_) {
+            btn.disabled = false;
+            btn.textContent = '✅ 계약 내용 동의 및 서명 완료';
+            showErr('네트워크 오류가 발생했습니다. 다시 시도해 주세요.');
+          }
+        });
+      }
+
+      async function init() {
+        const app = document.getElementById('app');
+        if (!siteId) {
+          app.innerHTML = `
+            <div class="rounded-2xl border border-stone-200 bg-white p-6 text-center space-y-2">
+              <div class="text-sm font-extrabold text-stone-900">현장 링크로 접속해 주세요</div>
+              <p class="text-xs text-stone-500">담당자가 발송해 드린 전용 현장노트 링크(예: <code>/note?site=...</code>)로 열면 내 공사 공정표와 입금 계좌, 계약서를 바로 확인하실 수 있습니다.</p>
+            </div>`;
+          return;
+        }
+        try {
+          const res = await fetch(`/api/note-public?site=${encodeURIComponent(siteId)}`);
+          const data = await res.json();
+          if (res.ok && data.found && data.site) {
+            render(data.site);
+            return;
+          }
+          app.innerHTML = `
+            <div class="rounded-2xl border border-amber-200 bg-amber-50 p-6 text-center space-y-2">
+              <div class="text-sm font-extrabold text-amber-950">아직 등록되지 않은 현장입니다</div>
+              <p class="text-xs text-amber-800">담당자(성현건설 010-4090-3204)에게 현장노트 링크를 다시 확인해 주세요.</p>
+            </div>`;
+        } catch (err) {
+          app.innerHTML = `<div class="rounded-2xl border border-rose-200 bg-rose-50 p-6 text-center text-xs text-rose-700 font-bold">현장 정보를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.</div>`;
+        }
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>

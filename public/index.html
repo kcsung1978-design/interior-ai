@@ -8767,6 +8767,7 @@
       if (typeof logAdminAction === 'function') logAdminAction((serverOk ? '[서버 DB 반영] ' : '[로컬 반영] ') + summaryMsg);
       if (typeof showToast === 'function') showToast(serverOk ? `${summaryMsg} (서버 DB 동기화 완료)` : `${summaryMsg} (브라우저 저장)`);
     }
+    return serverOk;
   }
 
   function esc(s) {
@@ -9768,13 +9769,13 @@
         </div>
         <button type="submit" class="shrink-0 rounded-xl bg-slate-900 px-3.5 py-2 text-xs font-bold text-white hover:bg-slate-800">실행</button>
       </form>
-      <div id="v68-tabs-bar" class="flex overflow-x-auto sm:grid sm:grid-cols-6 gap-1.5 rounded-xl bg-slate-100 p-1 chat-scroll">
+      <div id="v68-tabs-bar" class="sticky top-0 z-30 flex overflow-x-auto sm:grid sm:grid-cols-6 gap-1.5 rounded-xl bg-slate-100 p-1 shadow-sm chat-scroll">
         <button type="button" data-v68-tab="consult" class="v68-tab-btn shrink-0 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[11px] font-bold transition">1. 상담·승인</button>
         <button type="button" data-v68-tab="survey" class="v68-tab-btn shrink-0 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[11px] font-bold transition">2. 실측·적산</button>
         <button type="button" data-v68-tab="budget" class="v68-tab-btn shrink-0 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[11px] font-bold transition">3. 실견적·실행예산</button>
-        <button type="button" data-v68-tab="po" class="v68-tab-btn shrink-0 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[11px] font-bold transition">4. 자재 발주서</button>
-        <button type="button" data-v68-tab="catalog" class="v68-tab-btn shrink-0 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[11px] font-bold transition">5. 단가표·등급관리</button>
-        <button type="button" data-v68-tab="settle" class="v68-tab-btn shrink-0 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[11px] font-bold transition">6. 계약·실투입 정산</button>
+        <button type="button" data-v68-tab="settle" class="v68-tab-btn shrink-0 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[11px] font-bold transition">4. 계약·실투입 정산</button>
+        <button type="button" data-v68-tab="po" class="v68-tab-btn shrink-0 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[11px] font-bold transition">5. 자재 발주서</button>
+        <button type="button" data-v68-tab="catalog" class="v68-tab-btn shrink-0 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[11px] font-bold transition">6. 단가표·등급관리</button>
       </div>
     `;
     unlocked.appendChild(headerWrap);
@@ -9913,12 +9914,9 @@
   }
 
   function renderAllErpTabs() {
-    renderCondQuestionsBox();
-    renderSurveyTab();
-    renderBudgetTab();
-    renderPoTab();
-    renderCatalogTab();
-    renderSettlementTab();
+    [renderCondQuestionsBox, renderSurveyTab, renderBudgetTab, renderPoTab, renderCatalogTab, renderSettlementTab].forEach(fn => {
+      try { fn(); } catch (e) { console.error('ERP tab render error:', fn.name, e); }
+    });
   }
 
   function renderCondQuestionsBox() {
@@ -10372,6 +10370,7 @@
           <button type="button" id="v69-btn-print-quote" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-800 hover:bg-slate-100">🖨️ 인쇄·PDF</button>
           <button type="button" id="v68-btn-xlsx" class="rounded-lg bg-emerald-600 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-emerald-700">📥 8시트 엑셀(.xlsx)</button>
           <button type="button" id="v68-btn-goto-po" class="rounded-lg bg-slate-900 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-slate-800">📦 자재 발주서</button>
+          <button type="button" id="v87-btn-open-contract" class="rounded-lg bg-amber-500 px-3 py-1.5 text-[11px] font-extrabold text-slate-950 hover:bg-amber-400">📨 계약서 작성·발송</button>
           <button type="button" id="v69-btn-sign-contract" class="rounded-lg bg-indigo-600 px-3 py-1.5 text-[11px] font-extrabold text-white hover:bg-indigo-700">✍️ 계약 체결·정산 전환</button>
         </div>
       </div>
@@ -10540,6 +10539,9 @@
     });
     el.querySelector('#v68-btn-xlsx')?.addEventListener('click', () => exportSixSheetExcel(null));
     el.querySelector('#v68-btn-goto-po')?.addEventListener('click', () => { erpState.activeTab = 'po'; applyActiveTab(); });
+    el.querySelector('#v87-btn-open-contract')?.addEventListener('click', () => {
+      if (typeof window.openContractModalV87 === 'function') window.openContractModalV87(sv);
+    });
     el.querySelector('#v69-btn-sign-contract')?.addEventListener('click', () => {
       const ct = ensureContractState(sv, grandTot, directTot);
       ct.isSigned = true;
@@ -11189,6 +11191,8 @@
       return {
         ct, grade: sv.grade || 'std',
         baseContract, extraWork, finalContract,
+        liveDirectTot: execBudget,
+        trades: tradeGroups.filter(g => g.tr.code !== '9999').map(g => g.tr),
         execBudget, actualTotal: totalAct, actualPaidTotal: totalActPaid, actualUnpaidTotal: totalActUnpaid,
         plannedProfit, plannedMarginPct, actualProfit, actualMarginPct,
         totalInputCount, totalRowCount, tradeGroups,
@@ -11470,10 +11474,12 @@
           <button type="button" id="v69-st-toggle-sign" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-800 hover:bg-slate-100">${ct.isSigned ? '계약 전으로 변경' : '✍️ 계약 체결 확정'}</button>
         </div>
         <div class="flex flex-wrap items-center gap-1.5">
-          <button type="button" id="v86-st-open-note" class="rounded-lg bg-indigo-600 px-3 py-1 text-[11px] font-extrabold text-white hover:bg-indigo-700">📒 이 현장 노트 바로 열기</button>
-          <button type="button" id="v86-st-save-server" class="rounded-lg bg-slate-900 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-slate-800">💾 서버 동기화</button>
-          <button type="button" id="v69-st-sync-exec" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-700 hover:bg-slate-100">🔄 실행예산 재동기화</button>
-          <button type="button" id="v69-st-xlsx" class="rounded-lg bg-emerald-600 px-3 py-1 text-[11px] font-bold text-white hover:bg-emerald-700">📥 8시트 엑셀</button>
+          <button type="button" id="v87-st-open-contract" class="rounded-lg bg-amber-500 px-2.5 py-1 text-[11px] font-extrabold text-slate-950 hover:bg-amber-400">📨 계약서 작성·발송</button>
+          <button type="button" id="v86-st-open-note" class="rounded-lg bg-indigo-600 px-2.5 py-1 text-[11px] font-extrabold text-white hover:bg-indigo-700">📒 관리자 노트</button>
+          <button type="button" id="v87-st-copy-cust-note" class="rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-[11px] font-bold text-indigo-800 hover:bg-indigo-100">🔗 고객 노트 링크</button>
+          ${(Array.isArray(sv.customTrades) && sv.customTrades.length) ? '' : `<button type="button" id="v69-st-sync-exec" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-700 hover:bg-slate-100">🔄 실행예산 재동기화</button>`}
+          <button type="button" id="v69-st-xlsx" class="rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-emerald-700">📥 8시트 엑셀</button>
+          <span id="v87-autosave-badge" class="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-extrabold text-emerald-800">✅ 자동 저장됨</span>
         </div>
       </div>
 
@@ -11690,11 +11696,25 @@
       saveErpLocal();
       renderAllErpTabs();
     });
+    el.querySelector('#v87-st-open-contract')?.addEventListener('click', () => {
+      if (typeof window.openContractModalV87 === 'function') window.openContractModalV87(sv);
+    });
+    el.querySelector('#v87-st-copy-cust-note')?.addEventListener('click', () => {
+      const url = `${location.origin}/note?site=${encodeURIComponent(sv.id)}`;
+      navigator.clipboard?.writeText(url).catch(() => {});
+      if (typeof showToast === 'function') showToast('고객용 현장노트 링크가 복사되었습니다.');
+    });
     el.querySelector('#v86-st-open-note')?.addEventListener('click', () => {
       if (typeof window.openMonoplanNoteV86 === 'function') window.openMonoplanNoteV86('cost');
     });
-    el.querySelector('#v86-st-save-server')?.addEventListener('click', () => {
-      saveErpToServer(`계약·실투입 정산 저장 (${sv.siteName})`);
+    el.querySelector('#v86-st-save-server')?.addEventListener('click', async (e) => {
+      const btn = e.currentTarget;
+      const orig = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = '⏳ 동기화 중...';
+      const ok = await saveErpToServer(`계약·실투입 정산 저장 (${sv.siteName})`);
+      btn.textContent = ok ? '✅ 서버 동기화 완료!' : '✅ 브라우저 저장 완료';
+      setTimeout(() => { btn.disabled = false; btn.textContent = orig; }, 1800);
     });
     el.querySelector('#v69-st-date')?.addEventListener('change', (e) => { ct.signedDate = e.target.value; saveErpLocal(); renderSettlementTab(); });
     el.querySelector('#v69-st-toggle-sign')?.addEventListener('click', () => {
@@ -12676,7 +12696,7 @@
             </div>
             <div class="flex flex-wrap items-center gap-1.5">
               <button type="button" id="v86-note-save-server" class="rounded-lg bg-slate-900 px-3 py-1 text-[11px] font-extrabold text-white hover:bg-slate-800">💾 서버 저장·동기화</button>
-              <button type="button" id="v86-note-goto-erp" class="rounded-lg border border-indigo-300 bg-indigo-50 px-2.5 py-1 text-[11px] font-extrabold text-indigo-800 hover:bg-indigo-100">🛠️ ERP 6. 계약·정산 열기</button>
+              <button type="button" id="v86-note-goto-erp" class="rounded-lg border border-indigo-300 bg-indigo-50 px-2.5 py-1 text-[11px] font-extrabold text-indigo-800 hover:bg-indigo-100">🛠️ ERP 4. 계약·실투입 열기</button>
             </div>
           </div>
 
@@ -12825,8 +12845,15 @@
           bridge.setActiveSurvey(e.target.value);
           renderAdminNoteBody();
         });
-        body.querySelector('#v86-note-save-server')?.addEventListener('click', () => {
-          bridge.saveToServer(`모노플랜 노트 동기화 저장 (${sv.siteName})`);
+        body.querySelector('#v86-note-save-server')?.addEventListener('click', async (e) => {
+          const btn = e.currentTarget;
+          const orig = btn.textContent;
+          btn.disabled = true;
+          btn.textContent = '⏳ 동기화 중...';
+          const ok = await bridge.saveToServer(`모노플랜 노트 동기화 저장 (${sv.siteName})`);
+          bridge.renderAllErp();
+          btn.textContent = ok ? '✅ 서버 동기화 완료!' : '✅ 브라우저 저장 완료';
+          setTimeout(() => { btn.disabled = false; btn.textContent = orig; }, 1800);
         });
         body.querySelector('#v86-note-goto-erp')?.addEventListener('click', () => {
           document.getElementById('modal-monoplan-note')?.classList.add('hidden');
@@ -12908,7 +12935,7 @@
           shell?.classList.remove('max-w-lg');
           shell?.classList.add('max-w-5xl');
           if (titleEl) titleEl.textContent = '📒 모노플랜 노트 (계약 · 실행대비 원가투입 · 거래명세표)';
-          if (subEl) subEl.textContent = '관리자 ERP 6. 계약·실투입 정산과 양방향 실시간 연동됩니다.';
+          if (subEl) subEl.textContent = '관리자 ERP 4. 계약·실투입 정산 · /admin-note와 실시간 연동됩니다.';
           badgeEl?.classList.remove('hidden');
           renderAdminNoteBody();
         } else {
@@ -12938,5 +12965,331 @@
       });
     })();
   </script>
+
+  <!-- v87: 관리자 전용 표준 도급계약서 작성 · 발송 모달 (갑·을 서명란 행 분리 + 고객용 노트 링크 동시 발송) -->
+  <div id="modal-contract-v87" class="fixed inset-0 z-[98] hidden items-center justify-center bg-black/60 p-2 sm:p-4 backdrop-blur-[2px]">
+    <div class="w-full max-w-4xl max-h-[92vh] flex flex-col rounded-2xl bg-white shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-2 bg-slate-900 text-white px-4 sm:px-5 py-3">
+        <div>
+          <h3 class="text-sm sm:text-base font-black">📨 표준 도급계약서 작성 · 발송 (성현건설 모노플랜)</h3>
+          <p class="text-[11px] text-slate-300">현장 정보를 수정한 뒤 [고객에게 전송하기]를 누르면 계약 체결 반영 + 고객용 현장노트 링크가 함께 복사·저장됩니다.</p>
+        </div>
+        <button id="btn-close-contract-v87" type="button" class="rounded-lg px-2.5 py-1 text-slate-300 hover:bg-slate-800 text-sm font-bold">✕</button>
+      </div>
+      <div id="contract-v87-body" class="p-4 sm:p-5 overflow-y-auto flex-1 space-y-4 text-xs text-slate-800"></div>
+      <div class="border-t border-slate-200 bg-slate-50 px-4 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-2">
+        <span class="text-[11px] text-slate-500">💡 내부 실행원가·마진·거래처 정보는 계약서와 고객용 노트에서 자동 제외됩니다.</span>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="v87-ct-print-pdf" type="button" class="rounded-xl border border-slate-300 bg-white hover:bg-slate-100 px-3.5 py-2 text-xs font-extrabold text-slate-800">🖨️ 계약서 인쇄 · PDF 저장</button>
+          <button id="v87-ct-send" type="button" class="rounded-xl bg-indigo-600 hover:bg-indigo-700 px-4 py-2 text-xs font-extrabold text-white shadow-sm">📤 고객에게 전송하기 (계약 체결 · 노트 동시 발송)</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      const escC = (s) => String(s ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+      const fmtC = (n) => Math.round(Number(n) || 0).toLocaleString('ko-KR');
+
+      const BANK_ACCOUNTS_V88 = {
+        issued: '기업은행 40913407604016 (예금주: 성현건설)',
+        unissued: '토스뱅크 100085260434 (예금주: 김승유)'
+      };
+      const DEFAULT_TERMS_V88 = {
+        issued: '1. 본 공사 계약금액은 세금계산서 발행 기준이며 부가가치세(VAT 10%)가 별도 적용됩니다.\n2. 철거 후 기존 구조·설비의 예상치 못한 하자 보수 발생 시 사전 협의 후 추가 정산합니다.\n3. 진행 일정·입금계좌 안내 및 전자서명은 고객용 현장노트 링크로 공유합니다.',
+        unissued: '1. 본 공사 계약금액은 세금계산서 미발행(부가가치세 미적용) 기준 금액입니다.\n2. 철거 후 기존 구조·설비의 예상치 못한 하자 보수 발생 시 사전 협의 후 추가 정산합니다.\n3. 진행 일정·입금계좌 안내 및 전자서명은 고객용 현장노트 링크로 공유합니다.'
+      };
+      let currentCtSite = null;
+      let ctItems = [];
+
+      function buildPrintableContractHtml(d) {
+        const supply = d.items.reduce((s, it) => s + (Number(it.amount) || 0), 0);
+        const vat = d.addVat ? Math.round(supply * 0.1) : 0;
+        const total = supply + vat;
+        const p1 = Math.round(total * 0.3), p2 = Math.round(total * 0.4), p3 = total - p1 - p2;
+        return `<!DOCTYPE html><html lang="ko"><head><meta charset="UTF-8"><title>${escC(d.siteName)} 도급계약서</title>
+        <style>
+          body{font-family:'Malgun Gothic','Noto Sans KR',sans-serif;color:#0f172a;padding:20px;line-height:1.5;font-size:12px}
+          h1{font-size:20px;margin:4px 0 12px;border-bottom:2px solid #0f172a;padding-bottom:8px}
+          table{width:100%;border-collapse:collapse;margin-bottom:14px}
+          th,td{border:1px solid #94a3b8;padding:6px 8px}
+          th{background:#f1f5f9;text-align:left}
+          .r{text-align:right}.c{text-align:center}.tot{background:#0f172a;color:#fff;font-weight:800}
+          .sig-box{margin-top:12px}
+          @media print{.no-print{display:none}}
+        </style></head><body>
+        <div class="no-print" style="text-align:right;margin-bottom:10px"><button onclick="window.print()" style="padding:8px 16px;font-weight:bold;cursor:pointer">🖨️ 인쇄 · PDF 저장</button></div>
+        <div style="font-size:11px;color:#475569">MONOPLAN by 성현건설 · 작성일 ${escC(d.contractDate)}</div>
+        <h1>실내건축(인테리어) 공사 표준 도급계약서</h1>
+        <table>
+          <tr><th style="width:110px">공사명</th><td colspan="3"><strong>${escC(d.siteName)}</strong></td></tr>
+          <tr><th>현장 주소</th><td colspan="3">${escC(d.siteAddr || '-')}</td></tr>
+          <tr><th>공사 기간</th><td>${escC(d.startDate || '미정')} ~ ${escC(d.endDate || '미정')}</td><th style="width:110px">하자보수</th><td>준공일로부터 ${escC(d.warranty || '12개월')}</td></tr>
+        </table>
+        <table>
+          <thead><tr><th class="c" style="width:36px">No</th><th style="width:160px">공종명</th><th>시공 범위</th><th class="r" style="width:120px">공급가액(원)</th></tr></thead>
+          <tbody>${d.items.map((it, i) => `<tr><td class="c">${i+1}</td><td><strong>${escC(it.name)}</strong></td><td>${escC(it.spec || '')}</td><td class="r">${fmtC(it.amount)}</td></tr>`).join('')}</tbody>
+          <tfoot>
+            <tr><td colspan="3" class="r"><strong>공급가액 합계</strong></td><td class="r"><strong>${fmtC(supply)}원</strong></td></tr>
+            ${d.addVat ? `<tr><td colspan="3" class="r">부가가치세 (10%)</td><td class="r">${fmtC(vat)}원</td></tr>` : ''}
+            <tr class="tot"><td colspan="3" class="r">총 계약금액 (${d.addVat ? 'VAT 포함' : 'VAT 별도'})</td><td class="r">${fmtC(total)}원</td></tr>
+          </tfoot>
+        </table>
+        <table>
+          <thead><tr><th>대금 구분</th><th class="c">비율</th><th class="r">금액(원)</th><th>입금 계좌</th></tr></thead>
+          <tbody>
+            <tr><td>계약금</td><td class="c">30%</td><td class="r">${fmtC(p1)}</td><td rowspan="3">${escC(d.bankInfo || '')}</td></tr>
+            <tr><td>중도금</td><td class="c">40%</td><td class="r">${fmtC(p2)}</td></tr>
+            <tr><td>잔금</td><td class="c">30%</td><td class="r">${fmtC(p3)}</td></tr>
+          </tbody>
+        </table>
+        <div style="padding:8px 12px;border:1px solid #c7d2fe;background:#eef2ff;margin-bottom:14px">
+          <strong>📒 고객님 전용 현장노트(공정표·체크리스트):</strong> ${escC(d.noteUrl)}
+        </div>
+        <div class="sig-box">
+          <table>
+            <tr><th rowspan="2" class="c" style="width:90px">발주자<br>("갑")</th><th style="width:80px">성명/상호</th><td>${escC(d.ownerName || '')}</td><th style="width:70px">연락처</th><td>${escC(d.ownerPhone || '')}</td><td rowspan="2" class="c" style="width:120px;vertical-align:bottom;height:54px">서명 / 날인 (인)</td></tr>
+            <tr><th>주소</th><td colspan="3">${escC(d.ownerAddr || '')}</td></tr>
+          </table>
+          <table>
+            <tr><th rowspan="2" class="c" style="width:90px">시공자<br>("을")</th><th style="width:80px">상호</th><td><strong>성현건설 (모노플랜)</strong></td><th style="width:70px">대표자</th><td><strong>김창성</strong></td><td rowspan="2" class="c" style="width:120px;vertical-align:bottom;height:54px">서명 / 날인 (인)</td></tr>
+            <tr><th>사업자번호</th><td>${escC(d.conBiz || '')}</td><th>연락처</th><td>010-4090-3204</td></tr>
+          </table>
+        </div>
+        <div style="margin-top:16px;border-top:1px solid #cbd5e1;padding-top:10px">
+          <strong>[특약사항]</strong>
+          <div style="white-space:pre-line;margin-top:4px">${escC(d.specialTerms || '')}</div>
+        </div>
+        </body></html>`;
+      }
+
+      function readFormValues() {
+        return {
+          contractDate: document.getElementById('v87-f-date')?.value || new Date().toISOString().slice(0, 10),
+          siteName: document.getElementById('v87-f-site')?.value.trim() || '',
+          siteAddr: document.getElementById('v87-f-addr')?.value.trim() || '',
+          startDate: document.getElementById('v87-f-start')?.value || '',
+          endDate: document.getElementById('v87-f-end')?.value || '',
+          warranty: document.getElementById('v87-f-warranty')?.value.trim() || '12개월',
+          taxInvoiceMode: document.getElementById('v87-f-vat')?.value === 'unissued' ? 'unissued' : 'issued',
+          addVat: document.getElementById('v87-f-vat')?.value !== 'unissued',
+          bankInfo: document.getElementById('v87-f-bank')?.value.trim() || '',
+          ownerName: document.getElementById('v87-f-owner-name')?.value.trim() || '',
+          ownerPhone: document.getElementById('v87-f-owner-phone')?.value.trim() || '',
+          ownerAddr: document.getElementById('v87-f-owner-addr')?.value.trim() || '',
+          conBiz: document.getElementById('v87-f-con-biz')?.value.trim() || '',
+          specialTerms: document.getElementById('v87-f-terms')?.value || '',
+          noteUrl: document.getElementById('v87-f-note-url')?.value.trim() || '',
+          items: ctItems.map(x => ({ ...x }))
+        };
+      }
+
+      function renderContractForm() {
+        const body = document.getElementById('contract-v87-body');
+        const sv = currentCtSite;
+        if (!body || !sv) return;
+        const ct = sv.contract || {};
+        const noteUrl = `${location.origin}/note?site=${encodeURIComponent(sv.id)}`;
+        const taxMode = ct.taxInvoiceMode === 'unissued' ? 'unissued' : 'issued';
+        const isIssued = taxMode === 'issued';
+        const supply = ctItems.reduce((s, it) => s + (Number(it.amount) || 0), 0);
+        const vatAmt = isIssued ? Math.round(supply * 0.1) : 0;
+        const totalAmt = supply + vatAmt;
+        const defaultBank = ct.bankInfo || BANK_ACCOUNTS_V88[taxMode];
+        const defaultTerms = ct.specialTerms || DEFAULT_TERMS_V88[taxMode];
+
+        body.innerHTML = `
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <label class="block"><span class="text-[10.5px] font-bold text-slate-600">공사명</span><input id="v87-f-site" type="text" value="${escC(sv.siteName)}" class="mt-0.5 w-full rounded-lg border border-slate-300 px-2.5 py-1.5 font-bold"></label>
+            <label class="block"><span class="text-[10.5px] font-bold text-slate-600">현장 주소</span><input id="v87-f-addr" type="text" value="${escC(ct.siteAddress || '')}" placeholder="예: 인천광역시 서구 검단로 000" class="mt-0.5 w-full rounded-lg border border-slate-300 px-2.5 py-1.5"></label>
+            <label class="block"><span class="text-[10.5px] font-bold text-slate-600">계약 작성일</span><input id="v87-f-date" type="date" value="${escC(ct.signedDate || new Date().toISOString().slice(0,10))}" class="mt-0.5 w-full rounded-lg border border-slate-300 px-2.5 py-1.5 font-bold"></label>
+            <div class="grid grid-cols-2 gap-2">
+              <label class="block"><span class="text-[10.5px] font-bold text-slate-600">착공 예정일</span><input id="v87-f-start" type="date" value="${escC(sv.note?.startDate || '')}" class="mt-0.5 w-full rounded-lg border border-slate-300 px-2 py-1.5"></label>
+              <label class="block"><span class="text-[10.5px] font-bold text-slate-600">준공 예정일</span><input id="v87-f-end" type="date" value="${escC(ct.endDate || '')}" class="mt-0.5 w-full rounded-lg border border-slate-300 px-2 py-1.5"></label>
+            </div>
+            <label class="block"><span class="text-[10.5px] font-bold text-slate-600">부가세(세금계산서) 구분 — 선택 시 입금계좌 자동 기입</span>
+              <select id="v87-f-vat" class="mt-0.5 w-full rounded-lg border border-indigo-300 bg-indigo-50/40 px-2.5 py-1.5 font-extrabold text-slate-900">
+                <option value="issued" ${isIssued ? 'selected' : ''}>🧾 세금계산서 발행 (VAT 10% 포함 · 기업은행 성현건설)</option>
+                <option value="unissued" ${!isIssued ? 'selected' : ''}>세금계산서 미발행 (VAT 미적용 · 토스뱅크 김승유)</option>
+              </select>
+            </label>
+            <label class="block"><span class="text-[10.5px] font-bold text-slate-600">하자보수 기간</span><input id="v87-f-warranty" type="text" value="12개월" class="mt-0.5 w-full rounded-lg border border-slate-300 px-2.5 py-1.5 font-bold"></label>
+          </div>
+
+          <div class="rounded-xl border border-slate-200 overflow-hidden">
+            <div class="bg-slate-100 px-3 py-1.5 flex items-center justify-between font-extrabold">
+              <span id="v87-ct-sum-label">공종별 계약 금액 내역 (공급가 ${fmtC(supply)}원${isIssued ? ` + VAT ${fmtC(vatAmt)}원 = 총 ${fmtC(totalAmt)}원` : ` · 세금계산서 미발행`})</span>
+              <button type="button" id="v87-ct-add-row" class="rounded bg-slate-900 px-2 py-0.5 text-[10.5px] font-bold text-white">+ 공종 추가</button>
+            </div>
+            <div class="p-2 space-y-1.5">
+              ${ctItems.map((it, i) => `
+                <div class="grid grid-cols-[150px_1fr_115px_24px] gap-1.5 items-center">
+                  <input type="text" data-ct-i="${i}" data-ct-f="name" value="${escC(it.name)}" class="rounded border border-slate-300 px-2 py-1 font-bold" placeholder="공종명">
+                  <input type="text" data-ct-i="${i}" data-ct-f="spec" value="${escC(it.spec)}" class="rounded border border-slate-300 px-2 py-1" placeholder="주요 시공 범위">
+                  <input type="number" step="100000" data-ct-i="${i}" data-ct-f="amount" value="${it.amount}" class="rounded border border-slate-300 px-2 py-1 text-right font-extrabold tabular-nums">
+                  <button type="button" data-ct-del="${i}" class="text-slate-400 hover:text-rose-600 font-bold">✕</button>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <label class="block"><span class="text-[10.5px] font-bold text-slate-600">입금 계좌 (부가세 선택에 따라 자동 기입)</span><input id="v87-f-bank" type="text" value="${escC(defaultBank)}" class="mt-0.5 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-bold text-slate-900"></label>
+            <label class="block"><span class="text-[10.5px] font-bold text-indigo-700">자동 첨부 고객용 현장노트 링크</span><input id="v87-f-note-url" type="text" value="${escC(noteUrl)}" readonly class="mt-0.5 w-full rounded-lg border border-indigo-300 bg-indigo-50 px-2.5 py-1.5 font-bold text-indigo-900"></label>
+          </div>
+
+          <!-- 발주자("갑") · 시공자("을") 서명란 각각 별도 행 분리 -->
+          <div class="space-y-2">
+            <div class="font-extrabold text-slate-900">계약 당사자 정보 및 서명란 (갑·을 각각 별도 행)</div>
+            <div class="rounded-lg border border-slate-300 p-2.5 bg-slate-50/70 grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <div class="sm:col-span-3 text-[11px] font-black text-slate-900">발주자 ("갑")</div>
+              <input id="v87-f-owner-name" type="text" value="${escC(ct.ownerName || '')}" placeholder="성명 / 상호" class="rounded border border-slate-300 bg-white px-2 py-1">
+              <input id="v87-f-owner-phone" type="text" value="${escC(ct.ownerPhone || '')}" placeholder="연락처 (010-...)" class="rounded border border-slate-300 bg-white px-2 py-1">
+              <input id="v87-f-owner-addr" type="text" value="${escC(ct.ownerAddr || '')}" placeholder="발주자 주소" class="rounded border border-slate-300 bg-white px-2 py-1">
+            </div>
+            <div class="rounded-lg border border-slate-300 p-2.5 bg-slate-50/70 grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <div class="sm:col-span-3 text-[11px] font-black text-slate-900">시공자 ("을") — 성현건설 (모노플랜) / 대표 김창성 / 010-4090-3204</div>
+              <input id="v87-f-con-biz" type="text" value="${escC(ct.conBiz || '')}" placeholder="사업자등록번호 (예: 000-00-00000)" class="rounded border border-slate-300 bg-white px-2 py-1 sm:col-span-2">
+              <div class="flex items-center justify-end text-[11px] font-bold text-slate-500">서명 / 날인 (인)</div>
+            </div>
+          </div>
+
+          <label class="block"><span class="text-[10.5px] font-bold text-slate-600">특약사항</span>
+            <textarea id="v87-f-terms" rows="3" class="mt-0.5 w-full rounded-lg border border-slate-300 p-2 text-[11.5px]">${escC(defaultTerms)}</textarea>
+          </label>
+        `;
+
+        body.querySelector('#v87-f-vat')?.addEventListener('change', (e) => {
+          const mode = e.target.value === 'unissued' ? 'unissued' : 'issued';
+          const bankEl = body.querySelector('#v87-f-bank');
+          if (bankEl) bankEl.value = BANK_ACCOUNTS_V88[mode];
+          const termsEl = body.querySelector('#v87-f-terms');
+          if (termsEl && (termsEl.value === DEFAULT_TERMS_V88.issued || termsEl.value === DEFAULT_TERMS_V88.unissued || !termsEl.value.trim())) {
+            termsEl.value = DEFAULT_TERMS_V88[mode];
+          }
+          const sup = ctItems.reduce((s, it) => s + (Number(it.amount) || 0), 0);
+          const lbl = body.querySelector('#v87-ct-sum-label');
+          if (lbl) {
+            const v = mode === 'issued' ? Math.round(sup * 0.1) : 0;
+            lbl.textContent = mode === 'issued'
+              ? `공종별 계약 금액 내역 (공급가 ${fmtC(sup)}원 + VAT ${fmtC(v)}원 = 총 ${fmtC(sup + v)}원)`
+              : `공종별 계약 금액 내역 (공급가 ${fmtC(sup)}원 · 세금계산서 미발행)`;
+          }
+          if (currentCtSite && currentCtSite.contract) {
+            currentCtSite.contract.taxInvoiceMode = mode;
+            currentCtSite.contract.bankInfo = BANK_ACCOUNTS_V88[mode];
+          }
+        });
+        body.querySelector('#v87-ct-add-row')?.addEventListener('click', () => {
+          ctItems.push({ name: '추가 공종', spec: '', amount: 0 });
+          renderContractForm();
+        });
+        body.querySelectorAll('[data-ct-i]').forEach(inp => inp.addEventListener('change', () => {
+          const i = Number(inp.dataset.ctI), f = inp.dataset.ctF;
+          ctItems[i][f] = f === 'amount' ? Math.max(0, Math.round(Number(inp.value) || 0)) : inp.value;
+          renderContractForm();
+        }));
+        body.querySelectorAll('[data-ct-del]').forEach(btn => btn.addEventListener('click', () => {
+          ctItems.splice(Number(btn.dataset.ctDel), 1);
+          renderContractForm();
+        }));
+      }
+
+      window.openContractModalV87 = function (sv) {
+        const bridge = window.__monoplanErpBridge;
+        if (!sv && bridge) sv = bridge.getActiveSurvey();
+        if (!sv) return;
+        currentCtSite = sv;
+        if (!sv.contract) sv.contract = { isSigned: false, actuals: {}, extraSpends: [], invoices: [], payments: [], collapsedTrades: {} };
+
+        if (Array.isArray(sv.customTrades) && sv.customTrades.length) {
+          ctItems = sv.customTrades.map(t => ({ name: t.name, spec: t.memo || '', amount: Number(t.contractAmt) || 0 }));
+        } else if (bridge) {
+          const m = bridge.getSettlementModel(sv);
+          ctItems = m.tradeGroups.filter(g => g.tr.code !== '9999').map(g => ({ name: g.tr.name, spec: `${g.rows.length}개 세부 항목`, amount: g.execSum }));
+        } else {
+          ctItems = [];
+        }
+
+        renderContractForm();
+        const modal = document.getElementById('modal-contract-v87');
+        if (modal) { modal.classList.remove('hidden'); modal.classList.add('flex'); }
+      };
+
+      document.getElementById('btn-close-contract-v87')?.addEventListener('click', () => {
+        const modal = document.getElementById('modal-contract-v87');
+        if (modal) { modal.classList.add('hidden'); modal.classList.remove('flex'); }
+      });
+
+      document.getElementById('v87-ct-print-pdf')?.addEventListener('click', () => {
+        const d = readFormValues();
+        const w = window.open('', '_blank', 'width=900,height=1000');
+        if (!w) { alert('팝업 차단을 해제해 주세요.'); return; }
+        w.document.open();
+        w.document.write(buildPrintableContractHtml(d));
+        w.document.close();
+      });
+
+      document.getElementById('v87-ct-send')?.addEventListener('click', async () => {
+        if (!currentCtSite) return;
+        const d = readFormValues();
+        const supply = d.items.reduce((s, it) => s + (Number(it.amount) || 0), 0);
+        const total = d.addVat ? Math.round(supply * 1.1) : supply;
+
+        // 현장 계약 정보 업데이트 및 고객용 스냅샷 저장 (서명은 고객이 /note에서 완료 시 자동 전환)
+        const vatAmt = d.taxInvoiceMode === 'issued' ? Math.round(supply * 0.1) : 0;
+        const alreadySigned = !!currentCtSite.contract.isSigned && currentCtSite.contract.signatureStatus === 'signed';
+        currentCtSite.contract.isSigned = alreadySigned;
+        currentCtSite.contract.signatureStatus = alreadySigned ? 'signed' : 'pending';
+        currentCtSite.contract.taxInvoiceMode = d.taxInvoiceMode;
+        currentCtSite.contract.signedDate = d.contractDate;
+        currentCtSite.contract.endDate = d.endDate;
+        currentCtSite.contract.contractAmount = supply;
+        currentCtSite.contract.siteAddress = d.siteAddr;
+        currentCtSite.contract.ownerName = d.ownerName;
+        currentCtSite.contract.ownerPhone = d.ownerPhone;
+        currentCtSite.contract.ownerAddr = d.ownerAddr;
+        currentCtSite.contract.conBiz = d.conBiz;
+        currentCtSite.contract.bankInfo = d.bankInfo || BANK_ACCOUNTS_V88[d.taxInvoiceMode];
+        currentCtSite.contract.specialTerms = d.specialTerms;
+        currentCtSite.contract.publicSnapshot = {
+          items: d.items.map(it => ({ name: it.name, spec: it.spec || '', amount: Number(it.amount) || 0 })),
+          supplyTotal: supply,
+          vatAmount: vatAmt,
+          totalAmount: supply + vatAmt,
+          specialTerms: d.specialTerms
+        };
+        if (!currentCtSite.note) currentCtSite.note = { startDate: d.startDate, memo: '', checks: [] };
+        currentCtSite.note.startDate = d.startDate;
+
+        const bridge = window.__monoplanErpBridge;
+        if (bridge) {
+          await bridge.saveToServer(`계약서 발송 (${d.siteName} · ${d.taxInvoiceMode === 'issued' ? '세금계산서 발행' : '미발행'} · ${fmtC(supply + vatAmt)}원)`);
+          bridge.renderAllErp();
+        }
+
+        const msg = [
+          `[성현건설 모노플랜] 공사 계약서 및 현장노트 안내`,
+          `• 공사명: ${d.siteName}`,
+          `• 공사기간: ${d.startDate || '미정'} ~ ${d.endDate || '미정'}`,
+          `• 총 계약금액: ${fmtC(supply + vatAmt)}원 (${d.taxInvoiceMode === 'issued' ? '세금계산서 발행 · VAT 10% 포함' : '세금계산서 미발행'})`,
+          `• 입금계좌: ${d.bankInfo || BANK_ACCOUNTS_V88[d.taxInvoiceMode]}`,
+          '',
+          `[공종별 내역 (공급가액)]`,
+          ...d.items.map((it, i) => `${i + 1}. ${it.name}: ${fmtC(it.amount)}원`),
+          '',
+          `[계약서 확인 · 전자서명 · 공정표 바로가기]`,
+          d.noteUrl
+        ].join('\n');
+        navigator.clipboard?.writeText(msg).catch(() => {});
+
+        alert(`계약서(${d.taxInvoiceMode === 'issued' ? '세금계산서 발행' : '미발행'})와 입금계좌가 서버에 저장되었고,
+고객 발송용 [계약 요약 + 입금계좌 + 고객용 현장노트·전자서명 링크]가 복사되었습니다!
+
+고객이 링크에서 서명·전송하면 관리자노트와 텔레그램으로 즉시 알림이 도착합니다.`);
+      });
+    })();
+  </script>
+
 </body>
 </html>

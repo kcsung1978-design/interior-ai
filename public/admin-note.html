@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>모노플랜 관리자 현장노트 — 실행대비 원가투입 · 거래명세표 누적</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif; background: #f1f5f9; color: #0f172a; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body class="min-h-screen pb-16">
+  <header class="sticky top-0 z-30 border-b border-slate-200 bg-slate-900 text-white">
+    <div class="mx-auto max-w-5xl px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+      <div>
+        <div class="flex items-center gap-2">
+          <h1 class="text-sm sm:text-base font-black">📒 모노플랜 관리자 현장노트</h1>
+          <span class="rounded-full bg-indigo-500 px-2 py-0.5 text-[10px] font-extrabold">ERP 실시간 공유</span>
+        </div>
+        <div id="sync-badge" class="text-[10.5px] text-emerald-300 mt-0.5">잠금 해제 후 서버와 자동 동기화됩니다</div>
+      </div>
+      <div class="flex items-center gap-2">
+        <a href="/?admin=1" class="rounded-lg bg-white/10 hover:bg-white/20 px-2.5 py-1.5 text-[11px] font-bold">🛠️ 관리자 ERP 열기</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-5xl px-4 pt-5 space-y-4">
+    <!-- 잠금 화면 -->
+    <section id="lock-screen" class="mx-auto max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-3">
+      <div class="text-base font-black text-slate-900">🔒 관리자 비밀번호 인증</div>
+      <p class="text-xs text-slate-500">실행예산·실투입 원가·거래명세표 누적 관리 페이지입니다. 관리자 비밀번호를 입력해 주세요.</p>
+      <form id="login-form" class="flex gap-2">
+        <input id="pw-input" type="password" required placeholder="관리자 비밀번호" class="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold" />
+        <button type="submit" class="rounded-xl bg-slate-900 px-4 py-2 text-sm font-extrabold text-white hover:bg-slate-800">열기</button>
+      </form>
+      <div id="login-err" class="hidden text-xs font-bold text-rose-600"></div>
+    </section>
+
+    <!-- 메인 앱 -->
+    <section id="app-screen" class="hidden space-y-4"></section>
+  </main>
+
+  <script>
+    (function () {
+      const esc = (s) => String(s ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+      const fmt = (n) => Math.round(Number(n) || 0).toLocaleString('ko-KR');
+
+      let passcode = sessionStorage.getItem('monoplan_admin_pw') || '';
+      let erpState = null;
+      let activeTab = 'cost';
+      let draftInv = null;
+      let saveTimer = null;
+
+      function setSyncBadge(text, ok = true) {
+        const el = document.getElementById('sync-badge');
+        if (!el) return;
+        el.textContent = text;
+        el.className = `text-[10.5px] mt-0.5 ${ok ? 'text-emerald-300' : 'text-amber-300'}`;
+      }
+
+      async function saveToServer(reason) {
+        setSyncBadge('⏳ 서버 자동 저장 중...', false);
+        try {
+          const res = await fetch('/api/admin-agent', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: 'save_erp_state', passcode, erpState })
+          });
+          if (res.ok) {
+            const t = new Date();
+            setSyncBadge(`✅ 자동 저장 완료 (${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')}) · ${reason || 'ERP 동기화됨'}`, true);
+          } else {
+            setSyncBadge('⚠️ 저장 실패 — 네트워크/비밀번호 확인', false);
+          }
+        } catch (_) {
+          setSyncBadge('⚠️ 오프라인 — 잠시 후 다시 시도해 주세요', false);
+        }
+      }
+
+      function scheduleSave(reason) {
+        clearTimeout(saveTimer);
+        saveTimer = setTimeout(() => saveToServer(reason), 450);
+      }
+
+      function getActiveSurvey() {
+        const list = Array.isArray(erpState?.surveys) ? erpState.surveys : [];
+        return list.find(s => s.id === erpState.activeSurveyId) || list[0] || null;
+      }
+
+      function buildSummary(sv) {
+        if (!sv) return null;
+        if (!sv.contract) sv.contract = { isSigned: false, contractAmount: 0, extraWorkAmount: 0, actuals: {}, extraSpends: [], invoices: [], payments: [], collapsedTrades: {} };
+        const ct = sv.contract;
+        if (!ct.actuals) ct.actuals = {};
+        if (!Array.isArray(ct.extraSpends)) ct.extraSpends = [];
+        if (!Array.isArray(ct.invoices)) ct.invoices = [];
+        if (!Array.isArray(ct.payments)) ct.payments = [];
+        if (!sv.note) sv.note = { startDate: new Date().toISOString().slice(0,10), memo: '', publicNotice: '', checks: [] };
+
+        const trades = Array.isArray(sv.customTrades) && sv.customTrades.length ? sv.customTrades : [];
+        const baseContract = Number(ct.contractAmount) || trades.reduce((s, t) => s + (Number(t.contractAmt) || 0), 0);
+        const finalContract = baseContract + (Number(ct.extraWorkAmount) || 0);
+
+        let execBudget = 0, actualTotal = 0, unpaidTotal = 0;
+        const groups = trades.map(tr => {
+          let gExec = 0, gAct = 0;
+          const rows = (tr.rows || []).map(r => {
+            const eQty = Number(r.execQty) || 0, eUnit = Number(r.execUnit) || 0, eAmt = Math.round(eQty * eUnit);
+            const ov = ct.actuals[r.key] || {};
+            const hasAct = (ov.unitPrice !== undefined && ov.unitPrice !== '') || (ov.qty !== undefined && ov.qty !== '');
+            const aQty = (ov.qty !== undefined && ov.qty !== '') ? Number(ov.qty) : eQty;
+            const aUnit = (ov.unitPrice !== undefined && ov.unitPrice !== '') ? Number(ov.unitPrice) : 0;
+            const aAmt = hasAct ? Math.round(aQty * aUnit) : 0;
+            gExec += eAmt; gAct += aAmt; execBudget += eAmt; actualTotal += aAmt;
+            if (!ov.paid && aAmt > 0) unpaidTotal += aAmt;
+            return { ...r, execAmt: eAmt, actQty: aQty, actUnit: aUnit, actAmt: aAmt, hasAct, paid: !!ov.paid, vendor: ov.vendor !== undefined ? ov.vendor : (r.vendor || '') };
+          });
+          ct.extraSpends.filter(x => x && x.tradeCode === tr.code).forEach(x => {
+            const amt = Math.round(Number(x.amount) || 0);
+            gAct += amt; actualTotal += amt;
+            if (!x.paid && amt > 0) unpaidTotal += amt;
+            rows.push({ key: 'ex_' + x.id, extraId: x.id, rowType: 'extra', name: x.title, unit: x.unit || '식', execQty: 0, execUnit: 0, execAmt: 0, actQty: x.qty || 1, actUnit: x.unitPrice || amt, actAmt: amt, paid: !!x.paid, vendor: x.vendor || '' });
+          });
+          return { code: tr.code, name: tr.name, contractAmt: Number(tr.contractAmt) || 0, execSum: gExec, actSum: gAct, rows };
+        });
+
+        // 미매핑 추가지출
+        const known = new Set(trades.map(t => t.code));
+        const unmapped = ct.extraSpends.filter(x => x && (!x.tradeCode || !known.has(x.tradeCode)));
+        if (unmapped.length) {
+          const sum = unmapped.reduce((s, x) => {
+            const amt = Math.round(Number(x.amount) || 0);
+            actualTotal += amt;
+            if (!x.paid && amt > 0) unpaidTotal += amt;
+            return s + amt;
+          }, 0);
+          groups.push({
+            code: '9999', name: '추가 · 돌발 실투입 지출', contractAmt: 0, execSum: 0, actSum: sum,
+            rows: unmapped.map(x => ({ key: 'ex_' + x.id, extraId: x.id, rowType: 'extra', name: x.title, unit: x.unit || '식', execQty: 0, execUnit: 0, execAmt: 0, actQty: x.qty || 1, actUnit: x.unitPrice || x.amount, actAmt: Math.round(Number(x.amount) || 0), paid: !!x.paid, vendor: x.vendor || '' }))
+          });
+        }
+
+        const projected = groups.reduce((s, g) => s + g.rows.reduce((rs, r) => rs + (r.rowType === 'extra' ? r.actAmt : (r.hasAct ? r.actAmt : r.execAmt)), 0), 0);
+        const profit = finalContract - projected;
+        const marginPct = finalContract > 0 ? Math.round((profit / finalContract) * 1000) / 10 : 0;
+        const paidIn = ct.payments.reduce((s, p) => s + (p.paid ? (Number(p.amount) || 0) : 0), 0);
+        return { ct, trades, groups, finalContract, execBudget, actualTotal, unpaidTotal, profit, marginPct, paidIn };
+      }
+
+      function renderApp() {
+        const el = document.getElementById('app-screen');
+        const sv = getActiveSurvey();
+        if (!sv) {
+          el.innerHTML = `<div class="rounded-2xl bg-white p-6 text-center text-xs text-slate-500">등록된 현장이 없습니다. 관리자 ERP에서 먼저 현장을 추가해 주세요.</div>`;
+          return;
+        }
+        const m = buildSummary(sv);
+        const ct = m.ct;
+        const custUrl = `${location.origin}/note?site=${encodeURIComponent(sv.id)}`;
+
+        const unreadNotifs = Array.isArray(erpState?.notifications)
+          ? erpState.notifications.filter(n => n && !n.read)
+          : [];
+        const taxMode = ct.taxInvoiceMode === 'unissued' ? 'unissued' : 'issued';
+        const isIssued = taxMode === 'issued';
+        const notifHtml = unreadNotifs.length ? `
+          <div class="rounded-2xl border-2 border-emerald-400 bg-emerald-50 p-3.5 shadow-sm space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <div class="text-xs font-black text-emerald-950">🔔 새 계약 체결 완료 알림 (${unreadNotifs.length}건)</div>
+              <button type="button" id="btn-read-all-notifs" class="rounded-lg bg-emerald-700 hover:bg-emerald-800 px-2.5 py-1 text-[11px] font-extrabold text-white">전체 확인 완료</button>
+            </div>
+            <div class="space-y-1.5">
+              ${unreadNotifs.map(n => `
+                <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-white px-3 py-2 text-xs">
+                  <div>
+                    <strong class="text-slate-900">${esc(n.siteName || '현장')}</strong>
+                    <span class="mx-1 text-slate-300">·</span>
+                    <span>서명자 <strong>${esc(n.signerName || '-')}</strong>${n.signerPhone ? ` (${esc(n.signerPhone)})` : ''}</span>
+                    <span class="mx-1 text-slate-300">·</span>
+                    <strong class="text-emerald-700 tabular-nums">${fmt(n.totalAmount)}원</strong>
+                    <span class="ml-1 rounded-full px-1.5 py-0.5 text-[10px] font-extrabold ${n.taxInvoiceMode === 'unissued' ? 'bg-stone-100 text-stone-700' : 'bg-indigo-100 text-indigo-800'}">${n.taxInvoiceMode === 'unissued' ? '미발행' : '🧾 발행'}</span>
+                  </div>
+                  <button type="button" data-read-ntf="${esc(n.id)}" class="rounded-lg border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 px-2.5 py-1 text-[11px] font-bold text-emerald-800">확인 완료</button>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        ` : '';
+
+        el.innerHTML = `
+          ${notifHtml}
+          <!-- 상단 현장 선택 & 고객 링크 복사 -->
+          <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="rounded-full px-2.5 py-0.5 text-[11px] font-extrabold ${ct.isSigned ? 'bg-emerald-600 text-white' : 'bg-amber-100 text-amber-800'}">${ct.isSigned ? '✅ 계약 체결' : '📝 계약 전'}</span>
+              <span class="rounded-full px-2.5 py-0.5 text-[11px] font-extrabold ${isIssued ? 'bg-indigo-100 text-indigo-800' : 'bg-stone-100 text-stone-700'}">${isIssued ? '🧾 발행' : '미발행'}</span>
+              <select id="site-sel" class="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-sm font-extrabold text-slate-900">
+                ${erpState.surveys.map(s => `<option value="${esc(s.id)}" ${s.id === sv.id ? 'selected' : ''}>${(s.contract && s.contract.isSigned) ? '✅ ' : '📝 '}${esc(s.siteName)}</option>`).join('')}
+              </select>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" id="btn-copy-cust" class="rounded-xl bg-indigo-600 hover:bg-indigo-700 px-3 py-1.5 text-xs font-extrabold text-white">🔗 고객용 노트 링크 복사</button>
+              <a href="${esc(custUrl)}" target="_blank" class="rounded-xl border border-slate-300 bg-white hover:bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-700">미리보기</a>
+            </div>
+          </div>
+
+          <!-- 4대 핵심 KPI -->
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+            <div class="rounded-xl border border-slate-200 bg-white p-3">
+              <div class="text-[10.5px] font-semibold text-slate-500">계약 총액 (${isIssued ? 'VAT 별도 · 발행' : '미발행'})</div>
+              <div class="text-base font-black text-slate-900 tabular-nums mt-0.5">${fmt(m.finalContract)}원</div>
+              <div class="text-[10px] text-slate-500 truncate">${esc(ct.bankInfo || (isIssued ? '기업은행 성현건설' : '토스뱅크 김승유'))}</div>
+            </div>
+            <div class="rounded-xl border border-slate-200 bg-white p-3">
+              <div class="text-[10.5px] font-semibold text-slate-500">실행예산 (목표 원가)</div>
+              <div class="text-base font-black text-slate-800 tabular-nums mt-0.5">${fmt(m.execBudget)}원</div>
+            </div>
+            <div class="rounded-xl border border-blue-200 bg-blue-50/50 p-3">
+              <div class="text-[10.5px] font-semibold text-blue-700">누적 실투입 원가</div>
+              <div class="text-base font-black text-blue-900 tabular-nums mt-0.5">${fmt(m.actualTotal)}원</div>
+              <div class="text-[10px] text-slate-600">미지급 ${fmt(m.unpaidTotal)}원</div>
+            </div>
+            <div class="rounded-xl border ${m.profit < 0 ? 'border-rose-300 bg-rose-50' : 'border-emerald-200 bg-emerald-50/60'} p-3">
+              <div class="text-[10.5px] font-semibold ${m.profit < 0 ? 'text-rose-700' : 'text-emerald-800'}">예상 순이익 (${m.marginPct}%)</div>
+              <div class="text-base font-black ${m.profit < 0 ? 'text-rose-700' : 'text-emerald-800'} tabular-nums mt-0.5">${fmt(m.profit)}원</div>
+              <div class="text-[10px] text-slate-600">수금 ${fmt(m.paidIn)}원</div>
+            </div>
+          </div>
+
+          <!-- 탭 -->
+          <div class="flex gap-1.5 rounded-xl bg-white p-1.5 border border-slate-200 overflow-x-auto">
+            <button type="button" data-tab="cost" class="flex-1 whitespace-nowrap rounded-lg px-3 py-2 text-xs font-extrabold ${activeTab==='cost' ? 'bg-slate-900 text-white' : 'text-slate-600'}">💰 실행대비 원가 · 명세표 누적</button>
+            <button type="button" data-tab="cust" class="flex-1 whitespace-nowrap rounded-lg px-3 py-2 text-xs font-extrabold ${activeTab==='cust' ? 'bg-slate-900 text-white' : 'text-slate-600'}">📢 고객 노트 공개 관리</button>
+            <button type="button" data-tab="pay" class="flex-1 whitespace-nowrap rounded-lg px-3 py-2 text-xs font-extrabold ${activeTab==='pay' ? 'bg-slate-900 text-white' : 'text-slate-600'}">💳 기성·수금</button>
+          </div>
+
+          <div id="tab-body" class="space-y-3"></div>
+        `;
+
+        el.querySelector('#btn-read-all-notifs')?.addEventListener('click', () => {
+          if (Array.isArray(erpState.notifications)) {
+            erpState.notifications.forEach(n => { if (n) n.read = true; });
+            saveToServer('계약 완료 알림 전체 확인');
+            renderApp();
+          }
+        });
+        el.querySelectorAll('[data-read-ntf]').forEach(btn => btn.addEventListener('click', () => {
+          const id = btn.getAttribute('data-read-ntf');
+          const target = (erpState.notifications || []).find(n => n && n.id === id);
+          if (target) {
+            target.read = true;
+            saveToServer('계약 완료 알림 확인');
+            renderApp();
+          }
+        }));
+        el.querySelector('#site-sel')?.addEventListener('change', (e) => {
+          erpState.activeSurveyId = e.target.value;
+          draftInv = null;
+          renderApp();
+        });
+        el.querySelector('#btn-copy-cust')?.addEventListener('click', () => {
+          navigator.clipboard?.writeText(custUrl).catch(() => {});
+          alert(`고객용 현장노트 링크가 복사되었습니다!\n${custUrl}`);
+        });
+        el.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => {
+          activeTab = b.dataset.tab;
+          renderApp();
+        }));
+
+        const tb = el.querySelector('#tab-body');
+        if (activeTab === 'cost') renderCostTab(tb, sv, m);
+        else if (activeTab === 'cust') renderCustTab(tb, sv);
+        else renderPayTab(tb, sv, m);
+      }
+
+      function renderCostTab(tb, sv, m) {
+        const ct = m.ct;
+        const tradesList = m.trades.map(t => ({ code: t.code, name: t.name }));
+        tb.innerHTML = `
+          <div class="rounded-2xl border border-emerald-200 bg-emerald-50/50 p-4 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div class="text-xs font-extrabold text-emerald-950">🧾 거래명세표 사진·PDF 올리기 (AI 판독 → 누적 반영)</div>
+                <div class="text-[11px] text-emerald-800">여러 번 올려도 덮어쓰지 않고 공종별 실투입에 자동 누적됩니다.</div>
+              </div>
+              <label class="cursor-pointer rounded-xl bg-emerald-600 hover:bg-emerald-700 px-3.5 py-2 text-xs font-extrabold text-white">
+                📷 사진·파일 업로드
+                <input id="inv-file" type="file" accept="image/*,application/pdf" class="hidden" />
+              </label>
+            </div>
+            <div id="inv-status" class="hidden rounded-lg bg-white px-3 py-2 text-xs font-bold text-emerald-800 border border-emerald-200"></div>
+            ${draftInv ? `
+              <div class="rounded-xl border-2 border-indigo-400 bg-white p-3 space-y-2">
+                <div class="flex items-center justify-between text-xs font-extrabold text-indigo-900">
+                  <span>🔍 검토 후 누적 반영 (${esc(draftInv.fileName)})</span>
+                  <button type="button" id="inv-cancel" class="text-slate-400 hover:text-rose-600">취소 ✕</button>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
+                  <input id="di-vendor" type="text" value="${esc(draftInv.vendor)}" placeholder="거래처명" class="rounded border border-slate-300 px-2 py-1 font-bold" />
+                  <input id="di-date" type="date" value="${esc(draftInv.date)}" class="rounded border border-slate-300 px-2 py-1 font-bold" />
+                  <label class="flex items-center gap-1.5 font-bold"><input id="di-paid" type="checkbox" ${draftInv.paid ? 'checked' : ''} class="accent-emerald-600"> 지급완료</label>
+                </div>
+                <div class="space-y-1">
+                  ${draftInv.items.map((it, i) => `
+                    <div class="grid grid-cols-[1fr_70px_90px_110px_28px] gap-1 items-center text-[11px]">
+                      <input type="text" data-di="${i}" data-df="name" value="${esc(it.name)}" class="rounded border border-slate-200 px-1.5 py-1 font-semibold" />
+                      <input type="number" step="any" data-di="${i}" data-df="qty" value="${it.qty}" class="rounded border border-slate-200 px-1.5 py-1 text-right" />
+                      <input type="number" step="100" data-di="${i}" data-df="unitPrice" value="${it.unitPrice}" class="rounded border border-slate-200 px-1.5 py-1 text-right" />
+                      <select data-di="${i}" data-df="tradeCode" class="rounded border border-slate-200 px-1 py-1 text-[10.5px]">
+                        ${tradesList.map(t => `<option value="${esc(t.code)}" ${it.tradeCode===t.code?'selected':''}>${esc(t.name)}</option>`).join('')}
+                        <option value="">추가/공통</option>
+                      </select>
+                      <button type="button" data-dd="${i}" class="text-slate-400 hover:text-rose-600 font-bold">✕</button>
+                    </div>
+                  `).join('')}
+                </div>
+                <div class="flex justify-end">
+                  <button type="button" id="inv-confirm" class="rounded-lg bg-indigo-600 px-4 py-1.5 text-xs font-extrabold text-white">✅ 실투입에 누적 반영</button>
+                </div>
+              </div>
+            ` : ''}
+            ${ct.invoices.length ? `
+              <div class="text-[11px] bg-white rounded-lg border border-emerald-200 p-2.5 space-y-1">
+                <div class="font-extrabold text-slate-800">누적 이력 (${ct.invoices.length}건)</div>
+                ${ct.invoices.map(inv => `<div class="flex items-center justify-between border-t border-slate-100 pt-1"><span><b>${esc(inv.vendor)}</b> (${esc(inv.date)})</span><span class="font-extrabold text-indigo-800 tabular-nums">${fmt(inv.supplyTotal)}원 <button type="button" data-invdel="${esc(inv.id)}" class="ml-1 text-rose-500">삭제</button></span></div>`).join('')}
+              </div>
+            ` : ''}
+          </div>
+
+          <div class="rounded-2xl border border-slate-200 bg-white overflow-x-auto shadow-sm">
+            <table class="w-full text-xs border-collapse min-w-[680px]">
+              <thead class="bg-slate-100 text-[11px] text-slate-600 border-b border-slate-200">
+                <tr>
+                  <th class="px-3 py-2 text-left">공종 / 하위 자재·항목</th>
+                  <th class="px-2 py-2 text-right">실행 기준</th>
+                  <th class="px-2 py-2 text-right">실수량</th>
+                  <th class="px-2 py-2 text-right">실단가</th>
+                  <th class="px-2 py-2 text-right">실투입 계</th>
+                  <th class="px-2 py-2 text-center">지급</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${m.groups.map(g => `
+                  <tr class="bg-slate-800 text-white font-extrabold">
+                    <td class="px-3 py-2">${esc(g.name)} ${g.contractAmt ? `<span class="ml-1 rounded bg-indigo-500 px-1.5 py-0.5 text-[10px]">계약 ${fmt(g.contractAmt)}</span>` : ''}</td>
+                    <td class="px-2 py-2 text-right tabular-nums">${fmt(g.execSum)}</td>
+                    <td colspan="2"></td>
+                    <td class="px-2 py-2 text-right tabular-nums text-amber-300">${fmt(g.actSum)}</td>
+                    <td></td>
+                  </tr>
+                  ${g.rows.map(r => `
+                    <tr class="border-t border-slate-100 hover:bg-slate-50">
+                      <td class="px-3 py-1.5 pl-5"><div class="font-semibold text-slate-900">└ ${esc(r.name)}</div><div class="text-[10px] text-slate-400">실행 ${r.execQty}${esc(r.unit)} × ${fmt(r.execUnit)}원</div></td>
+                      <td class="px-2 py-1.5 text-right tabular-nums text-slate-600">${fmt(r.execAmt)}</td>
+                      <td class="px-1.5 py-1 text-right"><input type="number" step="0.1" data-k="${esc(r.key)}" data-ex="${esc(r.extraId||'')}" data-f="qty" value="${r.actQty}" class="w-16 rounded border border-slate-300 px-1 py-0.5 text-right tabular-nums"></td>
+                      <td class="px-1.5 py-1 text-right"><input type="number" step="100" data-k="${esc(r.key)}" data-ex="${esc(r.extraId||'')}" data-f="unitPrice" value="${r.actUnit}" class="w-24 rounded border border-slate-300 px-1 py-0.5 text-right tabular-nums font-bold"></td>
+                      <td class="px-2 py-1.5 text-right tabular-nums font-extrabold">${fmt(r.actAmt)}</td>
+                      <td class="px-2 py-1.5 text-center"><input type="checkbox" data-k="${esc(r.key)}" data-ex="${esc(r.extraId||'')}" data-f="paid" ${r.paid?'checked':''} class="h-4 w-4 accent-emerald-600"></td>
+                    </tr>
+                  `).join('')}
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+
+        tb.querySelector('#inv-file')?.addEventListener('change', async (e) => {
+          const file = e.target.files?.[0];
+          if (!file) return;
+          const st = tb.querySelector('#inv-status');
+          st.classList.remove('hidden'); st.textContent = `⏳ '${file.name}' AI 판독 중...`;
+          const base64 = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result||'').split(',')[1]||''); r.onerror = rej; r.readAsDataURL(file); });
+          try {
+            const resp = await fetch('/api/parse-invoice', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fileBase64: base64, mimeType: file.type || 'image/jpeg', fileName: file.name, trades: tradesList }) });
+            const j = await resp.json();
+            if (resp.ok && j.invoice?.items?.length) {
+              draftInv = { fileName: file.name, vendor: j.invoice.vendor || '', date: j.invoice.date || new Date().toISOString().slice(0,10), paid: true, items: j.invoice.items };
+              renderApp();
+            } else {
+              st.textContent = '⚠️ 자동 판독 결과가 없습니다. 다시 시도해 주세요.';
+            }
+          } catch (_) {
+            st.textContent = '⚠️ 판독 요청에 실패했습니다.';
+          }
+        });
+        tb.querySelector('#inv-cancel')?.addEventListener('click', () => { draftInv = null; renderApp(); });
+        tb.querySelector('#di-vendor')?.addEventListener('change', e => { draftInv.vendor = e.target.value; });
+        tb.querySelector('#di-date')?.addEventListener('change', e => { draftInv.date = e.target.value; });
+        tb.querySelector('#di-paid')?.addEventListener('change', e => { draftInv.paid = e.target.checked; });
+        tb.querySelectorAll('[data-di]').forEach(inp => inp.addEventListener('change', () => {
+          const i = Number(inp.dataset.di), f = inp.dataset.df;
+          draftInv.items[i][f] = (f === 'qty' || f === 'unitPrice') ? (Number(inp.value) || 0) : inp.value;
+        }));
+        tb.querySelectorAll('[data-dd]').forEach(btn => btn.addEventListener('click', () => { draftInv.items.splice(Number(btn.dataset.dd), 1); renderApp(); }));
+        tb.querySelector('#inv-confirm')?.addEventListener('click', () => {
+          const invId = 'inv_' + Date.now();
+          const valid = draftInv.items.filter(x => x.name && (Number(x.qty)||0)*(Number(x.unitPrice)||0) > 0);
+          const total = valid.reduce((s, x) => s + Math.round((Number(x.qty)||0)*(Number(x.unitPrice)||0)), 0);
+          ct.invoices.unshift({ id: invId, date: draftInv.date, vendor: draftInv.vendor, fileName: draftInv.fileName, paid: draftInv.paid, supplyTotal: total, itemCount: valid.length });
+          valid.forEach((x, idx) => ct.extraSpends.push({ id: `${invId}_${idx}`, invoiceId: invId, tradeCode: x.tradeCode || '', date: draftInv.date, title: `[명세표] ${x.name}`, qty: x.qty, unit: x.unit || '식', unitPrice: x.unitPrice, amount: Math.round((Number(x.qty)||0)*(Number(x.unitPrice)||0)), vendor: draftInv.vendor, paid: draftInv.paid }));
+          draftInv = null;
+          saveToServer('거래명세표 누적 반영');
+          renderApp();
+        });
+        tb.querySelectorAll('[data-invdel]').forEach(btn => btn.addEventListener('click', () => {
+          const id = btn.dataset.invdel;
+          ct.invoices = ct.invoices.filter(x => x.id !== id);
+          ct.extraSpends = ct.extraSpends.filter(x => x.invoiceId !== id);
+          saveToServer('거래명세표 삭제');
+          renderApp();
+        }));
+        tb.querySelectorAll('[data-k]').forEach(inp => inp.addEventListener('change', () => {
+          const k = inp.dataset.k, f = inp.dataset.f, exId = inp.dataset.ex;
+          if (exId) {
+            const ex = ct.extraSpends.find(x => String(x.id) === exId);
+            if (ex) {
+              if (f === 'paid') ex.paid = inp.checked;
+              else if (f === 'qty') { ex.qty = Number(inp.value) || 0; ex.amount = Math.round(ex.qty * (Number(ex.unitPrice)||0)); }
+              else if (f === 'unitPrice') { ex.unitPrice = Number(inp.value) || 0; ex.amount = Math.round((Number(ex.qty)||1) * ex.unitPrice); }
+            }
+          } else {
+            ct.actuals[k] = ct.actuals[k] || {};
+            ct.actuals[k][f] = f === 'paid' ? inp.checked : (Number(inp.value) || 0);
+          }
+          scheduleSave('실투입 원가 업데이트');
+          renderApp();
+        }));
+      }
+
+      function renderCustTab(tb, sv) {
+        tb.innerHTML = `
+          <div class="rounded-2xl border border-slate-200 bg-white p-4 space-y-3 shadow-sm">
+            <div class="text-xs font-extrabold text-slate-900">고객용 현장노트(<code>/note?site=${esc(sv.id)}</code>)에 표시되는 공개 정보</div>
+            <label class="block text-xs font-bold">착공 예정일
+              <input id="cn-start" type="date" value="${esc(sv.note.startDate || '')}" class="mt-1 rounded-lg border border-slate-300 px-3 py-1.5 text-xs" />
+            </label>
+            <label class="block text-xs font-bold">고객 안내 공지사항 (원가·내부 메모 제외)
+              <textarea id="cn-notice" rows="3" placeholder="예: 12/23 오전 8시 엘리베이터 보양 예정입니다." class="mt-1 w-full rounded-xl border border-slate-300 p-2.5 text-xs">${esc(sv.note.publicNotice || '')}</textarea>
+            </label>
+            <div class="space-y-1.5">
+              <div class="text-xs font-bold">체크리스트 완료 여부</div>
+              ${(sv.note.checks || []).map((c, i) => `
+                <label class="flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs">
+                  <input type="checkbox" data-cn-chk="${i}" ${c.done?'checked':''} class="accent-emerald-600" />
+                  <span>${esc(c.text)}</span>
+                </label>
+              `).join('')}
+            </div>
+          </div>
+        `;
+        tb.querySelector('#cn-start')?.addEventListener('change', e => { sv.note.startDate = e.target.value; scheduleSave('착공일 변경'); });
+        tb.querySelector('#cn-notice')?.addEventListener('change', e => { sv.note.publicNotice = e.target.value; scheduleSave('고객 공지 업데이트'); });
+        tb.querySelectorAll('[data-cn-chk]').forEach(chk => chk.addEventListener('change', () => {
+          sv.note.checks[Number(chk.dataset.cnChk)].done = chk.checked;
+          scheduleSave('체크리스트 업데이트');
+        }));
+      }
+
+      function renderPayTab(tb, sv, m) {
+        tb.innerHTML = `
+          <div class="rounded-2xl border border-slate-200 bg-white p-4 space-y-2 shadow-sm">
+            ${(m.ct.payments || []).map((p, i) => `
+              <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 px-3 py-2 text-xs">
+                <label class="flex items-center gap-2 font-extrabold"><input type="checkbox" data-py="${i}" ${p.paid?'checked':''} class="h-4 w-4 accent-emerald-600" /> ${esc(p.label)}</label>
+                <div class="font-extrabold tabular-nums ${p.paid?'text-emerald-700':'text-slate-700'}">${fmt(p.amount)}원 (${p.paid?'입금완료':'예정'})</div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+        tb.querySelectorAll('[data-py]').forEach(chk => chk.addEventListener('change', () => {
+          m.ct.payments[Number(chk.dataset.py)].paid = chk.checked;
+          scheduleSave('기성 수금 상태 변경');
+          renderApp();
+        }));
+      }
+
+      async function tryLogin(pw) {
+        const res = await fetch('/api/admin-agent', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'get_erp_state', passcode: pw })
+        });
+        const j = await res.json();
+        if (!res.ok) throw new Error(j.error || '비밀번호가 일치하지 않습니다.');
+        passcode = pw;
+        sessionStorage.setItem('monoplan_admin_pw', pw);
+        erpState = j.erpState || { surveys: [], activeSurveyId: '' };
+        document.getElementById('lock-screen').classList.add('hidden');
+        document.getElementById('app-screen').classList.remove('hidden');
+        setSyncBadge('✅ 서버 연결됨 · 변경 시 자동 저장됩니다', true);
+        renderApp();
+      }
+
+      document.getElementById('login-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const errEl = document.getElementById('login-err');
+        errEl.classList.add('hidden');
+        try { await tryLogin(document.getElementById('pw-input').value.trim()); }
+        catch (err) { errEl.textContent = err.message; errEl.classList.remove('hidden'); }
+      });
+
+      if (passcode) {
+        tryLogin(passcode).catch(() => { sessionStorage.removeItem('monoplan_admin_pw'); passcode = ''; });
+      }
+    })();
+  </script>
+</body>
+</html>
