@@ -1746,6 +1746,12 @@
       // 착공 전 준비
       list.push({ stage: 'pre', text: '관리사무소 공사 신고 및 보양 일정 확정', done: false });
       list.push({ stage: 'pre', text: '자재 샘플(타일·필름·도배·마루) 최종 확인', done: false });
+      if (d && Array.isArray(d.expandZones) && d.expandZones.length > 0) {
+        list.push({ stage: 'pre', text: '발코니 확장 방화시설물(방화판·방화유리·갑종방화문) 해당 여부 및 행위허가 확인', done: false });
+      }
+      if (d && (d.islandKitchen || (Array.isArray(d.special) && d.special.some(x => /아일랜드|island/i.test(String(x)))))) {
+        list.push({ stage: 'pre', text: '대면형 아일랜드 주방 개수대·수전 급배수 이설 가능 여부 및 구배 확인', done: false });
+      }
       // 공사 중 검수 (상담 파악 조건 연동)
       if (d && d.boilerReplace) list.push({ stage: 'mid', text: '노후 보일러 연식·배기구 규격 및 콘덴싱 교체 배관 확인', done: false });
       else if (unknown.includes('boilerReplace')) list.push({ stage: 'mid', text: '노후 보일러·에어컨 매립배관 상태 (현장 확인 요청됨)', done: false });
