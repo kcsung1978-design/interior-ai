@@ -12,7 +12,7 @@ export default async function handler(req, res) {
   }
 
   try {
-    const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY);
+    const supabase = createClient(process.env.SUPABASE_URL.trim(), process.env.SUPABASE_SERVICE_ROLE_KEY.trim());
     const { data: adminConfig } = await supabase
       .from('admin_config')
       .select('extra_wood_items')
@@ -57,9 +57,17 @@ export default async function handler(req, res) {
     // 고객 공개 전용 계약 요약 (내부 실행원가·마진·거래처·거래명세표 절대 제외)
     const snap = ct.publicSnapshot && typeof ct.publicSnapshot === 'object' ? ct.publicSnapshot : null;
     const baseAmount = Number(ct.contractAmount) || (Array.isArray(sv.customTrades) ? sv.customTrades.reduce((s, t) => s + (Number(t.contractAmt) || 0), 0) : 0);
+    const stripQty = (s) => String(s || '')
+      .replace(/\s*\([^)]*(?:\d+(?:\.\d+)?\s*(?:㎡|m2|m|mm|cm|평|품|장|본|조|대|개|식|호실|회|박스|포|통|H\s*[\d,]+))[^)]*\)/gi, '')
+      .replace(/\b\d+(?:,\d{3})*(?:\.\d+)?\s*(?:품|대|장|본|조|개|㎡|m2|mm|cm|m|평|식|회|박스|포|통|개소|세부 항목)\b/gi, '')
+      .replace(/\s*\+\s*\+\s*/g, ' + ')
+      .replace(/\s*·\s*·\s*/g, ' · ')
+      .replace(/^\s*[+·,/\-]+\s*|\s*[+·,/\-]+\s*$/g, '')
+      .replace(/\s{2,}/g, ' ')
+      .trim();
     const items = snap && Array.isArray(snap.items) && snap.items.length
-      ? snap.items.map(it => ({ name: String(it.name || ''), spec: String(it.spec || ''), amount: Number(it.amount) || 0 }))
-      : (Array.isArray(sv.customTrades) ? sv.customTrades.map(t => ({ name: String(t.name || ''), spec: String(t.memo || ''), amount: Number(t.contractAmt) || 0 })) : []);
+      ? snap.items.map(it => ({ name: stripQty(it.name) || String(it.name || ''), spec: stripQty(it.spec) || '일식 시공', amount: Number(it.amount) || 0 }))
+      : (Array.isArray(sv.customTrades) ? sv.customTrades.map(t => ({ name: stripQty(t.name) || String(t.name || ''), spec: stripQty(t.memo) || '일식 시공', amount: Number(t.contractAmt) || 0 })) : []);
 
     const supplyTotal = items.length ? items.reduce((s, it) => s + it.amount, 0) : baseAmount;
     const vatAmount = taxMode === 'issued' ? Math.round(supplyTotal * 0.1) : 0;

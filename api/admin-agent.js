@@ -72,8 +72,8 @@ export default async function handler(req, res) {
   }
 
   async function saveCfg(cfg, nextWood) {
-    if (!supabase) return;
-    await supabase.from('admin_config').upsert({
+    if (!supabase) throw new Error('SUPABASE_URL 또는 SUPABASE_SERVICE_ROLE_KEY 환경변수가 설정되지 않았습니다.');
+    const { error } = await supabase.from('admin_config').upsert({
       id: 'default',
       supervision_daily_rate: cfg.supervision_daily_rate ?? 130000,
       turnkey_margin_rate: cfg.turnkey_margin_rate ?? 0.07,
@@ -81,6 +81,7 @@ export default async function handler(req, res) {
       extra_wood_items: nextWood,
       updated_at: new Date().toISOString()
     });
+    if (error) throw new Error('Supabase 저장 오류: ' + (error.message || JSON.stringify(error)));
   }
 
 
@@ -116,13 +117,15 @@ export default async function handler(req, res) {
   if (action === 'get_erp_state') {
     try {
       let erpData = null;
+      let updatedAt = '';
       if (supabase) {
         const cfg = await loadCfg();
         const rawWood = Array.isArray(cfg.extra_wood_items) ? cfg.extra_wood_items : [];
         const entry = rawWood.find(x => x && x.__type === 'erp_v68');
         erpData = entry ? entry.data : null;
+        updatedAt = entry?.updatedAt || cfg.updated_at || '';
       }
-      return res.status(200).json({ ok: true, erpState: erpData });
+      return res.status(200).json({ ok: true, erpState: erpData, updatedAt });
     } catch (err) {
       console.error('get_erp_state error:', err);
       return res.status(500).json({ error: 'ERP 데이터 조회 실패', detail: String(err) });
@@ -132,17 +135,19 @@ export default async function handler(req, res) {
   // v68: Save unified ERP state (73-item catalog overrides, dynamic items/trades, surveys, conditional questions)
   if (action === 'save_erp_state') {
     try {
-      if (supabase && erpState && typeof erpState === 'object') {
-        const cfg = await loadCfg();
-        const rawWood = Array.isArray(cfg.extra_wood_items) ? cfg.extra_wood_items : [];
-        const others = rawWood.filter(x => !(x && x.__type === 'erp_v68'));
-        const nextWood = [...others, { __type: 'erp_v68', data: erpState, updatedAt: new Date().toISOString() }];
-        if (typeof turnkeyMarginRate === 'number' && turnkeyMarginRate >= 0 && turnkeyMarginRate <= 0.5) {
-          cfg.turnkey_margin_rate = turnkeyMarginRate;
-        }
-        await saveCfg(cfg, nextWood);
+      if (!erpState || typeof erpState !== 'object') {
+        return res.status(400).json({ ok: false, error: '저장할 erpState 데이터가 비어 있습니다.' });
       }
-      return res.status(200).json({ ok: true, summary: '단가표·등급·실측·발주 데이터가 서버 DB에 저장되었습니다.' });
+      const cfg = await loadCfg();
+      const rawWood = Array.isArray(cfg.extra_wood_items) ? cfg.extra_wood_items : [];
+      const others = rawWood.filter(x => !(x && x.__type === 'erp_v68'));
+      const savedAt = new Date().toISOString();
+      const nextWood = [...others, { __type: 'erp_v68', data: erpState, updatedAt: savedAt }];
+      if (typeof turnkeyMarginRate === 'number' && turnkeyMarginRate >= 0 && turnkeyMarginRate <= 0.5) {
+        cfg.turnkey_margin_rate = turnkeyMarginRate;
+      }
+      await saveCfg(cfg, nextWood);
+      return res.status(200).json({ ok: true, updatedAt: savedAt, summary: '단가표·등급·실측·발주 데이터가 서버 DB에 저장되었습니다.' });
     } catch (err) {
       console.error('save_erp_state error:', err);
       return res.status(500).json({ error: 'ERP 데이터 저장 실패', detail: String(err) });
