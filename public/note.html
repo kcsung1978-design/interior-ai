@@ -291,18 +291,27 @@
               <h3 class="text-sm font-extrabold text-stone-900">📅 예상 공사 순서 (주말 제외 · ${sched.length}단계)</h3>
             </div>
             <ol class="space-y-2">
-              ${sched.map((s, idx) => `
-                <li class="flex items-center justify-between gap-3 rounded-xl border border-stone-200 bg-stone-50/50 px-3.5 py-2.5">
-                  <div class="flex items-center gap-2.5 min-w-0">
-                    <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-stone-900 text-[11px] font-extrabold text-white">${idx + 1}</span>
-                    <div class="text-xs font-extrabold text-stone-900 truncate">${esc(s.name)}</div>
-                  </div>
-                  <div class="text-right shrink-0">
-                    <div class="text-[11.5px] font-extrabold text-indigo-700 tabular-nums">${s.endLabel ? `${s.startLabel} ~ ${s.endLabel}` : s.startLabel}</div>
-                    <div class="text-[10px] text-stone-400">${s.days || 2}일 예상</div>
-                  </div>
-                </li>
-              `).join('')}
+              ${(() => {
+                const totD = sched.reduce((sum, x) => sum + (Number(x.days) || 2), 0) || 1;
+                return sched.map((s, idx) => {
+                  const pct = Math.max(8, Math.round(((Number(s.days) || 2) / totD) * 100));
+                  return `
+                    <li class="rounded-xl border border-stone-200 bg-stone-50/50 px-3.5 py-2.5 space-y-1.5">
+                      <div class="flex items-center justify-between gap-3">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                          <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-stone-900 text-[11px] font-extrabold text-white">${idx + 1}</span>
+                          <div class="text-xs font-extrabold text-stone-900 truncate">${esc(s.name)}</div>
+                        </div>
+                        <div class="text-right shrink-0">
+                          <div class="text-[11.5px] font-extrabold text-indigo-700 tabular-nums">${s.endLabel ? `${s.startLabel} ~ ${s.endLabel}` : s.startLabel}</div>
+                          <div class="text-[10px] text-stone-400">${s.days || 2}일 예상</div>
+                        </div>
+                      </div>
+                      <div class="h-1.5 w-full rounded-full bg-stone-200/70 overflow-hidden"><div class="h-full rounded-full bg-indigo-500" style="width:${pct}%"></div></div>
+                    </li>
+                  `;
+                }).join('');
+              })()}
             </ol>
           </div>
 

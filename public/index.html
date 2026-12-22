@@ -980,7 +980,7 @@
         <div id="admin-questions-panel" class="hidden rounded-xl border-2 border-amber-200 bg-amber-50/40 p-3 space-y-2.5">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <div class="text-xs font-extrabold text-amber-950">✏️ 고객 상담 챗봇 질문·안내 문구 편집 (10단계)</div>
+              <div class="text-xs font-extrabold text-amber-950">✏️ 고객 상담 챗봇 질문·안내 문구 편집 (12단계)</div>
               <div class="text-[10px] text-slate-600 mt-0.5">단계별 제목, AI 질문 문구, 하단 팁을 직접 고친 뒤 <strong>[💾 상담 질문 저장·즉시 반영]</strong>을 누르면 고객 화면에 바로 적용됩니다.</div>
             </div>
             <button id="btn-close-questions-panel" type="button" class="rounded-lg border border-slate-300 bg-white px-2 py-1 text-[11px] font-semibold text-slate-600 hover:bg-slate-100">접기</button>
@@ -1391,7 +1391,7 @@
         </div>
         <div id="survey-schedule-preview" class="hidden rounded-xl border border-indigo-200 bg-indigo-50/70 p-2.5 text-[11px] text-indigo-950 space-y-1.5"></div>
         <label class="block space-y-1.5 rounded-xl border-2 border-amber-300 bg-amber-50/50 p-3">
-          <span class="block font-extrabold text-amber-950">⭐ 공사할 때 가장 신경 쓰이거나 꼭 챙겨야 할 점</span>
+          <span class="block font-extrabold text-amber-950">⭐ 특별히 중점을 두고 싶은 부분</span>
           <textarea id="survey-memo" rows="3" placeholder="예: 결로·단열 꼼꼼히, 아기 있어서 친환경 자재, 욕실 배수·물매, 수납 최대한" class="w-full rounded-xl border border-amber-300 bg-white px-3 py-2 text-xs focus:border-amber-700 focus:outline-none"></textarea>
           <span class="block text-[10.5px] text-amber-800">쉼표(,)나 줄바꿈으로 적으시면 내 현장노트 체크리스트 맨 위에 각각 자동 등록됩니다.</span>
         </label>
@@ -1703,7 +1703,78 @@
       try { localStorage.setItem('interior_admin_config_v1', JSON.stringify(adminConfig)); } catch (e) {}
     }
 
+    function parseNaturalDateV97(txt) {
+      const s = String(txt || '').trim();
+      if (!s || /미정|아직|모르|건너뛰|패스|협의/.test(s)) return '';
+      const iso = s.match(/(\d{4})[-./년\s]+(\d{1,2})[-./월\s]+(\d{1,2})/);
+      if (iso) {
+        return `${iso[1]}-${String(iso[2]).padStart(2,'0')}-${String(iso[3]).padStart(2,'0')}`;
+      }
+      const md = s.match(/(\d{1,2})\s*월\s*(\d{1,2})\s*일?/);
+      if (md) {
+        const now = new Date();
+        let yr = now.getFullYear();
+        const mo = Number(md[1]);
+        const da = Number(md[2]);
+        const cand = new Date(yr, mo - 1, da);
+        if (cand < new Date(now.getFullYear(), now.getMonth(), now.getDate() - 3)) yr += 1;
+        return `${yr}-${String(mo).padStart(2,'0')}-${String(da).padStart(2,'0')}`;
+      }
+      const ms = s.match(/(\d{1,2})\s*월\s*(초|중순|말)?/);
+      if (ms) {
+        const now = new Date();
+        let yr = now.getFullYear();
+        const mo = Number(ms[1]);
+        const da = ms[2] === '중순' ? 15 : ms[2] === '말' ? 25 : 5;
+        const cand = new Date(yr, mo - 1, da);
+        if (cand < new Date(now.getFullYear(), now.getMonth(), now.getDate() - 3)) yr += 1;
+        return `${yr}-${String(mo).padStart(2,'0')}-${String(da).padStart(2,'0')}`;
+      }
+      return '';
+    }
+
+    function buildAutoChecklistV97(d) {
+      const unknown = Array.isArray(d && d.unknownChecks) ? d.unknownChecks : [];
+      const list = [];
+      const focusRaw = String((d && d.focusNote) || '').trim();
+      if (focusRaw && !/없음|없어|딱히|괜찮|건너뛰|패스/.test(focusRaw)) {
+        focusRaw.split(/[,\n]+/).map(x => x.trim()).filter(Boolean).slice(0, 10).forEach(text => {
+          list.push({ stage: 'focus', text, done: false });
+        });
+      }
+      // 착공 전 준비
+      if (d && d.liftCondition === 'ladder_check') list.push({ stage: 'pre', text: '사다리차·계단 양중 가능 여부 및 관리실 주차 시간 확인', done: false });
+      else if (d && d.liftCondition === 'unknown') list.push({ stage: 'pre', text: '엘리베이터 크기·양중 조건 현장 확인 필요', done: false });
+      else list.push({ stage: 'pre', text: '엘리베이터 양중 보양 및 관리실 작업 신고 일정 확인', done: false });
+      list.push({ stage: 'pre', text: '자재 샘플(타일·필름·도배·마루) 최종 확인', done: false });
+      // 공사 중 검수 (상담 파악 조건 연동)
+      if (d && d.boilerReplace) list.push({ stage: 'mid', text: '노후 보일러 연식·배기구 규격 및 콘덴싱 교체 배관 확인', done: false });
+      else if (unknown.includes('boilerReplace')) list.push({ stage: 'mid', text: '노후 보일러·에어컨 매립배관 상태 (현장 확인 요청됨)', done: false });
+      if (d && d.acPipeFlush) list.push({ stage: 'mid', text: '에어컨 매립배관 질소 브로잉·기밀 테스트 일정 조율', done: false });
+      if (d && (Number(d.concreteOutletCount) || 0) > 0) list.push({ stage: 'mid', text: `콘크리트 벽면 콘센트·스위치 까대기 위치 확인 (${d.concreteOutletCount}개소)`, done: false });
+      if (d && d.age !== '10년 미만' && d.floorSanding) list.push({ stage: 'mid', text: '기존 마루 본드 제거 및 바닥 샌딩·평탄화 범위 확인', done: false });
+      else if (d && d.age !== '10년 미만' && unknown.includes('floorSanding')) list.push({ stage: 'mid', text: '마루 철거 후 바닥 샌딩·평탄화 필요 여부 (현장 확인 요청됨)', done: false });
+      if (d && Array.isArray(d.expandZones) && d.expandZones.length > 0) {
+        if (Number(d.turningDoorCount || 0) > 0) list.push({ stage: 'mid', text: `발코니 연결 터닝도어 ${d.turningDoorCount}개소 위치·단열 가벽 실측`, done: false });
+        else if (unknown.includes('turningDoor')) list.push({ stage: 'mid', text: '확장부 비확장 구간 터닝도어 필요 여부 (현장 확인 요청됨)', done: false });
+      }
+      if (d && d.gasPipeRemoval) list.push({ stage: 'mid', text: '인덕션 전환 시 도시가스 배관 절단·폐전(도시가스 고객센터 접수 일정)', done: false });
+      if (d && d.dishwasherReform) list.push({ stage: 'mid', text: '식기세척기 600mm 빌트인 하부장 규격 및 급·배수 분기 위치 확인', done: false });
+      else if (unknown.includes('kitchenAppliance')) list.push({ stage: 'mid', text: '가스배관 정리·식기세척기장 리폼 여부 (현장 확인 요청됨)', done: false });
+      if (!list.some(x => x.stage === 'mid')) {
+        list.push({ stage: 'mid', text: '철거 후 벽체·바닥·배관 누수 및 단열 상태 점검', done: false });
+        list.push({ stage: 'mid', text: '목공 수직·수평 및 전기 콘센트 위치 최종 확인', done: false });
+      }
+      // 마감·준공 점검
+      list.push({ stage: 'post', text: '조명·도기·수전·가구 작동 및 실리콘 마감 확인', done: false });
+      list.push({ stage: 'post', text: '입주청소 완료 후 고객 동행 하자 점검', done: false });
+      return list;
+    }
+
     const INITIAL_DATA = {
+      desiredDateMode: 'start',
+      desiredDate: '',
+      focusNote: '',
       complexName: '',
       bayType: '3bay',
       sashCount: 6,
@@ -2225,6 +2296,40 @@
     }
 
     const QUESTIONS = [
+      {
+        id: 'q_schedule',
+        title: '희망 일정',
+        botText: '안녕하세요! 모노플랜 AI 표준견적 실장입니다 😊\n먼저 **희망하시는 착공일이나 입주일**을 알려주세요. 일정에 맞춰 예상 공정표를 바로 계산해 드릴게요! (예: "2월 1일 착공", "3월 15일 입주", 아직 미정이면 아래에서 건너뛰셔도 됩니다.)',
+        tip: '착공일 기준 또는 입주일 기준(주말 제외 20영업일 자동 역산)으로 예상 공정표와 현장 체크리스트가 자동 생성됩니다.',
+        groups: [
+          {
+            label: '일정 기준',
+            options: [
+              { label: '착공일 기준', isSelected: (d) => (d.desiredDateMode || 'start') === 'start', apply: (d) => { d.desiredDateMode = 'start'; } },
+              { label: '입주일 기준(역산)', isSelected: (d) => d.desiredDateMode === 'movein', apply: (d) => { d.desiredDateMode = 'movein'; } },
+              { label: '아직 미정(건너뛰기)', isSelected: (d) => !d.desiredDate && d.desiredDateSkipped, apply: (d) => { d.desiredDate = ''; d.desiredDateSkipped = true; } }
+            ]
+          },
+          {
+            label: '빠른 일정 선택 (선택사항)',
+            options: [
+              { label: '1개월 뒤', isSelected: () => false, apply: (d) => { const x = new Date(); x.setMonth(x.getMonth()+1); d.desiredDate = `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`; d.desiredDateSkipped = false; } },
+              { label: '2개월 뒤', isSelected: () => false, apply: (d) => { const x = new Date(); x.setMonth(x.getMonth()+2); d.desiredDate = `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`; d.desiredDateSkipped = false; } },
+              { label: '3개월 뒤', isSelected: () => false, apply: (d) => { const x = new Date(); x.setMonth(x.getMonth()+3); d.desiredDate = `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`; d.desiredDateSkipped = false; } }
+            ]
+          }
+        ],
+        summaryText: (d) => d.desiredDate ? `${d.desiredDateMode === 'movein' ? '입주일 기준' : '착공일 기준'} · ${d.desiredDate}` : '일정 협의·미정',
+        parseText: (txt, d) => {
+          if (txt.includes('입주')) d.desiredDateMode = 'movein';
+          else if (txt.includes('착공')) d.desiredDateMode = 'start';
+          const parsed = parseNaturalDateV97(txt);
+          if (parsed) { d.desiredDate = parsed; d.desiredDateSkipped = false; }
+          else if (/미정|아직|모르|건너뛰|패스|협의/.test(txt)) { d.desiredDate = ''; d.desiredDateSkipped = true; }
+          return true;
+        },
+        cats: []
+      },
       {
         id: 'q1',
         title: '거주 형태 & 평형',
@@ -2822,6 +2927,28 @@
           return true;
         },
         cats: ['700', '800']
+      },
+      {
+        id: 'q_focus',
+        title: '특별히 중점 두고 싶은 부분',
+        botText: '마지막으로, 이번 공사에서 **특별히 중점을 두고 싶은 부분**이 있으신가요?\n아래 채팅창에 편하게 적어주시면, 앞서 파악한 현장 조건과 함께 **나만의 체크리스트**로 자동 정리해 현장노트까지 연동해 드릴게요! (예: "결로·단열 꼼꼼히, 아기 있어서 친환경 자재, 수납 최대한")',
+        tip: '쉼표(,)나 줄바꿈으로 여러 가지를 적으셔도 됩니다. 없으면 "없음" 또는 건너뛰기를 눌러주세요.',
+        groups: [
+          {
+            label: '선택',
+            options: [
+              { label: '특별한 중점 사항 없음(건너뛰기)', isSelected: (d) => d.focusNote === '', apply: (d) => { d.focusNote = ''; } }
+            ]
+          }
+        ],
+        summaryText: (d) => d.focusNote ? `중점: ${d.focusNote}` : '특별한 중점 사항 없음',
+        parseText: (txt, d) => {
+          const t = String(txt || '').trim();
+          if (!t || /없음|없어|딱히|괜찮|건너뛰|패스/.test(t)) d.focusNote = '';
+          else d.focusNote = t;
+          return true;
+        },
+        cats: []
       }
     ];
 
@@ -7070,6 +7197,13 @@
       const cmp = typeof computeComparison === 'function' ? computeComparison() : null;
       const turnkeyTxt = cmp ? `${Math.round(cmp.finalTurnkey / 10000).toLocaleString()}만 원` : '';
       const selfTxt = cmp ? `${Math.round(cmp.finalHalfSelf / 10000).toLocaleString()}만 원` : '';
+      const _sm = document.getElementById('survey-date-mode');
+      const _sd = document.getElementById('survey-date');
+      const _memo = document.getElementById('survey-memo');
+      if (_sm && data.desiredDateMode) _sm.value = data.desiredDateMode;
+      if (_sd && data.desiredDate && !_sd.value) _sd.value = data.desiredDate;
+      if (_memo && data.focusNote && !_memo.value) _memo.value = data.focusNote;
+      if (_sd && _sd.value && typeof computeSurveyPreviewV94 === 'function') computeSurveyPreviewV94(_sd.value);
       document.getElementById('survey-quote-snapshot').textContent =
         `확인한 견적 조건: ${data.complexName || data.housingType} ${data.pyeong}평 · 반셀프 ${selfTxt} / 턴키 ${turnkeyTxt}`;
       document.getElementById('survey-pyeong').value = `${data.pyeong}평`;
@@ -7721,7 +7855,7 @@
 
       function loadPostcodeScriptV93() {
         return new Promise((resolve, reject) => {
-          if (window.daum && window.daum.Postcode) return resolve();
+          if ((window.kakao && window.kakao.Postcode) || (window.daum && window.daum.Postcode)) return resolve();
           const exist = document.getElementById('daum-postcode-script-v93');
           if (exist) {
             exist.addEventListener('load', () => resolve());
@@ -7730,7 +7864,7 @@
           }
           const sc = document.createElement('script');
           sc.id = 'daum-postcode-script-v93';
-          sc.src = 'https://t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js';
+          sc.src = 'https://t1.kakaocdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js';
           sc.onload = () => resolve();
           sc.onerror = () => reject(new Error('주소 검색 스크립트 로드 실패'));
           document.head.appendChild(sc);
@@ -7756,7 +7890,8 @@
           await loadPostcodeScriptV93();
           embed.innerHTML = '';
           wrap.classList.remove('hidden');
-          new window.daum.Postcode({
+          const PostcodeCls = (window.kakao && window.kakao.Postcode) || window.daum.Postcode;
+          new PostcodeCls({
             oncomplete: function(data) {
               let addr = data.userSelectedType === 'R' ? data.roadAddress : data.jibunAddress;
               let extra = '';
@@ -7827,12 +7962,12 @@
           })(),
           targetMoveInDate: (document.getElementById('survey-date-mode')?.value === 'movein') ? document.getElementById('survey-date').value : '',
           memo: document.getElementById('survey-memo').value.trim(),
-          focusChecks: document.getElementById('survey-memo').value
-            .split(/[,\n]+/)
-            .map(x => x.trim())
-            .filter(Boolean)
-            .slice(0, 10)
-            .map(text => ({ text, done: false, stage: 'focus' })),
+          focusChecks: (() => {
+            const memoVal = document.getElementById('survey-memo').value.trim();
+            data.focusNote = memoVal;
+            const auto = typeof buildAutoChecklistV97 === 'function' ? buildAutoChecklistV97(data) : [];
+            return auto;
+          })(),
           finalTurnkey: comp.finalTurnkey,
           finalHalfSelf: comp.finalHalfSelf,
           turnkeyText: typeof fmtWon === 'function' ? fmtWon(comp.finalTurnkey) : `${comp.finalTurnkey}원`,
@@ -12922,33 +13057,101 @@
         if (d.dishwasherReform) checks.push('식기세척기 600mm 빌트인 하부장 규격 및 급·배수 분기 위치 확인');
         if (unknown.includes('kitchenAppliance')) checks.push('가스배관 정리·식기세척기장 리폼 여부 (현장 확인 요청됨)');
 
+        // Sync date/mode with chatbot data
+        const activeMode = d.desiredDateMode || 'start';
+        const activeDate = d.desiredDate || '';
+        let startObj = null;
+        if (activeDate && typeof calcEstimatedStartV95 === 'function') {
+          startObj = calcEstimatedStartV95(activeDate, activeMode);
+        }
+        const wdaysN = ['일','월','화','수','목','금','토'];
+        const fmtN = (dt) => `${dt.getMonth()+1}/${dt.getDate()}(${wdaysN[dt.getDay()]})`;
+        const skipWkN = (dt) => { while (dt.getDay() === 0 || dt.getDay() === 6) dt.setDate(dt.getDate() + 1); };
+        const dayMap = { '철거·보양': 2, '설비·배관': 2, '창호·확장': 2, '목공·가벽': 4, '전기·조명': 2, '욕실·타일': 4, '필름·도장': 2, '도배·바닥': 4, '가구·마무리': 2 };
+        const curN = startObj ? new Date(startObj) : null;
+        const datedSteps = steps.map(st => {
+          const days = dayMap[st.name] || 2;
+          if (!curN) return { ...st, days, dateLabel: '일정 입력 시 계산' };
+          skipWkN(curN);
+          const sd = new Date(curN);
+          let rem = days - 1;
+          while (rem > 0) { curN.setDate(curN.getDate() + 1); skipWkN(curN); rem--; }
+          const ed = new Date(curN);
+          curN.setDate(curN.getDate() + 1);
+          return { ...st, days, dateLabel: `${fmtN(sd)} ~ ${fmtN(ed)}` };
+        });
+        const totalDaysN = datedSteps.reduce((sum, x) => sum + x.days, 0) || 1;
+        const endSummary = curN ? fmtN(new Date(curN.getTime() - 86400000)) : '';
+        const autoChecks = typeof buildAutoChecklistV97 === 'function' ? buildAutoChecklistV97(d) : [];
+        const stageDefs = [
+          { key: 'focus', label: '⭐ 고객 중점 사항', cls: 'border-amber-300 bg-amber-50/70' },
+          { key: 'pre', label: '📋 착공 전 준비', cls: 'border-stone-200 bg-stone-50/60' },
+          { key: 'mid', label: '🔨 공사 중 검수', cls: 'border-indigo-200 bg-indigo-50/30' },
+          { key: 'post', label: '✨ 마감·준공 점검', cls: 'border-emerald-200 bg-emerald-50/40' }
+        ];
+
         const scopeLine = py > 0
           ? `${py}평형 · ${d.mode || '전체 올수리'} · ${d.age || '연식 확인 전'}`
           : '평형을 먼저 선택하시면 맞춤 체크리스트가 더 정확해집니다.';
 
         return `
-          <div class="rounded-xl bg-stone-50 border border-stone-200 p-3">
-            <div class="text-[11px] font-bold text-stone-500">적용 기준</div>
-            <div class="text-sm font-extrabold text-stone-900 mt-0.5">${escN(scopeLine)}</div>
+          <div class="rounded-xl bg-stone-50 border border-stone-200 p-3 space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div class="text-[11px] font-bold text-stone-500">적용 기준</div>
+                <div class="text-sm font-extrabold text-stone-900 mt-0.5">${escN(scopeLine)}</div>
+              </div>
+              <div class="flex items-center gap-1.5 text-[11px]">
+                <select onchange="if(typeof data!=='undefined'){data.desiredDateMode=this.value;if(typeof renderCustomerNoteBody==='function'){document.getElementById('monoplan-note-body').innerHTML=renderCustomerNoteBody();}}" class="rounded-lg border border-stone-300 bg-white px-2 py-1 font-bold text-stone-700">
+                  <option value="start" ${activeMode==='start'?'selected':''}>착공일 기준</option>
+                  <option value="movein" ${activeMode==='movein'?'selected':''}>입주일 기준(역산)</option>
+                </select>
+                <input type="date" value="${escN(activeDate)}" onchange="if(typeof data!=='undefined'){data.desiredDate=this.value;if(typeof renderCustomerNoteBody==='function'){document.getElementById('monoplan-note-body').innerHTML=renderCustomerNoteBody();}}" class="rounded-lg border border-stone-300 bg-white px-2 py-1 font-bold text-stone-800" />
+              </div>
+            </div>
+            ${startObj ? `<div class="text-[11px] font-extrabold text-indigo-700">📅 ${activeMode==='movein' ? `착공 권장일 ${fmtN(startObj)} → 준공 예상 ${endSummary}` : `착공 예정 ${fmtN(startObj)} → 준공 예상 ${endSummary}`} (주말 제외 · 총 ${totalDaysN}일)</div>` : '<div class="text-[11px] text-stone-500">위 날짜를 고르면 아래 공정별 예상 일정(주말 제외)이 자동 계산됩니다.</div>'}
           </div>
           <div>
-            <div class="font-extrabold text-stone-900 mb-2">예상 공사 순서 (${steps.length}단계)</div>
+            <div class="font-extrabold text-stone-900 mb-2">📅 예상 공정표 (${datedSteps.length}단계 · 주말 제외)</div>
             <ol class="space-y-1.5">
-              ${steps.map((s, idx) => `
-                <li class="flex items-start gap-2.5 rounded-lg border border-stone-100 bg-white px-3 py-2">
-                  <span class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-stone-900 text-[10px] font-extrabold text-white">${idx + 1}</span>
-                  <div><div class="font-bold text-stone-900">${escN(s.name)}</div><div class="text-[11px] text-stone-500">${escN(s.desc)}</div></div>
-                </li>
-              `).join('')}
+              ${datedSteps.map((s, idx) => {
+                const pct = Math.max(8, Math.round((s.days / totalDaysN) * 100));
+                return `
+                  <li class="rounded-lg border border-stone-200 bg-white px-3 py-2 space-y-1">
+                    <div class="flex items-start justify-between gap-2">
+                      <div class="flex items-start gap-2 min-w-0">
+                        <span class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-stone-900 text-[10px] font-extrabold text-white">${idx + 1}</span>
+                        <div class="min-w-0"><div class="font-bold text-stone-900">${escN(s.name)}</div><div class="text-[10.5px] text-stone-500">${escN(s.desc)}</div></div>
+                      </div>
+                      <div class="text-right shrink-0">
+                        <div class="text-[11px] font-extrabold text-indigo-700 tabular-nums">${escN(s.dateLabel)}</div>
+                        <div class="text-[10px] text-stone-400">${s.days}일 예상</div>
+                      </div>
+                    </div>
+                    <div class="h-1.5 w-full rounded-full bg-stone-100 overflow-hidden"><div class="h-full rounded-full bg-indigo-500" style="width:${pct}%"></div></div>
+                  </li>
+                `;
+              }).join('')}
             </ol>
           </div>
-          <div>
-            <div class="font-extrabold text-stone-900 mb-2">현장 실측 때 꼭 확인할 항목</div>
-            <ul class="space-y-1.5">
-              ${checks.map(c => `<li class="flex items-start gap-2 rounded-lg bg-amber-50/70 border border-amber-200/70 px-3 py-2 text-[11px] text-stone-800"><span>☑️</span><span>${escN(c)}</span></li>`).join('')}
-            </ul>
-          </div>
-        `;
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <div class="font-extrabold text-stone-900">⬜ 맞춤 현장 체크리스트 (전원 미완료)</div>
+              <span class="text-[10.5px] font-bold text-stone-500">상담 조건 + 중점 사항 자동 연동</span>
+            </div>
+            ${stageDefs.map(st => {
+              const items = autoChecks.filter(x => x.stage === st.key);
+              if (!items.length) return '';
+              return `
+                <div class="rounded-xl border ${st.cls} p-2.5 space-y-1">
+                  <div class="text-[11px] font-extrabold text-stone-800">${st.label} (${items.length}건)</div>
+                  <ul class="space-y-1">
+                    ${items.map(c => `<li class="flex items-start gap-2 rounded-lg bg-white border border-white px-2.5 py-1.5 text-[11px] text-stone-800"><span>⬜</span><span>${escN(c.text)}</span></li>`).join('')}
+                  </ul>
+                </div>
+              `;
+            }).join('')}
+          </div>        `;
       }
 
       function renderAdminNoteBody() {
