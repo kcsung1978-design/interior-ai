@@ -13497,6 +13497,7 @@
           <div class="text-[10.5px] text-indigo-800">※ 수정 내용은 ERP·관리자 노트(<code>/admin-note</code>)·고객용 현장노트(<code>/note</code>)에 동시 반영됩니다.</div>
         </div>
 <div class="flex flex-wrap items-center gap-2">
+          <button id="v102-ct-preview-btn" type="button" onclick="openCtPreviewV102()" class="rounded-xl bg-slate-900 hover:bg-slate-800 px-4 py-2 text-xs font-extrabold text-white shadow-sm">👁️ 계약서 미리보기 · 확인</button>
           <button id="v87-ct-print-pdf" type="button" class="rounded-xl border border-slate-300 bg-white hover:bg-slate-100 px-3.5 py-2 text-xs font-extrabold text-slate-800">🖨️ 계약서 인쇄 · PDF 저장</button>
           <button id="v87-ct-send" type="button" class="rounded-xl bg-indigo-600 hover:bg-indigo-700 px-4 py-2 text-xs font-extrabold text-white shadow-sm">📤 고객에게 전송하기 (계약 체결 · 노트 동시 발송)</button>
         </div>
@@ -13797,7 +13798,7 @@
         box.innerHTML = (rows.length ? rows.map((p, i) => `
           <div class="grid grid-cols-12 items-center gap-1.5 rounded-lg border border-white bg-white px-2 py-1.5 text-[11px]">
             <input type="text" value="${String(p.label || '').replace(/"/g,'&quot;')}" onchange="onCtPayLabelChangeV101(${i}, this.value)" placeholder="예: 계약금 (30%)" class="col-span-4 rounded border border-slate-300 px-1.5 py-1 font-bold" />
-            <input type="date" value="${String(p.dueDate || '')}" onchange="currentCtSite.contract.payments[${i}].dueDate=this.value" class="col-span-3 rounded border border-slate-300 px-1 py-1" />
+            <input type="text" value="${String(p.dueDate || '').replace(/"/g,'&quot;')}" placeholder="날짜·시기 입력" onchange="currentCtSite.contract.payments[${i}].dueDate=this.value.trim()" class="col-span-3 rounded border border-slate-300 px-1.5 py-1" />
             <input type="number" value="${Number(p.amount) || 0}" onchange="currentCtSite.contract.payments[${i}].amount=Number(this.value)||0;renderCtPayRowsV100();" class="col-span-4 rounded border border-slate-300 px-1.5 py-1 text-right font-extrabold tabular-nums" />
             <button type="button" onclick="currentCtSite.contract.payments.splice(${i},1);renderCtPayRowsV100();" class="col-span-1 rounded py-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600">✕</button>
           </div>
@@ -13824,6 +13825,64 @@
         renderCtPayRowsV100();
       };
 
+      window.closeCtPreviewV102 = function() {
+        const m = document.getElementById('modal-contract-preview-v102');
+        if (!m) return;
+        m.classList.add('hidden');
+        m.classList.remove('flex');
+      };
+
+      window.openCtPreviewV102 = function() {
+        const m = document.getElementById('modal-contract-preview-v102');
+        const body = document.getElementById('v102-ct-preview-body');
+        if (!m || !body || typeof readFormValues !== 'function') return;
+        const d = readFormValues();
+        const esc = (x) => String(x || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+        const supply = (d.items || []).reduce((s, it) => s + (Number(it.amount) || 0), 0);
+        const isIssued = d.taxInvoiceMode !== 'unissued';
+        const vat = isIssued ? Math.round(supply * 0.1) : 0;
+        const total = supply + vat;
+        const pays = (currentCtSite && currentCtSite.contract && Array.isArray(currentCtSite.contract.payments)) ? currentCtSite.contract.payments : [];
+        body.innerHTML = `
+          <div class="text-center border-b border-slate-200 pb-3">
+            <div class="text-base font-black text-slate-900">인테리어 공사 표준 도급계약서</div>
+            <div class="text-[11px] text-slate-500 mt-0.5">${esc(d.siteName || '현장')} · 작성일 ${esc(d.contractDate || '')}</div>
+          </div>
+          <div class="grid grid-cols-2 gap-2 rounded-xl bg-slate-50 p-3 text-[11px]">
+            <div><strong>공사 기간:</strong> ${esc(d.startDate || '-')} ~ ${esc(d.endDate || '-')}</div>
+            <div><strong>부가세:</strong> ${isIssued ? '세금계산서 발행 (VAT 10% 포함)' : '세금계산서 미발행 (VAT 미적용)'}</div>
+            <div><strong>발주자("갑"):</strong> ${esc(d.ownerName || '-')} (${esc(d.ownerPhone || '-')})</div>
+            <div><strong>시공자("을"):</strong> 성현건설(모노플랜) · 김창성</div>
+          </div>
+          <div>
+            <div class="font-extrabold text-slate-900 mb-1.5">공종별 계약 내역</div>
+            <table class="w-full border-collapse text-[11px]">
+              <thead><tr class="bg-slate-100 border-y border-slate-200"><th class="px-2 py-1.5 text-left">공종</th><th class="px-2 py-1.5 text-left">내용</th><th class="px-2 py-1.5 text-right">금액(원)</th></tr></thead>
+              <tbody>
+                ${(d.items || []).map(it => `<tr class="border-b border-slate-100"><td class="px-2 py-1.5 font-bold">${esc(it.name)}</td><td class="px-2 py-1.5 text-slate-600">${esc(it.spec || '일식 시공')}</td><td class="px-2 py-1.5 text-right font-bold tabular-nums">${(Number(it.amount)||0).toLocaleString()}</td></tr>`).join('')}
+              </tbody>
+              <tfoot>
+                <tr class="bg-slate-50"><td colspan="2" class="px-2 py-1.5 text-right font-bold">공급가액</td><td class="px-2 py-1.5 text-right font-bold tabular-nums">${supply.toLocaleString()}</td></tr>
+                ${isIssued ? `<tr class="bg-slate-50"><td colspan="2" class="px-2 py-1 text-right font-bold">부가세(10%)</td><td class="px-2 py-1 text-right font-bold tabular-nums">${vat.toLocaleString()}</td></tr>` : ''}
+                <tr class="bg-slate-900 text-white"><td colspan="2" class="px-2 py-2 text-right font-black">총 계약금액</td><td class="px-2 py-2 text-right font-black tabular-nums">${total.toLocaleString()}원</td></tr>
+              </tfoot>
+            </table>
+          </div>
+          ${pays.length ? `
+            <div class="rounded-xl border border-indigo-200 bg-indigo-50/40 p-3 space-y-1.5">
+              <div class="font-extrabold text-indigo-950">💳 결제조건 (대금 지급 일정)</div>
+              ${pays.map(p => `<div class="flex items-center justify-between rounded-lg bg-white px-3 py-1.5 text-[11px] border border-white"><span class="font-bold text-slate-900">${esc(p.label)}</span><span class="text-slate-600">${esc(p.dueDate || '협의')}</span><span class="font-extrabold text-indigo-800 tabular-nums">${(Number(p.amount)||0).toLocaleString()}원</span></div>`).join('')}
+            </div>
+          ` : ''}
+          <div class="rounded-xl border border-amber-200 bg-amber-50/60 p-3 space-y-1 text-[11px]">
+            <div><strong>입금 계좌:</strong> ${esc(d.bankInfo || '')}</div>
+            ${d.specialTerms ? `<div class="pt-1 whitespace-pre-line"><strong>특약사항:</strong>\n${esc(d.specialTerms)}</div>` : ''}
+          </div>
+        `;
+        m.classList.remove('hidden');
+        m.classList.add('flex');
+      };
+
       document.getElementById('v87-ct-send')?.addEventListener('click', async () => {
         if (!currentCtSite) return;
         const d = readFormValues();
@@ -13845,6 +13904,10 @@
         currentCtSite.contract.ownerAddr = d.ownerAddr;
         currentCtSite.contract.conBiz = d.conBiz;
         currentCtSite.contract.bankInfo = d.bankInfo || BANK_ACCOUNTS_V88[d.taxInvoiceMode];
+        const _noteUrlV102 = `https://monoplan-interior.vercel.app/note?site=${encodeURIComponent(currentCtSite.id || '')}`;
+        currentCtSite.contract.customerNoteUrl = _noteUrlV102;
+        if (!currentCtSite.note) currentCtSite.note = {};
+        currentCtSite.note.publicUrl = _noteUrlV102;
         currentCtSite.contract.specialTerms = d.specialTerms;
         currentCtSite.contract.publicSnapshot = {
           items: d.items.map(it => ({ name: it.name, spec: it.spec || '', amount: Number(it.amount) || 0 })),
@@ -14048,5 +14111,23 @@
       setInterval(() => pullErpFromServer(false), 25000);
     })();
   </script>
+
+  <!-- v102 계약서 최종 미리보기 · 확인 모달 -->
+  <div id="modal-contract-preview-v102" class="fixed inset-0 z-[70] hidden items-center justify-center bg-black/70 p-3 backdrop-blur-sm no-print">
+    <div class="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl border border-slate-200">
+      <div class="flex items-center justify-between bg-slate-900 px-4 py-3 text-white">
+        <div class="text-sm font-black">📄 최종 계약서 미리보기 · 확인</div>
+        <button type="button" onclick="closeCtPreviewV102()" class="rounded-lg bg-slate-700 px-2.5 py-1 text-xs font-bold hover:bg-slate-600">닫기</button>
+      </div>
+      <div id="v102-ct-preview-body" class="flex-1 overflow-y-auto p-5 space-y-4 text-xs text-slate-800"></div>
+      <div class="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 bg-slate-50 px-4 py-3">
+        <button type="button" onclick="closeCtPreviewV102()" class="rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100">← 돌아가서 수정</button>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" onclick="closeCtPreviewV102();document.getElementById('v87-ct-print-pdf')?.click();" class="rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-extrabold text-slate-800 hover:bg-slate-100">🖨️ 인쇄 · PDF 저장</button>
+          <button type="button" onclick="closeCtPreviewV102();document.getElementById('v87-ct-send')?.click();" class="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-extrabold text-white hover:bg-indigo-700">📤 고객에게 전송하기</button>
+        </div>
+      </div>
+    </div>
+  </div>
 </body>
 </html>

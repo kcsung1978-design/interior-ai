@@ -639,7 +639,7 @@
                     <input type="checkbox" data-py-paid="${i}" ${p.paid?'checked':''} title="입금 완료" class="h-4 w-4 accent-emerald-600" />
                   </div>
                   <input type="text" data-py-label="${i}" value="${esc(p.label || '')}" placeholder="예: 계약금 (30%)" class="col-span-4 rounded-lg border border-slate-300 px-2 py-1 text-xs font-bold" />
-                  <input type="date" data-py-due="${i}" value="${esc(p.dueDate || '')}" class="col-span-3 rounded-lg border border-slate-300 px-1.5 py-1 text-[11px]" />
+                  <input type="text" data-py-due="${i}" value="${esc(p.dueDate || '')}" placeholder="날짜·시기 입력" class="col-span-3 rounded-lg border border-slate-300 px-1.5 py-1 text-[11px]" />
                   <input type="number" data-py-amt="${i}" value="${Number(p.amount) || 0}" class="col-span-3 rounded-lg border border-slate-300 px-2 py-1 text-right text-xs font-extrabold tabular-nums" />
                   <button type="button" data-py-del="${i}" class="col-span-1 rounded py-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600">✕</button>
                 </div>
