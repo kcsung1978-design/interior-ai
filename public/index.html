@@ -817,7 +817,7 @@
               <div class="text-[11px] text-stone-700 mt-0.5 leading-relaxed">
                 ① 희망 입주일 착공 일정 선점 · ② 현장 정밀 실측 &amp; 확정 견적서·맞춤 공정표 제공 · ③ <strong>본계약 시 가계약금 100% 공사비 차감</strong>
               </div>
-              <div class="text-[10.5px] text-stone-500 mt-1">※ 현장 실측·설계 착수 전 취소 시 100% 환불 / 착수 후 미진행 시 실측 실비 정산 (접수 후 확인 통화 → 모두싸인 전자서명 진행)</div>
+              <div class="text-[10.5px] text-stone-500 mt-1">※ 현장 실측·설계 착수 전 취소 시 100% 환불 / 착수 후 미진행 시 실측 실비 정산 (접수 후 확인 통화 → 현장노트 간편 전자서명 진행)</div>
             </div>
             <div class="flex flex-wrap gap-1.5 shrink-0">
               <button type="button" onclick="openConsultModalV74('provisional')" class="rounded-xl brand-brown px-4 py-2 text-xs font-extrabold text-white shadow-sm hover:opacity-95 cursor-pointer">📅 착공 일정 가계약 예약</button>
@@ -1345,7 +1345,7 @@
           <div class="font-extrabold">📅 실측·착공 일정 우선 예약 (가계약 · 금액 상담 안내)</div>
           <div>• 희망 입주일 착공 선점 + 정밀 실측 방문 + 확정 견적서·맞춤 공정표 제공</div>
           <div>• <strong>본계약 시 가계약금 100% 공사비 차감</strong> · 실측 착수 전 취소 시 100% 환불</div>
-          <div class="text-[10.5px] text-amber-800">※ 사이트에서 바로 결제되지 않습니다. 접수 후 확인 통화 및 모두싸인 전자서명으로 안전하게 진행됩니다.</div>
+          <div class="text-[10.5px] text-amber-800">※ 사이트에서 바로 결제되지 않습니다. 접수 후 확인 통화 및 현장노트 간편 전자서명으로 안전하게 진행됩니다.</div>
         </div>
         <div id="survey-quote-snapshot" class="rounded-xl border border-amber-200 bg-amber-50 p-2.5 text-[11px] font-bold text-stone-800"></div>
         <div class="grid grid-cols-2 gap-2.5">
@@ -1358,29 +1358,48 @@
             <input id="survey-phone" type="tel" required placeholder="010-1234-5678" class="w-full rounded-xl border border-stone-300 px-3 py-2 focus:border-amber-700 focus:outline-none" />
           </label>
         </div>
-        <label class="block space-y-1">
-          <span class="font-bold text-stone-700">현장 주소 / 아파트 단지명 *</span>
-          <input id="survey-address" type="text" required placeholder="예: 경기 용인시 수지구 OO아파트 101동" class="w-full rounded-xl border border-stone-300 px-3 py-2 focus:border-amber-700 focus:outline-none" />
-        </label>
+        <div class="space-y-1.5">
+          <label for="survey-address" class="block font-bold text-stone-700">현장 주소 / 아파트 단지명 *</label>
+          <div class="flex gap-1.5">
+            <input id="survey-address" type="text" required placeholder="예: 경기 용인시 수지구 OO아파트" class="flex-1 min-w-0 rounded-xl border border-stone-300 px-3 py-2 focus:border-amber-700 focus:outline-none" />
+            <button id="btn-search-survey-addr" type="button" onclick="openSurveyPostcodeV93()" class="shrink-0 rounded-xl border border-stone-800 bg-stone-800 px-3 py-2 text-[11px] font-bold text-white hover:bg-stone-700">🔍 주소 검색</button>
+          </div>
+          <div id="survey-postcode-wrap" class="hidden overflow-hidden rounded-xl border border-stone-300 bg-white">
+            <div class="flex items-center justify-between border-b border-stone-200 bg-stone-50 px-3 py-1.5 text-[11px] font-bold text-stone-700">
+              <span>도로명 · 아파트 단지명으로 검색</span>
+              <button type="button" onclick="closeSurveyPostcodeV93()" class="rounded px-1.5 py-0.5 text-stone-500 hover:bg-stone-200 hover:text-stone-800">닫기 ✕</button>
+            </div>
+            <div id="survey-postcode-embed" style="width:100%;height:340px;"></div>
+          </div>
+          <input id="survey-address-detail" type="text" placeholder="상세주소 (동·호수, 선택)" class="w-full rounded-xl border border-stone-300 px-3 py-2 focus:border-amber-700 focus:outline-none" />
+        </div>
         <div class="grid grid-cols-2 gap-2.5">
           <label class="block space-y-1">
             <span class="font-bold text-stone-700">공급 평형</span>
             <input id="survey-pyeong" type="text" readonly class="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-stone-700" />
           </label>
-          <label class="block space-y-1">
-            <span class="font-bold text-stone-700">희망 착공/입주일</span>
+          <div class="space-y-1">
+            <div class="flex items-center justify-between gap-1">
+              <label for="survey-date" class="font-bold text-stone-700">희망 일정</label>
+              <select id="survey-date-mode" class="rounded-md border border-stone-300 bg-white px-1.5 py-0.5 text-[10.5px] font-bold text-stone-700">
+                <option value="start">착공일 기준</option>
+                <option value="movein">입주일 기준(역산)</option>
+              </select>
+            </div>
             <input id="survey-date" type="date" class="w-full rounded-xl border border-stone-300 px-3 py-2 focus:border-amber-700 focus:outline-none" />
-          </label>
+          </div>
         </div>
-        <label class="block space-y-1">
-          <span class="font-bold text-stone-700">추가 요청사항 (선택)</span>
-          <textarea id="survey-memo" rows="2" placeholder="확인한 견적에서 현장에서 더 확인받고 싶은 부분" class="w-full rounded-xl border border-stone-300 px-3 py-2 focus:border-amber-700 focus:outline-none"></textarea>
+        <div id="survey-schedule-preview" class="hidden rounded-xl border border-indigo-200 bg-indigo-50/70 p-2.5 text-[11px] text-indigo-950 space-y-1.5"></div>
+        <label class="block space-y-1.5 rounded-xl border-2 border-amber-300 bg-amber-50/50 p-3">
+          <span class="block font-extrabold text-amber-950">⭐ 공사할 때 가장 신경 쓰이거나 꼭 챙겨야 할 점</span>
+          <textarea id="survey-memo" rows="3" placeholder="예: 결로·단열 꼼꼼히, 아기 있어서 친환경 자재, 욕실 배수·물매, 수납 최대한" class="w-full rounded-xl border border-amber-300 bg-white px-3 py-2 text-xs focus:border-amber-700 focus:outline-none"></textarea>
+          <span class="block text-[10.5px] text-amber-800">쉼표(,)나 줄바꿈으로 적으시면 내 현장노트 체크리스트 맨 위에 각각 자동 등록됩니다.</span>
         </label>
         <div id="survey-success-box" class="hidden rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-emerald-900 space-y-2">
           <p id="survey-success-title" class="font-bold">✅ 맞춤 상담 접수 완료! 내 견적 복원 링크도 함께 저장되었습니다.</p>
-          <p id="survey-success-desc" class="text-[11px] leading-relaxed">오픈카톡방이 열리면 <strong>붙여넣기 → 전송</strong>만 눌러주세요. 며칠 뒤 다른 기기에서 들어오셔도 아래 전용 링크로 내 견적을 그대로 이어보실 수 있습니다.</p>
+          <p id="survey-success-desc" class="text-[11px] leading-relaxed">아래 노란 버튼을 눌러 오픈카톡방이 열리면 <strong>붙여넣기 → 전송</strong>만 해주세요. (새 창이 자동으로 안 열리면 직접 눌러주세요.)</p>
+          <a id="btn-open-kakao-survey" href="https://open.kakao.com/o/sx5gTpTh" target="_blank" rel="noopener noreferrer" class="flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#FEE500] px-4 py-3 text-xs font-black text-[#191919] shadow hover:brightness-95">💬 오픈카톡방 열기 (붙여넣기 → 전송)</a>
           <div class="flex flex-wrap gap-1.5 pt-0.5">
-            <a id="btn-open-kakao-survey" href="https://open.kakao.com/o/sx5gTpTh" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 rounded-lg bg-[#FEE500] px-3 py-1.5 text-[11px] font-extrabold text-[#191919] shadow-sm hover:brightness-95">💬 오픈카톡방 열기</a>
             <button id="btn-copy-restore-link" type="button" class="rounded-lg border border-blue-300 bg-blue-50 px-2.5 py-1.5 text-[11px] font-extrabold text-blue-800 hover:bg-blue-100">🔗 내 견적 전용 링크 복사</button>
             <button id="btn-recopy-survey" type="button" class="rounded-lg border border-emerald-300 bg-white px-2.5 py-1.5 text-[11px] font-bold text-emerald-800 hover:bg-emerald-100">📋 접수내용 다시 복사</button>
             <a id="btn-view-survey-report" href="#" target="_blank" rel="noopener noreferrer" class="hidden rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-[11px] font-bold text-stone-800 hover:bg-stone-100">📄 견적서 보기</a>
@@ -7635,9 +7654,134 @@
         const m = document.getElementById('modal-site-survey');
         m.classList.add('hidden');
         m.classList.remove('flex');
+        if (typeof closeSurveyPostcodeV93 === 'function') closeSurveyPostcodeV93();
       });
 
+      function calcEstimatedStartV95(dateStr, mode) {
+        const parts = String(dateStr || '').split('-').map(Number);
+        if (parts.length !== 3) return null;
+        const d = new Date(parts[0], parts[1] - 1, parts[2]);
+        const skipFwd = (x) => { while (x.getDay() === 0 || x.getDay() === 6) x.setDate(x.getDate() + 1); };
+        const skipBack = (x) => { while (x.getDay() === 0 || x.getDay() === 6) x.setDate(x.getDate() - 1); };
+        if (mode === 'movein') {
+          let workDays = 20;
+          d.setDate(d.getDate() - 1);
+          while (workDays > 0) {
+            skipBack(d);
+            workDays--;
+            if (workDays > 0) d.setDate(d.getDate() - 1);
+          }
+          skipFwd(d);
+        } else {
+          skipFwd(d);
+        }
+        return d;
+      }
+
+      function computeSurveyPreviewV94(dateStr) {
+        const box = document.getElementById('survey-schedule-preview');
+        if (!box) return;
+        if (!dateStr) { box.classList.add('hidden'); box.innerHTML = ''; return; }
+        const mode = document.getElementById('survey-date-mode')?.value || 'start';
+        const startObj = calcEstimatedStartV95(dateStr, mode);
+        if (!startObj) { box.classList.add('hidden'); return; }
+        const cur = new Date(startObj);
+        const stages = [
+          { name: '철거·보양', days: 2 },
+          { name: '설비·창호', days: 2 },
+          { name: '목공·가벽', days: 4 },
+          { name: '전기·조명', days: 2 },
+          { name: '타일·욕실', days: 4 },
+          { name: '필름·도배·바닥', days: 4 },
+          { name: '가구·준공청소', days: 2 }
+        ];
+        const wdays = ['일','월','화','수','목','금','토'];
+        const fmt = (d) => `${d.getMonth()+1}/${d.getDate()}(${wdays[d.getDay()]})`;
+        const skipWknd = (d) => { while (d.getDay() === 0 || d.getDay() === 6) d.setDate(d.getDate() + 1); };
+        const rows = stages.map(st => {
+          skipWknd(cur);
+          const s = new Date(cur);
+          let rem = st.days - 1;
+          while (rem > 0) { cur.setDate(cur.getDate() + 1); skipWknd(cur); rem--; }
+          const e = new Date(cur);
+          cur.setDate(cur.getDate() + 1);
+          return `<div class="flex items-center justify-between gap-2 text-[10.5px]"><span class="font-bold text-stone-800">${st.name}</span><span class="font-extrabold text-indigo-700 tabular-nums">${fmt(s)} ~ ${fmt(e)} (${st.days}일)</span></div>`;
+        });
+        const totalEnd = fmt(new Date(cur.getTime() - 86400000));
+        const headRight = mode === 'movein'
+          ? `착공 권장 ${fmt(startObj)}`
+          : `준공 예상 ${totalEnd}`;
+        box.innerHTML = `<div class="flex items-center justify-between font-extrabold"><span>📅 예상 공정표 미리보기 (${mode === 'movein' ? '입주일 역산 · 주말 제외' : '주말 제외'})</span><span class="text-indigo-700">${headRight}</span></div><div class="space-y-1 pt-0.5">${rows.join('')}</div>`;
+        box.classList.remove('hidden');
+      }
+      document.getElementById('survey-date')?.addEventListener('change', (e) => computeSurveyPreviewV94(e.target.value));
+      document.getElementById('survey-date-mode')?.addEventListener('change', () => computeSurveyPreviewV94(document.getElementById('survey-date')?.value || ''));
+
       const OPEN_KAKAO_URL = 'https://open.kakao.com/o/sx5gTpTh';
+
+      function loadPostcodeScriptV93() {
+        return new Promise((resolve, reject) => {
+          if (window.daum && window.daum.Postcode) return resolve();
+          const exist = document.getElementById('daum-postcode-script-v93');
+          if (exist) {
+            exist.addEventListener('load', () => resolve());
+            exist.addEventListener('error', () => reject(new Error('주소 검색 스크립트 로드 실패')));
+            return;
+          }
+          const sc = document.createElement('script');
+          sc.id = 'daum-postcode-script-v93';
+          sc.src = 'https://t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js';
+          sc.onload = () => resolve();
+          sc.onerror = () => reject(new Error('주소 검색 스크립트 로드 실패'));
+          document.head.appendChild(sc);
+        });
+      }
+
+      window.closeSurveyPostcodeV93 = function() {
+        const wrap = document.getElementById('survey-postcode-wrap');
+        if (wrap) wrap.classList.add('hidden');
+      };
+
+      window.openSurveyPostcodeV93 = async function() {
+        const wrap = document.getElementById('survey-postcode-wrap');
+        const embed = document.getElementById('survey-postcode-embed');
+        const btn = document.getElementById('btn-search-survey-addr');
+        if (!wrap || !embed) return;
+        if (!wrap.classList.contains('hidden')) {
+          wrap.classList.add('hidden');
+          return;
+        }
+        if (btn) { btn.disabled = true; btn.textContent = '로딩중...'; }
+        try {
+          await loadPostcodeScriptV93();
+          embed.innerHTML = '';
+          wrap.classList.remove('hidden');
+          new window.daum.Postcode({
+            oncomplete: function(data) {
+              let addr = data.userSelectedType === 'R' ? data.roadAddress : data.jibunAddress;
+              let extra = '';
+              if (data.userSelectedType === 'R') {
+                if (data.bname !== '' && /[동|로|가]$/g.test(data.bname)) extra += data.bname;
+                if (data.buildingName !== '' && data.apartment === 'Y') extra += (extra !== '' ? ', ' + data.buildingName : data.buildingName);
+                else if (data.buildingName !== '' && !extra) extra = data.buildingName;
+                if (extra !== '') addr += ' (' + extra + ')';
+              }
+              const addrInput = document.getElementById('survey-address');
+              if (addrInput) addrInput.value = addr;
+              wrap.classList.add('hidden');
+              const detailInput = document.getElementById('survey-address-detail');
+              if (detailInput) detailInput.focus();
+            },
+            width: '100%',
+            height: '100%'
+          }).embed(embed);
+        } catch (err) {
+          if (typeof showToast === 'function') showToast('주소 검색창을 열지 못했습니다. 주소를 직접 입력해 주세요.');
+          else alert('주소 검색창을 열지 못했습니다. 주소를 직접 입력해 주세요.');
+        } finally {
+          if (btn) { btn.disabled = false; btn.textContent = '🔍 주소 검색'; }
+        }
+      };
       let lastCopiedSurveyText = '';
 
       document.getElementById('btn-recopy-survey')?.addEventListener('click', async () => {
@@ -7664,14 +7808,31 @@
           snapshot: document.getElementById('survey-quote-snapshot').textContent,
           name: document.getElementById('survey-name').value.trim(),
           phone: document.getElementById('survey-phone').value.trim(),
-          address: document.getElementById('survey-address').value.trim(),
+          address: [document.getElementById('survey-address').value.trim(), (document.getElementById('survey-address-detail')?.value || '').trim()].filter(Boolean).join(' '),
           pyeong: document.getElementById('survey-pyeong').value.trim(),
           rooms: data.rooms,
           baths: data.baths,
           concept: data.customDesignText || data.designConcept,
           targetBudgetManwon: data.targetBudgetManwon || 0,
-          date: document.getElementById('survey-date').value,
+          dateMode: document.getElementById('survey-date-mode')?.value || 'start',
+          date: (() => {
+            const rawD = document.getElementById('survey-date').value;
+            const mode = document.getElementById('survey-date-mode')?.value || 'start';
+            if (!rawD) return '';
+            if (mode === 'movein' && typeof calcEstimatedStartV95 === 'function') {
+              const sd = calcEstimatedStartV95(rawD, 'movein');
+              if (sd) return `${sd.getFullYear()}-${String(sd.getMonth()+1).padStart(2,'0')}-${String(sd.getDate()).padStart(2,'0')}`;
+            }
+            return rawD;
+          })(),
+          targetMoveInDate: (document.getElementById('survey-date-mode')?.value === 'movein') ? document.getElementById('survey-date').value : '',
           memo: document.getElementById('survey-memo').value.trim(),
+          focusChecks: document.getElementById('survey-memo').value
+            .split(/[,\n]+/)
+            .map(x => x.trim())
+            .filter(Boolean)
+            .slice(0, 10)
+            .map(text => ({ text, done: false, stage: 'focus' })),
           finalTurnkey: comp.finalTurnkey,
           finalHalfSelf: comp.finalHalfSelf,
           turnkeyText: typeof fmtWon === 'function' ? fmtWon(comp.finalTurnkey) : `${comp.finalTurnkey}원`,
@@ -7709,10 +7870,10 @@
           headerTag,
           `• 성함/연락처: ${req.name} / ${req.phone}`,
           `• 현장주소: ${req.address}`,
-          `• 평형/구조: ${req.pyeong} (방${req.rooms}·욕실${req.baths}) / 희망일: ${req.date || '협의'}`,
+          `• 평형/구조: ${req.pyeong} (방${req.rooms}·욕실${req.baths}) / ${req.dateMode === 'movein' && req.targetMoveInDate ? `희망입주: ${req.targetMoveInDate} (착공권장 ${req.date})` : `착공희망: ${req.date || '협의'}`}`,
           `• 예상견적: 표준 턴키 ${req.turnkeyText}`,
           reqMode === 'provisional' ? '• 예약구분: 실측·착공 일정 우선 예약 (본계약 시 가계약금 100% 차감 · 금액 상담 안내)' : '',
-          req.memo ? `• 요청사항: ${req.memo}` : '',
+          req.memo ? `• ⭐ 중점 요청사항: ${req.memo}` : '',
           `• 🔗 내 견적 이어보기 전용 링크:\n${restoreUrl}`,
           reportUrl ? `• 📄 상세 견적서 보기:\n${reportUrl}` : ''
         ].filter(Boolean).join('\n');
@@ -12799,7 +12960,20 @@
         const m = bridge.getSettlementModel(sv);
         const ct = m.ct;
         if (!sv.note || typeof sv.note !== 'object') {
-          sv.note = { startDate: new Date().toISOString().slice(0, 10), memo: '', checks: [] };
+          sv.note = {
+            startDate: new Date().toISOString().slice(0, 10),
+            memo: '',
+            checks: [
+              ...(Array.isArray(sv.focusChecks) ? sv.focusChecks.map(c => ({ stage: 'focus', text: String(c.text || c).trim(), done: false })).filter(c => c.text) : []),
+              { stage: 'pre', text: '관리사무소 공사 신고 및 엘리베이터 보양 일정 확정', done: false },
+              { stage: 'pre', text: '자재 샘플(타일·필름·도배·마루) 최종 확인', done: false },
+              { stage: 'mid', text: '철거 후 벽체·바닥·배관 누수 및 단열 상태 점검', done: false },
+              { stage: 'mid', text: '설비·방수·전기 콘센트 위치 최종 확인', done: false },
+              { stage: 'mid', text: '목공 수직·수평 및 문선/몰딩 마감 검수', done: false },
+              { stage: 'post', text: '조명·도기·수전·가구 작동 및 실리콘 마감 확인', done: false },
+              { stage: 'post', text: '입주청소 완료 후 고객 동행 하자 점검', done: false }
+            ]
+          };
         }
         const execRate = m.execBudget > 0 ? Math.round((m.actualTotal / m.execBudget) * 1000) / 10 : 0;
         const diffVsExec = m.execBudget - m.actualTotal;
@@ -13399,7 +13573,20 @@
           totalAmount: supply + vatAmt,
           specialTerms: d.specialTerms
         };
-        if (!currentCtSite.note) currentCtSite.note = { startDate: d.startDate, memo: '', checks: [] };
+        if (!currentCtSite.note) currentCtSite.note = {
+          startDate: d.startDate,
+          memo: '',
+          checks: [
+            ...(Array.isArray(currentCtSite.focusChecks) ? currentCtSite.focusChecks.map(c => ({ stage: 'focus', text: String(c.text || c).trim(), done: false })).filter(c => c.text) : []),
+            { stage: 'pre', text: '관리사무소 공사 신고 및 엘리베이터 보양 일정 확정', done: false },
+            { stage: 'pre', text: '자재 샘플(타일·필름·도배·마루) 최종 확인', done: false },
+            { stage: 'mid', text: '철거 후 벽체·바닥·배관 누수 및 단열 상태 점검', done: false },
+            { stage: 'mid', text: '설비·방수·전기 콘센트 위치 최종 확인', done: false },
+            { stage: 'mid', text: '목공 수직·수평 및 문선/몰딩 마감 검수', done: false },
+            { stage: 'post', text: '조명·도기·수전·가구 작동 및 실리콘 마감 확인', done: false },
+            { stage: 'post', text: '입주청소 완료 후 고객 동행 하자 점검', done: false }
+          ]
+        };
         currentCtSite.note.startDate = d.startDate;
 
         const bridge = window.__monoplanErpBridge;
