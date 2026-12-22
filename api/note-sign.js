@@ -114,7 +114,8 @@ export default async function handler(req, res) {
           `• 요청 합계: ${proposedTotal.toLocaleString('ko-KR')}원`,
           ...(memo ? [`• 요청 메모: ${memo}`] : []),
           `• 요청 시각: ${kstTime}`,
-          `• 확인/승인: https://monoplan-interior.vercel.app/admin-note?site=${encodeURIComponent(sv.id)}`
+          `• 관리자 노트(확인/승인): https://monoplan-interior.vercel.app/admin-note?site=${encodeURIComponent(sv.id)}`,
+          `• 고객 노트: https://monoplan-interior.vercel.app/note?site=${encodeURIComponent(sv.id)}`
         ].join('\n');
         try {
           await fetch(`https://api.telegram.org/bot${tgToken}/sendMessage`, {
@@ -219,7 +220,9 @@ export default async function handler(req, res) {
         `• 서명자: ${String(signerName).trim()}${signerPhone ? ` (${String(signerPhone).trim()})` : ''}`,
         `• 계약금액: ${totalAmt.toLocaleString('ko-KR')}원`,
         `• 부가세 구분: ${vatLabel}`,
-        `• 서명 시각: ${kstTime}`
+        `• 서명 시각: ${kstTime}`,
+        `• 관리자 노트: https://monoplan-interior.vercel.app/admin-note?site=${encodeURIComponent(sv.id)}`,
+        `• 고객 노트: https://monoplan-interior.vercel.app/note?site=${encodeURIComponent(sv.id)}`
       ].join('\n');
       try {
         await fetch(`https://api.telegram.org/bot${tgToken}/sendMessage`, {
