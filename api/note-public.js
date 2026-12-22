@@ -34,32 +34,38 @@ export default async function handler(req, res) {
       ? '기업은행 40913407604016 (예금주: 성현건설)'
       : '토스뱅크 100085260434 (예금주: 김승유)';
 
-    const trades = Array.isArray(sv.customTrades) && sv.customTrades.length > 0
+    const schedDays = (sv.note && typeof sv.note.scheduleDays === 'object' && sv.note.scheduleDays) ? sv.note.scheduleDays : {};
+    const rawTrades = Array.isArray(sv.customTrades) && sv.customTrades.length > 0
       ? sv.customTrades.map(t => ({
           name: String(t.name || '').trim(),
-          days: Number(t.days) || 2,
+          days: Number(schedDays[String(t.name || '').trim()]) || Number(t.days) || 2,
           memo: ''
         }))
       : [
-          { name: '철거·보양', days: 2 },
-          { name: '설비·창호', days: 2 },
-          { name: '목공·가벽', days: 4 },
-          { name: '전기·조명', days: 2 },
-          { name: '타일·욕실', days: 4 },
-          { name: '필름·도배·바닥', days: 4 },
-          { name: '가구·준공청소', days: 2 }
+          { name: '철거·보양', days: Number(schedDays['철거·보양']) || 2 },
+          { name: '설비·창호', days: Number(schedDays['설비·창호']) || 2 },
+          { name: '목공·가벽', days: Number(schedDays['목공·가벽']) || 4 },
+          { name: '전기·조명', days: Number(schedDays['전기·조명']) || 2 },
+          { name: '타일·욕실', days: Number(schedDays['타일·욕실']) || 4 },
+          { name: '필름·도배·바닥', days: Number(schedDays['필름·도배·바닥']) || 4 },
+          { name: '가구·준공청소', days: Number(schedDays['가구·준공청소']) || 2 }
         ];
+    const trades = rawTrades.map(t => ({ ...t, days: Math.max(1, Math.min(30, Number(t.days) || 2)) }));
 
     const checks = Array.isArray(sv.note?.checks)
-      ? sv.note.checks.map(c => ({ text: String(c.text || ''), done: !!c.done }))
+      ? sv.note.checks.map(c => ({
+          text: String(c.text || ''),
+          done: !!c.done,
+          stage: ['focus', 'pre', 'mid', 'post'].includes(c.stage) ? c.stage : ''
+        }))
       : [];
 
     // 고객 공개 전용 계약 요약 (내부 실행원가·마진·거래처·거래명세표 절대 제외)
     const snap = ct.publicSnapshot && typeof ct.publicSnapshot === 'object' ? ct.publicSnapshot : null;
     const baseAmount = Number(ct.contractAmount) || (Array.isArray(sv.customTrades) ? sv.customTrades.reduce((s, t) => s + (Number(t.contractAmt) || 0), 0) : 0);
     const stripQty = (s) => String(s || '')
-      .replace(/\s*\([^)]*(?:\d+(?:\.\d+)?\s*(?:㎡|m2|m|mm|cm|평|품|장|본|조|대|개|식|호실|회|박스|포|통|H\s*[\d,]+))[^)]*\)/gi, '')
-      .replace(/\b\d+(?:,\d{3})*(?:\.\d+)?\s*(?:품|대|장|본|조|개|㎡|m2|mm|cm|m|평|식|회|박스|포|통|개소|세부 항목)\b/gi, '')
+      .replace(/\s*\([^)]*(?:\d+(?:[.,]\d+)?\s*(?:㎡|m2|mm|cm|m|평|품|장|본|조|대|개|식|호실|회|박스|포|통)|H\s*[\d,]+)[^)]*\)/gi, '')
+      .replace(/\d+(?:,\d{3})*(?:\.\d+)?\s*(?:품|대|장|본|조|개소|개|㎡|m2|평|식|회|박스|포|통(?!바)|호실)/gi, '')
       .replace(/\s*\+\s*\+\s*/g, ' + ')
       .replace(/\s*·\s*·\s*/g, ' · ')
       .replace(/^\s*[+·,/\-]+\s*|\s*[+·,/\-]+\s*$/g, '')
