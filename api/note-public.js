@@ -103,7 +103,19 @@ export default async function handler(req, res) {
           payments: (Array.isArray(ct.payments) ? ct.payments : (Array.isArray(snap?.payments) ? snap.payments : []))
             .map(p => ({ label: String(p.label || ''), dueDate: String(p.dueDate || ''), amount: Number(p.amount) || 0, paid: !!p.paid }))
             .filter(p => p.label),
-          specialTerms: String(ct.specialTerms || '')
+          specialTerms: String(ct.specialTerms || ''),
+          paymentChangeRequest: (ct.paymentChangeRequest && typeof ct.paymentChangeRequest === 'object') ? {
+            status: String(ct.paymentChangeRequest.status || ''),
+            requestedAt: String(ct.paymentChangeRequest.requestedAt || ''),
+            resolvedAt: String(ct.paymentChangeRequest.resolvedAt || ''),
+            requesterName: String(ct.paymentChangeRequest.requesterName || ''),
+            memo: String(ct.paymentChangeRequest.memo || ''),
+            proposedPayments: Array.isArray(ct.paymentChangeRequest.proposedPayments)
+              ? ct.paymentChangeRequest.proposedPayments
+                  .map(p => ({ label: String(p.label || ''), dueDate: String(p.dueDate || ''), amount: Number(p.amount) || 0 }))
+                  .filter(p => p.label)
+              : []
+          } : null
         },
         trades,
         checks
