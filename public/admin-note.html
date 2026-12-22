@@ -441,32 +441,173 @@
         }));
       }
 
+      function defaultChecksV94() {
+        return [
+          { stage: 'pre', text: '관리사무소 공사 신고 및 엘리베이터 보양 일정 확정', done: false },
+          { stage: 'pre', text: '자재 샘플(타일·필름·도배·마루) 최종 확인', done: false },
+          { stage: 'mid', text: '철거 후 벽체·바닥·배관 누수 및 단열 상태 점검', done: false },
+          { stage: 'mid', text: '설비·방수·전기 콘센트 위치 최종 확인', done: false },
+          { stage: 'mid', text: '목공 수직·수평 및 문선/몰딩 마감 검수', done: false },
+          { stage: 'post', text: '조명·도기·수전·가구 작동 및 실리콘 마감 확인', done: false },
+          { stage: 'post', text: '입주청소 완료 후 고객 동행 하자 점검', done: false }
+        ];
+      }
+
+      function computeAdminScheduleV94(startDateStr, trades, schedDays) {
+        const wdays = ['일','월','화','수','목','금','토'];
+        const fmt = (d) => `${d.getMonth()+1}/${d.getDate()}(${wdays[d.getDay()]})`;
+        const skipWknd = (d) => { while (d.getDay() === 0 || d.getDay() === 6) d.setDate(d.getDate() + 1); };
+        if (!startDateStr) return trades.map(t => ({ ...t, days: Math.max(1, Number(schedDays[t.name] || t.days) || 2), label: '착공일 미정' }));
+        const parts = startDateStr.split('-').map(Number);
+        const cur = new Date(parts[0], parts[1] - 1, parts[2]);
+        return trades.map(t => {
+          const days = Math.max(1, Math.min(30, Number(schedDays[t.name] || t.days) || 2));
+          skipWknd(cur);
+          const s = new Date(cur);
+          let rem = days - 1;
+          while (rem > 0) { cur.setDate(cur.getDate() + 1); skipWknd(cur); rem--; }
+          const e = new Date(cur);
+          cur.setDate(cur.getDate() + 1);
+          return { ...t, days, label: `${fmt(s)} ~ ${fmt(e)}` };
+        });
+      }
+
       function renderCustTab(tb, sv) {
+        if (!sv.note) sv.note = { startDate: '', memo: '', publicNotice: '', checks: [], scheduleDays: {} };
+        if (!sv.note.scheduleDays || typeof sv.note.scheduleDays !== 'object') sv.note.scheduleDays = {};
+        if (!Array.isArray(sv.note.checks)) sv.note.checks = [];
+        const baseTrades = Array.isArray(sv.customTrades) && sv.customTrades.length > 0
+          ? sv.customTrades.map(t => ({ name: String(t.name || '').trim(), days: Number(t.days) || 2 }))
+          : [
+              { name: '철거·보양', days: 2 },
+              { name: '설비·창호', days: 2 },
+              { name: '목공·가벽', days: 4 },
+              { name: '전기·조명', days: 2 },
+              { name: '타일·욕실', days: 4 },
+              { name: '필름·도배·바닥', days: 4 },
+              { name: '가구·준공청소', days: 2 }
+            ];
+        const sched = computeAdminScheduleV94(sv.note.startDate, baseTrades, sv.note.scheduleDays);
+        const totalDays = sched.reduce((s, r) => s + r.days, 0) || 1;
+        const stages = [
+          { key: 'focus', label: '⭐ 고객 중점 요청사항', cls: 'border-amber-200 bg-amber-50/70' },
+          { key: 'pre', label: '📋 착공 전 준비', cls: 'border-slate-200 bg-slate-50/60' },
+          { key: 'mid', label: '🔨 공사 중 검수', cls: 'border-indigo-200 bg-indigo-50/40' },
+          { key: 'post', label: '✨ 마감·준공 점검', cls: 'border-emerald-200 bg-emerald-50/50' }
+        ];
+        const checksWithIdx = sv.note.checks.map((c, idx) => ({ ...c, idx, stage: ['focus','pre','mid','post'].includes(c.stage) ? c.stage : 'mid' }));
+
         tb.innerHTML = `
-          <div class="rounded-2xl border border-slate-200 bg-white p-4 space-y-3 shadow-sm">
-            <div class="text-xs font-extrabold text-slate-900">고객용 현장노트(<code>/note?site=${esc(sv.id)}</code>)에 표시되는 공개 정보</div>
+          <div class="rounded-2xl border border-slate-200 bg-white p-4 space-y-4 shadow-sm">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="text-xs font-extrabold text-slate-900">고객용 현장노트(<code>/note?site=${esc(sv.id)}</code>) 공개 관리</div>
+              <button type="button" id="cn-load-defaults" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-700 hover:bg-slate-50">기본 3단계 체크리스트 불러오기</button>
+            </div>
             <label class="block text-xs font-bold">착공 예정일
               <input id="cn-start" type="date" value="${esc(sv.note.startDate || '')}" class="mt-1 rounded-lg border border-slate-300 px-3 py-1.5 text-xs" />
             </label>
+
+            <div class="rounded-xl border border-indigo-200 bg-indigo-50/40 p-3 space-y-2">
+              <div class="flex items-center justify-between text-xs font-extrabold text-indigo-950">
+                <span>📅 예정 공정표 (주말 제외 · 총 ${totalDays}일)</span>
+                <span class="text-[10.5px] font-normal text-indigo-700">일수 수정 시 고객 노트에 즉시 반영</span>
+              </div>
+              <div class="space-y-1.5">
+                ${sched.map(r => {
+                  const pct = Math.max(8, Math.round((r.days / totalDays) * 100));
+                  return `
+                    <div class="rounded-lg border border-white bg-white px-3 py-2 text-xs shadow-sm space-y-1">
+                      <div class="flex items-center justify-between gap-2">
+                        <span class="font-bold text-slate-900 truncate">${esc(r.name)}</span>
+                        <div class="flex items-center gap-2 shrink-0">
+                          <span class="text-[11px] font-extrabold text-indigo-700 tabular-nums">${esc(r.label)}</span>
+                          <label class="flex items-center gap-1 text-[11px] text-slate-500">
+                            <input type="number" min="1" max="30" data-sched-days="${esc(r.name)}" value="${r.days}" class="w-12 rounded border border-slate-300 px-1.5 py-0.5 text-center text-xs font-bold text-slate-900" />일
+                          </label>
+                        </div>
+                      </div>
+                      <div class="h-1.5 w-full rounded-full bg-slate-100 overflow-hidden">
+                        <div class="h-full rounded-full bg-indigo-500" style="width:${pct}%"></div>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+
             <label class="block text-xs font-bold">고객 안내 공지사항 (원가·내부 메모 제외)
-              <textarea id="cn-notice" rows="3" placeholder="예: 12/23 오전 8시 엘리베이터 보양 예정입니다." class="mt-1 w-full rounded-xl border border-slate-300 p-2.5 text-xs">${esc(sv.note.publicNotice || '')}</textarea>
+              <textarea id="cn-notice" rows="2" placeholder="예: 12/23 오전 8시 엘리베이터 보양 예정입니다." class="mt-1 w-full rounded-xl border border-slate-300 p-2.5 text-xs">${esc(sv.note.publicNotice || '')}</textarea>
             </label>
-            <div class="space-y-1.5">
-              <div class="text-xs font-bold">체크리스트 완료 여부</div>
-              ${(sv.note.checks || []).map((c, i) => `
-                <label class="flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs">
-                  <input type="checkbox" data-cn-chk="${i}" ${c.done?'checked':''} class="accent-emerald-600" />
-                  <span>${esc(c.text)}</span>
-                </label>
-              `).join('')}
+
+            <div class="space-y-3">
+              <div class="text-xs font-extrabold text-slate-900">☑️ 단계별 현장 체크리스트</div>
+              <div class="flex flex-wrap gap-1.5 rounded-xl border border-slate-200 bg-slate-50 p-2">
+                <select id="cn-new-stage" class="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-[11px] font-bold">
+                  <option value="focus">⭐ 고객 중점</option>
+                  <option value="pre">📋 착공 전</option>
+                  <option value="mid">🔨 공사 중</option>
+                  <option value="post">✨ 마감·준공</option>
+                </select>
+                <input id="cn-new-text" type="text" placeholder="새 체크 항목 입력" class="flex-1 min-w-[160px] rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs" />
+                <button type="button" id="cn-add-chk" class="rounded-lg bg-slate-900 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-slate-700">추가</button>
+              </div>
+              ${stages.map(st => {
+                const list = checksWithIdx.filter(c => c.stage === st.key);
+                if (!list.length && st.key === 'focus') return '';
+                return `
+                  <div class="rounded-xl border ${st.cls} p-2.5 space-y-1.5">
+                    <div class="text-[11px] font-extrabold text-slate-800">${st.label} (${list.filter(x=>x.done).length}/${list.length})</div>
+                    ${list.length ? list.map(c => `
+                      <div class="flex items-center justify-between gap-2 rounded-lg border border-white bg-white px-2.5 py-1.5 text-xs">
+                        <label class="flex items-center gap-2 flex-1 min-w-0 cursor-pointer">
+                          <input type="checkbox" data-cn-chk="${c.idx}" ${c.done?'checked':''} class="accent-emerald-600" />
+                          <span class="${c.done ? 'line-through text-slate-400' : 'text-slate-800'}">${esc(c.text)}</span>
+                        </label>
+                        <button type="button" data-cn-del="${c.idx}" class="rounded px-1.5 py-0.5 text-[11px] text-slate-400 hover:bg-rose-50 hover:text-rose-600">✕</button>
+                      </div>
+                    `).join('') : '<div class="text-[11px] text-slate-400 px-1">등록된 항목이 없습니다.</div>'}
+                  </div>
+                `;
+              }).join('')}
             </div>
           </div>
         `;
-        tb.querySelector('#cn-start')?.addEventListener('change', e => { sv.note.startDate = e.target.value; scheduleSave('착공일 변경'); });
+        tb.querySelector('#cn-start')?.addEventListener('change', e => { sv.note.startDate = e.target.value; scheduleSave('착공일 변경'); renderCustTab(tb, sv); });
         tb.querySelector('#cn-notice')?.addEventListener('change', e => { sv.note.publicNotice = e.target.value; scheduleSave('고객 공지 업데이트'); });
+        tb.querySelectorAll('[data-sched-days]').forEach(inp => inp.addEventListener('change', () => {
+          const nm = inp.dataset.schedDays;
+          const v = Math.max(1, Math.min(30, Number(inp.value) || 1));
+          sv.note.scheduleDays[nm] = v;
+          if (Array.isArray(sv.customTrades)) {
+            const tr = sv.customTrades.find(t => String(t.name || '').trim() === nm);
+            if (tr) tr.days = v;
+          }
+          scheduleSave('공정 일수 조정');
+          renderCustTab(tb, sv);
+        }));
+        tb.querySelector('#cn-add-chk')?.addEventListener('click', () => {
+          const txt = (tb.querySelector('#cn-new-text')?.value || '').trim();
+          const st = tb.querySelector('#cn-new-stage')?.value || 'mid';
+          if (!txt) return;
+          sv.note.checks.push({ stage: st, text: txt, done: false });
+          scheduleSave('체크리스트 항목 추가');
+          renderCustTab(tb, sv);
+        });
+        tb.querySelector('#cn-load-defaults')?.addEventListener('click', () => {
+          const exist = new Set(sv.note.checks.map(c => String(c.text || '').trim()));
+          defaultChecksV94().forEach(item => { if (!exist.has(item.text)) sv.note.checks.push(item); });
+          scheduleSave('기본 3단계 체크리스트 추가');
+          renderCustTab(tb, sv);
+        });
         tb.querySelectorAll('[data-cn-chk]').forEach(chk => chk.addEventListener('change', () => {
           sv.note.checks[Number(chk.dataset.cnChk)].done = chk.checked;
           scheduleSave('체크리스트 업데이트');
+          renderCustTab(tb, sv);
+        }));
+        tb.querySelectorAll('[data-cn-del]').forEach(btn => btn.addEventListener('click', () => {
+          sv.note.checks.splice(Number(btn.dataset.cnDel), 1);
+          scheduleSave('체크리스트 항목 삭제');
+          renderCustTab(tb, sv);
         }));
       }
 

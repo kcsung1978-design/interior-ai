@@ -312,14 +312,29 @@
                 <h3 class="text-sm font-extrabold text-stone-900">☑️ 현장 체크리스트</h3>
                 <span class="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-extrabold text-emerald-700">${doneCount} / ${totChecks} 완료</span>
               </div>
-              <ul class="space-y-1.5">
-                ${site.checks.map(c => `
-                  <li class="flex items-start gap-2 rounded-xl border px-3 py-2 text-xs ${c.done ? 'border-emerald-200 bg-emerald-50/50 text-stone-500 line-through' : 'border-stone-200 bg-white text-stone-800'}">
-                    <span>${c.done ? '✅' : '⬜'}</span>
-                    <span>${esc(c.text)}</span>
-                  </li>
-                `).join('')}
-              </ul>
+              ${[
+                { key: 'focus', label: '⭐ 고객 중점 요청사항', cls: 'border-amber-300 bg-amber-50/70' },
+                { key: 'pre', label: '📋 착공 전 준비', cls: 'border-stone-200 bg-stone-50/60' },
+                { key: 'mid', label: '🔨 공사 중 검수', cls: 'border-indigo-200 bg-indigo-50/30' },
+                { key: 'post', label: '✨ 마감·준공 점검', cls: 'border-emerald-200 bg-emerald-50/40' },
+                { key: '', label: '현장 점검 항목', cls: 'border-stone-200 bg-stone-50/40' }
+              ].map(st => {
+                const list = site.checks.filter(c => (c.stage || '') === st.key);
+                if (!list.length) return '';
+                return `
+                  <div class="rounded-xl border ${st.cls} p-3 space-y-1.5">
+                    <div class="text-[11px] font-extrabold text-stone-800">${st.label} (${list.filter(x=>x.done).length}/${list.length})</div>
+                    <ul class="space-y-1">
+                      ${list.map(c => `
+                        <li class="flex items-start gap-2 rounded-lg border px-2.5 py-1.5 text-xs ${c.done ? 'border-emerald-200 bg-emerald-50/60 text-stone-400 line-through' : 'border-white bg-white text-stone-800'}">
+                          <span>${c.done ? '✅' : '⬜'}</span>
+                          <span>${esc(c.text)}</span>
+                        </li>
+                      `).join('')}
+                    </ul>
+                  </div>
+                `;
+              }).join('')}
             </div>
           ` : ''}
         `;
