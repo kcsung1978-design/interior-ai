@@ -100,6 +100,9 @@ export default async function handler(req, res) {
           vatAmount,
           totalAmount,
           items,
+          payments: (Array.isArray(ct.payments) ? ct.payments : (Array.isArray(snap?.payments) ? snap.payments : []))
+            .map(p => ({ label: String(p.label || ''), dueDate: String(p.dueDate || ''), amount: Number(p.amount) || 0, paid: !!p.paid }))
+            .filter(p => p.label),
           specialTerms: String(ct.specialTerms || '')
         },
         trades,
