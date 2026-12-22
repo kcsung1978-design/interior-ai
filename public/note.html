@@ -212,6 +212,62 @@
                 </div>
               </div>
             ` : '')}
+            ${(() => {
+              const pcr = ct.paymentChangeRequest;
+              const stHtml = pcr?.status === 'pending' ? `
+                <div class="rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs space-y-1.5">
+                  <div class="flex flex-wrap items-center justify-between gap-1">
+                    <span class="font-extrabold text-amber-950">⏳ 지급조건 변경 요청 접수됨 · 담당자 확인 중</span>
+                    ${pcr.requestedAt ? `<span class="text-[10px] text-amber-700">${esc(formatKst(pcr.requestedAt))}</span>` : ''}
+                  </div>
+                  ${Array.isArray(pcr.proposedPayments) && pcr.proposedPayments.length ? `
+                    <div class="rounded-lg bg-white/90 border border-amber-200 px-2.5 py-1.5 space-y-0.5 text-[11px] text-stone-700">
+                      ${pcr.proposedPayments.map(p => `<div class="flex justify-between gap-2"><span>${esc(p.label)}${p.dueDate ? ` <span class="text-stone-400">(${esc(p.dueDate)})</span>` : ''}</span><strong class="tabular-nums text-stone-900">${fmt(p.amount)}원</strong></div>`).join('')}
+                    </div>
+                  ` : ''}
+                  ${pcr.memo ? `<div class="text-[11px] text-amber-900">메모: ${esc(pcr.memo)}</div>` : ''}
+                </div>
+              ` : pcr?.status === 'approved' ? `
+                <div class="rounded-xl border border-emerald-300 bg-emerald-50 px-3 py-2 text-[11.5px] font-bold text-emerald-900">
+                  ✅ 요청하신 지급조건 변경안이 계약서에 반영되었습니다.
+                </div>
+              ` : pcr?.status === 'rejected' ? `
+                <div class="rounded-xl border border-stone-300 bg-stone-100 px-3 py-2 text-[11.5px] font-semibold text-stone-700">
+                  ℹ️ 이전 지급조건 변경 요청이 반려되었습니다. 필요 시 조건을 조정해 다시 요청하시거나 담당자(010-4090-3204)에게 문의해 주세요.
+                </div>
+              ` : '';
+
+              const reqBtnHtml = (!site.isSigned && ct.totalAmount > 0) ? `
+                <div class="no-print pt-1 space-y-2">
+                  <div class="flex justify-end">
+                    <button type="button" id="btn-toggle-pcr" class="rounded-lg border border-indigo-300 bg-white hover:bg-indigo-50 px-3 py-1.5 text-[11.5px] font-extrabold text-indigo-800 shadow-sm">
+                      ${pcr?.status === 'pending' ? '✏️ 지급조건 변경 요청 수정하기' : '💬 지급조건 변경 요청하기'}
+                    </button>
+                  </div>
+                  <div id="pcr-editor-box" class="hidden rounded-xl border-2 border-indigo-200 bg-white p-3.5 space-y-2.5 shadow-sm">
+                    <div class="flex items-center justify-between gap-2">
+                      <div>
+                        <div class="text-xs font-black text-indigo-950">💬 희망 지급조건 변경 요청</div>
+                        <div class="text-[10.5px] text-stone-500">수정안을 보내시면 담당자 확인·승인 후 계약서에 반영됩니다.</div>
+                      </div>
+                      <button type="button" id="btn-pcr-add" class="rounded-lg bg-stone-900 hover:bg-stone-800 px-2.5 py-1 text-[10.5px] font-bold text-white">+ 차수 추가</button>
+                    </div>
+                    <div id="pcr-rows" class="space-y-1.5"></div>
+                    <div id="pcr-summary" class="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-stone-50 border border-stone-200 px-2.5 py-1.5 text-[11px] font-bold"></div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      <input id="pcr-name" type="text" value="${esc(pcr?.requesterName || '')}" placeholder="요청자 성명 (선택)" class="rounded-lg border border-stone-300 px-2.5 py-1.5 text-xs" />
+                      <input id="pcr-memo" type="text" value="${esc(pcr?.memo || '')}" placeholder="요청 메모 (예: 중도금 날짜 조정 부탁드립니다)" class="rounded-lg border border-stone-300 px-2.5 py-1.5 text-xs" />
+                    </div>
+                    <div class="flex items-center justify-end gap-2">
+                      <button type="button" id="btn-pcr-cancel" class="rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-bold text-stone-600 hover:bg-stone-50">닫기</button>
+                      <button type="button" id="btn-pcr-submit" class="rounded-lg bg-indigo-600 hover:bg-indigo-700 px-4 py-1.5 text-xs font-extrabold text-white">📨 변경 요청 보내기</button>
+                    </div>
+                    <div id="pcr-msg" class="hidden text-center text-xs font-bold"></div>
+                  </div>
+                </div>
+              ` : '';
+              return stHtml + reqBtnHtml;
+            })()}
           </div>
 
           <!-- 계약서 확인 및 전자서명 카드 -->
@@ -368,6 +424,124 @@
           copyBtn.textContent = '복사됨 ✓';
           setTimeout(() => { copyBtn.textContent = prev; }, 1600);
         });
+
+        // 지급조건 변경 요청 에디터
+        const pcrToggle = document.getElementById('btn-toggle-pcr');
+        const pcrBox = document.getElementById('pcr-editor-box');
+        if (pcrToggle && pcrBox) {
+          const baseTotal = Number(ct.totalAmount) || 0;
+          const seedRows = (ct.paymentChangeRequest?.status === 'pending' && Array.isArray(ct.paymentChangeRequest.proposedPayments) && ct.paymentChangeRequest.proposedPayments.length)
+            ? ct.paymentChangeRequest.proposedPayments.map(p => ({ label: p.label || '', dueDate: p.dueDate || '', amount: Number(p.amount) || 0 }))
+            : (Array.isArray(ct.payments) && ct.payments.length)
+              ? ct.payments.map(p => ({ label: p.label || '', dueDate: p.dueDate || '', amount: Number(p.amount) || 0 }))
+              : [
+                  { label: '계약금 (30%)', dueDate: '', amount: p1 },
+                  { label: '중도금 (40%)', dueDate: '', amount: p2 },
+                  { label: '준공 잔금 (30%)', dueDate: '', amount: p3 }
+                ];
+          let pcrRows = seedRows.map(r => ({ ...r }));
+
+          function renderPcrRows() {
+            const wrap = document.getElementById('pcr-rows');
+            const sumEl = document.getElementById('pcr-summary');
+            if (!wrap) return;
+            wrap.innerHTML = pcrRows.map((r, i) => `
+              <div class="grid grid-cols-12 items-center gap-1.5">
+                <input type="text" data-pcr-lbl="${i}" value="${esc(r.label)}" placeholder="예: 계약금 (20%)" class="col-span-4 rounded-lg border border-stone-300 px-2 py-1.5 text-xs font-bold" />
+                <input type="text" data-pcr-due="${i}" value="${esc(r.dueDate)}" placeholder="날짜·시기 입력" class="col-span-4 rounded-lg border border-stone-300 px-2 py-1.5 text-[11px]" />
+                <input type="number" data-pcr-amt="${i}" value="${Number(r.amount) || 0}" class="col-span-3 rounded-lg border border-stone-300 px-2 py-1.5 text-right text-xs font-extrabold tabular-nums" />
+                <button type="button" data-pcr-del="${i}" class="col-span-1 rounded py-1 text-stone-400 hover:bg-rose-50 hover:text-rose-600 font-bold">✕</button>
+              </div>
+            `).join('');
+
+            const curSum = pcrRows.reduce((s, r) => s + (Number(r.amount) || 0), 0);
+            const diff = curSum - baseTotal;
+            if (sumEl) {
+              sumEl.innerHTML = `
+                <span class="text-stone-600">계약 총액: <strong class="text-stone-900 tabular-nums">${fmt(baseTotal)}원</strong></span>
+                <span class="${Math.abs(diff) < 100 ? 'text-emerald-700' : 'text-amber-700'} tabular-nums">요청 합계: ${fmt(curSum)}원 (${Math.abs(diff) < 100 ? '일치 ✓' : (diff > 0 ? '+' : '') + fmt(diff) + '원'})</span>
+              `;
+            }
+
+            wrap.querySelectorAll('[data-pcr-lbl]').forEach(inp => inp.addEventListener('change', () => {
+              const idx = Number(inp.dataset.pcrLbl);
+              const lbl = inp.value.trim();
+              pcrRows[idx].label = lbl;
+              const pctM = lbl.match(/(\d+(?:\.\d+)?)\s*%/);
+              if (pctM && baseTotal > 0) {
+                const pct = Number(pctM[1]);
+                if (pct >= 0 && pct <= 100) pcrRows[idx].amount = Math.round(baseTotal * (pct / 100));
+              }
+              renderPcrRows();
+            }));
+            wrap.querySelectorAll('[data-pcr-due]').forEach(inp => inp.addEventListener('change', () => {
+              pcrRows[Number(inp.dataset.pcrDue)].dueDate = inp.value;
+            }));
+            wrap.querySelectorAll('[data-pcr-amt]').forEach(inp => inp.addEventListener('change', () => {
+              pcrRows[Number(inp.dataset.pcrAmt)].amount = Math.max(0, Number(inp.value) || 0);
+              renderPcrRows();
+            }));
+            wrap.querySelectorAll('[data-pcr-del]').forEach(btn => btn.addEventListener('click', () => {
+              if (pcrRows.length <= 1) return;
+              pcrRows.splice(Number(btn.dataset.pcrDel), 1);
+              renderPcrRows();
+            }));
+          }
+
+          pcrToggle.addEventListener('click', () => {
+            pcrBox.classList.toggle('hidden');
+            if (!pcrBox.classList.contains('hidden')) renderPcrRows();
+          });
+          document.getElementById('btn-pcr-cancel')?.addEventListener('click', () => pcrBox.classList.add('hidden'));
+          document.getElementById('btn-pcr-add')?.addEventListener('click', () => {
+            if (pcrRows.length >= 10) return;
+            pcrRows.push({ label: '중도금 추가', dueDate: '', amount: 0 });
+            renderPcrRows();
+          });
+          document.getElementById('btn-pcr-submit')?.addEventListener('click', async () => {
+            const msgEl = document.getElementById('pcr-msg');
+            const btn = document.getElementById('btn-pcr-submit');
+            const showErr = (t) => {
+              if (!msgEl) return;
+              msgEl.textContent = t;
+              msgEl.className = 'text-center text-xs font-bold text-rose-600';
+            };
+            const cleaned = pcrRows
+              .map(r => ({ label: String(r.label || '').trim(), dueDate: String(r.dueDate || '').trim(), amount: Math.max(0, Math.round(Number(r.amount) || 0)) }))
+              .filter(r => r.label);
+            if (!cleaned.length) return showErr('지급조건 항목을 1개 이상 입력해 주세요.');
+
+            const requesterName = (document.getElementById('pcr-name')?.value || '').trim();
+            const memo = (document.getElementById('pcr-memo')?.value || '').trim();
+            btn.disabled = true;
+            btn.textContent = '변경 요청 전송 중...';
+            try {
+              const res = await fetch('/api/note-sign', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  action: 'payment_change_request',
+                  siteId: site.id,
+                  requesterName,
+                  memo,
+                  proposedPayments: cleaned
+                })
+              });
+              const data = await res.json();
+              if (!res.ok || !data.ok) {
+                btn.disabled = false;
+                btn.textContent = '📨 변경 요청 보내기';
+                return showErr(data.error || '요청 전송에 실패했습니다. 잠시 후 다시 시도해 주세요.');
+              }
+              alert('지급조건 변경 요청이 담당자에게 전송되었습니다! 확인 후 반영해 드리겠습니다.');
+              init();
+            } catch (_) {
+              btn.disabled = false;
+              btn.textContent = '📨 변경 요청 보내기';
+              showErr('네트워크 오류가 발생했습니다. 다시 시도해 주세요.');
+            }
+          });
+        }
 
         // 전자서명 패드
         const pad = setupSignaturePad();

@@ -177,16 +177,35 @@
           : [];
         const taxMode = ct.taxInvoiceMode === 'unissued' ? 'unissued' : 'issued';
         const isIssued = taxMode === 'issued';
+        const hasPcrNotif = unreadNotifs.some(n => n.type === 'payment_change_request');
         const notifHtml = unreadNotifs.length ? `
-          <div class="rounded-2xl border-2 border-emerald-400 bg-emerald-50 p-3.5 shadow-sm space-y-2">
+          <div class="rounded-2xl border-2 ${hasPcrNotif ? 'border-amber-400 bg-amber-50' : 'border-emerald-400 bg-emerald-50'} p-3.5 shadow-sm space-y-2">
             <div class="flex items-center justify-between gap-2">
-              <div class="text-xs font-black text-emerald-950">🔔 새 계약 체결 완료 알림 (${unreadNotifs.length}건)</div>
-              <button type="button" id="btn-read-all-notifs" class="rounded-lg bg-emerald-700 hover:bg-emerald-800 px-2.5 py-1 text-[11px] font-extrabold text-white">전체 확인 완료</button>
+              <div class="text-xs font-black ${hasPcrNotif ? 'text-amber-950' : 'text-emerald-950'}">🔔 미확인 고객 알림 (${unreadNotifs.length}건)</div>
+              <button type="button" id="btn-read-all-notifs" class="rounded-lg ${hasPcrNotif ? 'bg-amber-700 hover:bg-amber-800' : 'bg-emerald-700 hover:bg-emerald-800'} px-2.5 py-1 text-[11px] font-extrabold text-white">전체 확인 완료</button>
             </div>
             <div class="space-y-1.5">
-              ${unreadNotifs.map(n => `
+              ${unreadNotifs.map(n => n.type === 'payment_change_request' ? `
+                <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-300 bg-white px-3 py-2 text-xs">
+                  <div class="space-y-0.5">
+                    <div>
+                      <span class="mr-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-extrabold text-amber-900">💬 지급조건 변경 요청</span>
+                      <strong class="text-slate-900">${esc(n.siteName || '현장')}</strong>
+                      <span class="mx-1 text-slate-300">·</span>
+                      <span>요청자 <strong>${esc(n.requesterName || '고객')}</strong></span>
+                      ${n.totalAmount ? `<span class="mx-1 text-slate-300">·</span><strong class="text-amber-800 tabular-nums">${fmt(n.totalAmount)}원</strong>` : ''}
+                    </div>
+                    ${n.memo ? `<div class="text-[11px] text-slate-600">메모: ${esc(n.memo)}</div>` : ''}
+                  </div>
+                  <div class="flex items-center gap-1.5">
+                    <button type="button" data-open-pcr="${esc(n.siteId || '')}" class="rounded-lg bg-amber-600 hover:bg-amber-700 px-2.5 py-1 text-[11px] font-extrabold text-white">지급조건 확인</button>
+                    <button type="button" data-read-ntf="${esc(n.id)}" class="rounded-lg border border-slate-300 bg-slate-50 hover:bg-slate-100 px-2 py-1 text-[11px] font-bold text-slate-700">확인</button>
+                  </div>
+                </div>
+              ` : `
                 <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-white px-3 py-2 text-xs">
                   <div>
+                    <span class="mr-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-extrabold text-emerald-800">✅ 계약 체결</span>
                     <strong class="text-slate-900">${esc(n.siteName || '현장')}</strong>
                     <span class="mx-1 text-slate-300">·</span>
                     <span>서명자 <strong>${esc(n.signerName || '-')}</strong>${n.signerPhone ? ` (${esc(n.signerPhone)})` : ''}</span>
@@ -245,7 +264,7 @@
           <div class="flex gap-1.5 rounded-xl bg-white p-1.5 border border-slate-200 overflow-x-auto">
             <button type="button" data-tab="cost" class="flex-1 whitespace-nowrap rounded-lg px-3 py-2 text-xs font-extrabold ${activeTab==='cost' ? 'bg-slate-900 text-white' : 'text-slate-600'}">💰 실행대비 원가 · 명세표 누적</button>
             <button type="button" data-tab="cust" class="flex-1 whitespace-nowrap rounded-lg px-3 py-2 text-xs font-extrabold ${activeTab==='cust' ? 'bg-slate-900 text-white' : 'text-slate-600'}">📢 고객 노트 공개 관리</button>
-            <button type="button" data-tab="pay" class="flex-1 whitespace-nowrap rounded-lg px-3 py-2 text-xs font-extrabold ${activeTab==='pay' ? 'bg-slate-900 text-white' : 'text-slate-600'}">💳 기성·수금</button>
+            <button type="button" data-tab="pay" class="flex-1 whitespace-nowrap rounded-lg px-3 py-2 text-xs font-extrabold ${activeTab==='pay' ? 'bg-slate-900 text-white' : 'text-slate-600'}">💳 기성·수금${ct.paymentChangeRequest?.status === 'pending' ? ' <span class="ml-1 rounded-full bg-amber-500 px-1.5 py-0.5 text-[9.5px] text-white">변경요청</span>' : ''}</button>
           </div>
 
           <div id="tab-body" class="space-y-3"></div>
@@ -258,6 +277,14 @@
             renderApp();
           }
         });
+        el.querySelectorAll('[data-open-pcr]').forEach(btn => btn.addEventListener('click', () => {
+          const sid = btn.getAttribute('data-open-pcr');
+          if (sid && Array.isArray(erpState.surveys) && erpState.surveys.some(s => s && s.id === sid)) {
+            erpState.activeSurveyId = sid;
+          }
+          activeTab = 'pay';
+          renderApp();
+        }));
         el.querySelectorAll('[data-read-ntf]').forEach(btn => btn.addEventListener('click', () => {
           const id = btn.getAttribute('data-read-ntf');
           const target = (erpState.notifications || []).find(n => n && n.id === id);
@@ -617,7 +644,42 @@
         const baseTot = Math.round((Number(m.finalContract) || 0) * taxMul);
         const sumAmt = m.ct.payments.reduce((s, p) => s + (Number(p.amount) || 0), 0);
         const paidAmt = m.ct.payments.reduce((s, p) => s + (p.paid ? (Number(p.amount) || 0) : 0), 0);
+        const pcr = m.ct.paymentChangeRequest;
+        const pcrPending = pcr && pcr.status === 'pending' && Array.isArray(pcr.proposedPayments) && pcr.proposedPayments.length > 0;
+        const pcrSum = pcrPending ? pcr.proposedPayments.reduce((s, p) => s + (Number(p.amount) || 0), 0) : 0;
+        const syncSnapPayments = () => {
+          if (m.ct.publicSnapshot && typeof m.ct.publicSnapshot === 'object') {
+            m.ct.publicSnapshot.payments = m.ct.payments.map(p => ({ label: p.label, dueDate: p.dueDate, amount: Number(p.amount) || 0, paid: !!p.paid }));
+          }
+        };
         tb.innerHTML = `
+          ${pcrPending ? `
+            <div class="rounded-2xl border-2 border-amber-400 bg-amber-50 p-4 space-y-3 shadow-sm">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <div class="text-xs font-black text-amber-950">💬 고객 지급조건 변경 요청 도착</div>
+                  <div class="text-[11px] text-amber-800">요청자: <strong>${esc(pcr.requesterName || '고객')}</strong>${pcr.requestedAt ? ` · ${esc(new Date(pcr.requestedAt).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }))}` : ''}</div>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" id="btn-pcr-approve" class="rounded-xl bg-emerald-600 hover:bg-emerald-700 px-3 py-1.5 text-xs font-extrabold text-white shadow-sm">✅ 요청안 그대로 반영</button>
+                  <button type="button" id="btn-pcr-reject" class="rounded-xl border border-rose-300 bg-white hover:bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-700">✕ 반려</button>
+                </div>
+              </div>
+              <div class="rounded-xl border border-amber-200 bg-white p-2.5 space-y-1 text-xs">
+                ${pcr.proposedPayments.map(p => `
+                  <div class="flex items-center justify-between gap-2 border-b last:border-b-0 border-slate-100 py-1">
+                    <div><strong class="text-slate-900">${esc(p.label)}</strong>${p.dueDate ? ` <span class="text-[11px] text-slate-500">(${esc(p.dueDate)})</span>` : ''}</div>
+                    <div class="font-extrabold text-slate-900 tabular-nums">${fmt(p.amount)}원</div>
+                  </div>
+                `).join('')}
+                <div class="flex items-center justify-between pt-1.5 text-[11px] font-extrabold">
+                  <span class="text-slate-600">요청 합계 (계약 총액 ${fmt(baseTot)}원 기준)</span>
+                  <span class="${Math.abs(pcrSum - baseTot) < 100 ? 'text-emerald-700' : 'text-amber-700'} tabular-nums">${fmt(pcrSum)}원</span>
+                </div>
+              </div>
+              ${pcr.memo ? `<div class="rounded-lg bg-white/80 border border-amber-200 px-3 py-2 text-xs text-amber-950"><strong>고객 메모:</strong> ${esc(pcr.memo)}</div>` : ''}
+            </div>
+          ` : ''}
           <div class="rounded-2xl border border-slate-200 bg-white p-4 space-y-3 shadow-sm">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div class="text-xs font-extrabold text-slate-900">💳 결제조건 (계약금·중도금·잔금)</div>
@@ -648,6 +710,38 @@
             <div class="text-[10.5px] text-slate-500">※ 수정 내용은 고객용 현장노트(<code>/note</code>) 결제조건과 ERP에 자동 동기화됩니다.</div>
           </div>
         `;
+        tb.querySelector('#btn-pcr-approve')?.addEventListener('click', () => {
+          if (!pcrPending) return;
+          m.ct.payments = pcr.proposedPayments.map((p, idx) => ({
+            id: 'p' + (idx + 1),
+            label: String(p.label || '').trim(),
+            dueDate: String(p.dueDate || '').trim(),
+            amount: Number(p.amount) || 0,
+            paid: false
+          }));
+          syncSnapPayments();
+          m.ct.paymentChangeRequest.status = 'approved';
+          m.ct.paymentChangeRequest.resolvedAt = new Date().toISOString();
+          if (Array.isArray(erpState.notifications)) {
+            erpState.notifications.forEach(n => {
+              if (n && n.type === 'payment_change_request' && n.siteId === sv.id) n.read = true;
+            });
+          }
+          saveToServer('고객 지급조건 변경 요청 승인 반영');
+          renderApp();
+        });
+        tb.querySelector('#btn-pcr-reject')?.addEventListener('click', () => {
+          if (!pcrPending) return;
+          m.ct.paymentChangeRequest.status = 'rejected';
+          m.ct.paymentChangeRequest.resolvedAt = new Date().toISOString();
+          if (Array.isArray(erpState.notifications)) {
+            erpState.notifications.forEach(n => {
+              if (n && n.type === 'payment_change_request' && n.siteId === sv.id) n.read = true;
+            });
+          }
+          saveToServer('고객 지급조건 변경 요청 반려');
+          renderApp();
+        });
         tb.querySelectorAll('[data-pay-preset]').forEach(btn => btn.addEventListener('click', () => {
           const ratios = btn.dataset.payPreset.split(',').map(Number);
           const names = ratios.length === 2
@@ -661,6 +755,7 @@
             used += amt;
             return { id: 'p' + (i + 1), label: `${names[i]} (${r}%)`, dueDate: '', amount: amt, paid: false };
           });
+          syncSnapPayments();
           scheduleSave('결제조건 비율 일괄 적용');
           renderApp();
         }));
@@ -683,20 +778,24 @@
             const pct = Number(pctM[1]);
             if (pct >= 0 && pct <= 100) m.ct.payments[idx].amount = Math.round(baseTot * (pct / 100));
           }
+          syncSnapPayments();
           scheduleSave('결제조건 명칭·비율 변경');
           renderApp();
         }));
         tb.querySelectorAll('[data-py-due]').forEach(el => el.addEventListener('change', () => {
           m.ct.payments[Number(el.dataset.pyDue)].dueDate = el.value;
+          syncSnapPayments();
           scheduleSave('결제조건 예정일 변경');
         }));
         tb.querySelectorAll('[data-py-amt]').forEach(el => el.addEventListener('change', () => {
           m.ct.payments[Number(el.dataset.pyAmt)].amount = Number(el.value) || 0;
+          syncSnapPayments();
           scheduleSave('결제조건 금액 변경');
           renderApp();
         }));
         tb.querySelectorAll('[data-py-del]').forEach(el => el.addEventListener('click', () => {
           m.ct.payments.splice(Number(el.dataset.pyDel), 1);
+          syncSnapPayments();
           scheduleSave('결제조건 차수 삭제');
           renderApp();
         }));
