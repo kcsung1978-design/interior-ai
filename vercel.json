@@ -6,7 +6,7 @@
     },
     {
       "path": "/api/cron-learn",
-      "schedule": "0 23 * * 0"
+      "schedule": "0 19 * * *"
     }
   ],
   "rewrites": [
@@ -17,6 +17,14 @@
     {
       "source": "/promo",
       "destination": "/promo.html"
+    },
+    {
+      "source": "/note",
+      "destination": "/note.html"
+    },
+    {
+      "source": "/admin-note",
+      "destination": "/admin-note.html"
     },
     {
       "source": "/(.*)",

@@ -907,6 +907,7 @@
           <h3 class="text-sm font-bold text-slate-900">대표님 전용 관리자 AI (2중 보안 잠금)</h3>
         </div>
         <div class="flex items-center gap-1.5">
+          <a id="btn-open-admin-note-v89" href="/admin-note" target="_blank" class="rounded-lg bg-slate-900 hover:bg-slate-800 px-2.5 py-1 text-[11px] font-extrabold text-white">📒 관리자 노트 열기</a>
           <button id="btn-admin-relock" type="button" class="hidden rounded-lg border border-amber-200 bg-white px-2 py-1 text-[11px] font-bold text-amber-800 hover:bg-amber-100">🔒 잠금</button>
           <button id="btn-close-admin-modal" type="button" class="rounded-lg p-1 text-slate-400 hover:bg-amber-100 hover:text-slate-700">
             <i data-lucide="x" class="h-4 w-4"></i>
@@ -9129,6 +9130,55 @@
     const w = sv.waste || DEFAULT_SURVEY.waste;
     const py = Number(sv.pyeong) || 32;
     const rows = [];
+    if (sv && Array.isArray(sv.customTrades) && sv.customTrades.length > 0) {
+      const ovs = (sv.poQtyOverrides && typeof sv.poQtyOverrides === 'object') ? sv.poQtyOverrides : {};
+      sv.customTrades.forEach(tr => {
+        (tr.rows || []).filter(r => r && r.rowType === 'mat').forEach(r => {
+          const code = r.code || r.key || 'MAT';
+          const baseQty = Number(r.execQty) || 0;
+          const isManualQty = ovs[code] !== undefined && ovs[code] !== '';
+          const orderQty = isManualQty ? Math.max(0, Number(ovs[code]) || 0) : baseQty;
+          const matUnit = Math.round(Number(r.execUnit) || 0);
+          if (orderQty <= 0 && !isManualQty) return;
+          rows.push({
+            vendor: r.vendor || tr.name || '맞춤 자재',
+            code,
+            name: r.name || '자재',
+            unit: r.unit || '식',
+            netQty: Math.round(baseQty * 10) / 10,
+            wastePct: 0,
+            orderQty,
+            isManualQty,
+            matUnit,
+            matTotal: Math.round(orderQty * matUnit),
+            note: tr.name || ''
+          });
+        });
+      });
+      if (Array.isArray(sv.extraPoItems)) {
+        sv.extraPoItems.forEach((ex, extraIdx) => {
+          if (!ex) return;
+          const qty = Math.max(0, Number(ex.qty) || 0);
+          const uPrice = Math.round(Number(ex.unitPrice) || 0);
+          rows.push({
+            vendor: ex.vendor || '추가 발주 자재',
+            code: ex.code || ('EX-' + (extraIdx + 1)),
+            name: ex.name || '추가 자재',
+            unit: ex.unit || '개',
+            netQty: qty,
+            wastePct: 0,
+            orderQty: qty,
+            isManualQty: true,
+            matUnit: uPrice,
+            matTotal: Math.round(qty * uPrice),
+            note: '320개 자재표 추가',
+            isExtraPo: true,
+            extraIdx
+          });
+        });
+      }
+      return rows;
+    }
     const addRow = (vendor, code, name, unit, netQty, wastePct, orderQty, matUnit, note) => {
       if (!orderQty || orderQty <= 0) return;
       rows.push({
@@ -10325,29 +10375,65 @@
     const items = getAllItems();
     const py = Number(sv.pyeong) || 32;
 
+    const isCustomSite = !!(sv && Array.isArray(sv.customTrades) && sv.customTrades.length > 0);
     let totalMat = 0, totalLab = 0, totalExp = 0;
     const trExpOv = (sv && sv.tradeExpOverrides && typeof sv.tradeExpOverrides === 'object') ? sv.tradeExpOverrides : {};
-    const tradeBlocks = trades.map(tr => {
-      const sub = items.filter(it => it.t === tr.code);
-      let sm = 0, sl = 0, autoSe = 0, activeCnt = 0;
-      const rows = sub.map(it => {
-        const qty = Number(calc.qty[it.c]) || 0;
-        const p = getItemPrice(it, grade);
-        const ma = Math.round(qty * p.mat), la = Math.round(qty * p.lab), ea = Math.round(qty * p.exp);
-        if (qty > 0) { sm += ma; sl += la; autoSe += ea; activeCnt++; }
-        return { it, qty, p, ma, la, itemTot: ma + la };
-      });
-      const se = (trExpOv[tr.code] !== undefined && trExpOv[tr.code] !== null && trExpOv[tr.code] !== '')
-        ? Math.max(0, Math.round(Number(trExpOv[tr.code]) || 0))
-        : autoSe;
-      totalMat += sm; totalLab += sl; totalExp += se;
-      return { tr, rows, sm, sl, se, autoSe, stot: sm + sl + se, activeCnt };
-    });
+    let tradeBlocks = [];
+    let directTot = 0, profit = 0, grandTot = 0, execRatio = 0, effMarginRate = marginRate;
 
-    const directTot = totalMat + totalLab + totalExp;
-    const profit = Math.round(directTot * marginRate);
-    const grandTot = directTot + profit;
-    const execRatio = grandTot > 0 ? Math.round((directTot / grandTot) * 1000) / 10 : 0;
+    if (isCustomSite) {
+      let contractSum = 0;
+      tradeBlocks = sv.customTrades.map(tr => {
+        let sm = 0, sl = 0, se = 0, activeCnt = 0;
+        const rows = (tr.rows || []).map(r => {
+          const qty = Number(r.execQty) || 0;
+          const unitP = Math.round(Number(r.execUnit) || 0);
+          const amt = Math.round(qty * unitP);
+          const ma = r.rowType === 'mat' ? amt : 0;
+          const la = r.rowType === 'item' ? amt : 0;
+          const ea = r.rowType === 'exp' ? amt : 0;
+          if (qty > 0) { sm += ma; sl += la; se += ea; activeCnt++; }
+          return {
+            it: { c: r.code || r.key, n: r.name, u: r.unit || '식' },
+            qty,
+            p: { mat: r.rowType === 'mat' ? unitP : 0, lab: r.rowType === 'item' ? unitP : 0, exp: r.rowType === 'exp' ? unitP : 0, brand: r.vendor || (r.rowType === 'mat' ? '자재' : r.rowType === 'exp' ? '경비' : '노무'), spec: '' },
+            ma, la, ea, itemTot: amt,
+            customTradeCode: tr.code,
+            customRowKey: r.key
+          };
+        });
+        totalMat += sm; totalLab += sl; totalExp += se;
+        contractSum += Number(tr.contractAmt) || 0;
+        return { tr: { code: tr.code, name: tr.name }, rows, sm, sl, se, autoSe: se, stot: sm + sl + se, activeCnt, contractAmt: Number(tr.contractAmt) || 0, isCustom: true };
+      });
+      directTot = totalMat + totalLab + totalExp;
+      grandTot = (sv.contract && Number(sv.contract.contractAmount) > 0) ? Number(sv.contract.contractAmount) : contractSum;
+      if (grandTot <= 0) grandTot = Math.round(directTot * (1 + marginRate));
+      profit = grandTot - directTot;
+      effMarginRate = grandTot > 0 ? (profit / grandTot) : marginRate;
+      execRatio = grandTot > 0 ? Math.round((directTot / grandTot) * 1000) / 10 : 0;
+    } else {
+      tradeBlocks = trades.map(tr => {
+        const sub = items.filter(it => it.t === tr.code);
+        let sm = 0, sl = 0, autoSe = 0, activeCnt = 0;
+        const rows = sub.map(it => {
+          const qty = Number(calc.qty[it.c]) || 0;
+          const p = getItemPrice(it, grade);
+          const ma = Math.round(qty * p.mat), la = Math.round(qty * p.lab), ea = Math.round(qty * p.exp);
+          if (qty > 0) { sm += ma; sl += la; autoSe += ea; activeCnt++; }
+          return { it, qty, p, ma, la, ea: 0, itemTot: ma + la };
+        });
+        const se = (trExpOv[tr.code] !== undefined && trExpOv[tr.code] !== null && trExpOv[tr.code] !== '')
+          ? Math.max(0, Math.round(Number(trExpOv[tr.code]) || 0))
+          : autoSe;
+        totalMat += sm; totalLab += sl; totalExp += se;
+        return { tr, rows, sm, sl, se, autoSe, stot: sm + sl + se, activeCnt, isCustom: false };
+      });
+      directTot = totalMat + totalLab + totalExp;
+      profit = Math.round(directTot * marginRate);
+      grandTot = directTot + profit;
+      execRatio = grandTot > 0 ? Math.round((directTot / grandTot) * 1000) / 10 : 0;
+    }
 
     el.innerHTML = `
       <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3">
@@ -10387,7 +10473,7 @@
           <div class="text-[10px] text-slate-500">재료 ${totalMat.toLocaleString()} / 노무 ${totalLab.toLocaleString()} / 경비 ${totalExp.toLocaleString()}</div>
         </div>
         <div class="rounded-xl border border-amber-200 bg-amber-50/50 p-3">
-          <div class="text-[10.5px] font-semibold text-amber-800">예상 이익 · 감리 (${Math.round(marginRate * 1000) / 10}%)</div>
+          <div class="text-[10.5px] font-semibold text-amber-800">예상 이익 · 감리 (${Math.round(effMarginRate * 1000) / 10}%)</div>
           <div class="text-base font-extrabold text-amber-900 tabular-nums mt-0.5">${profit.toLocaleString()}원</div>
           <div class="text-[10px] text-amber-700">평당 ${Math.round(profit / py).toLocaleString()}원</div>
         </div>
@@ -10400,7 +10486,7 @@
 
       ${mode === 'exec' ? `
       <div class="rounded-xl border border-slate-200 bg-white overflow-hidden">
-        <div class="bg-slate-100 px-3 py-2 text-[11px] font-extrabold text-slate-800">📊 실행예산 총괄표 (14개 공종별 재료비·노무비·경비[운송·양중]·보할%)</div>
+        <div class="bg-slate-100 px-3 py-2 text-[11px] font-extrabold text-slate-800">📊 실행예산 총괄표 (${isCustomSite ? `${tradeBlocks.length}개 맞춤 공종` : '14개 표준 공종'}별 재료비·노무비·경비·보할%)</div>
         <div class="overflow-x-auto">
           <table class="w-full text-[11px]">
             <thead class="bg-slate-50 text-slate-600 border-b border-slate-200">
@@ -10458,18 +10544,18 @@
                   ${mode === 'exec' ? `<td class="px-2 py-1.5 text-right text-slate-700">${b.sm.toLocaleString()}</td><td class="px-2 py-1.5 text-right text-slate-700">${b.sl.toLocaleString()}</td><td class="px-2 py-1.5 text-right text-amber-800">${b.se.toLocaleString()}</td>` : ''}
                   <td class="px-2 py-1.5 text-right text-blue-900">${b.stot.toLocaleString()}원</td>
                 </tr>
-                ${b.rows.map(({ it, qty, p, ma, la, itemTot }) => `
+                ${b.rows.map(({ it, qty, p, ma, la, ea, itemTot, customTradeCode, customRowKey }) => `
                   <tr class="${qty > 0 ? 'bg-white' : 'bg-slate-50/40 text-slate-400'} hover:bg-blue-50/30">
                     <td class="px-2 py-1 font-mono text-[10px]">${esc(it.c)}</td>
                     <td class="px-2 py-1"><span class="font-semibold ${qty > 0 ? 'text-slate-900' : 'text-slate-400'}">${esc(it.n)}</span> <span class="text-[10px] text-slate-500">(${esc(p.brand || p.spec)})</span></td>
                     <td class="px-2 py-1 text-center">${esc(it.u)}</td>
-                    <td class="px-2 py-1 text-right"><input type="number" step="0.1" min="0" data-q-ov="${esc(it.c)}" value="${qty}" class="w-16 rounded border ${qty > 0 ? 'border-slate-300 bg-white font-bold text-slate-900' : 'border-slate-200 bg-slate-50 text-slate-400'} px-1.5 py-0.5 text-right text-[11px]"></td>
+                    <td class="px-2 py-1 text-right"><input type="number" step="0.1" min="0" ${customRowKey ? `data-cq-tr="${esc(customTradeCode)}" data-cq-key="${esc(customRowKey)}"` : `data-q-ov="${esc(it.c)}"`} value="${qty}" class="w-16 rounded border ${qty > 0 ? 'border-slate-300 bg-white font-bold text-slate-900' : 'border-slate-200 bg-slate-50 text-slate-400'} px-1.5 py-0.5 text-right text-[11px]"></td>
                     ${mode === 'exec'
-                      ? `<td class="px-2 py-1 text-right">${ma.toLocaleString()}</td><td class="px-2 py-1 text-right">${la.toLocaleString()}</td><td class="px-2 py-1 text-right text-slate-300">—</td><td class="px-2 py-1 text-right font-bold">${itemTot.toLocaleString()}</td>`
-                      : `<td class="px-2 py-1 text-right">${(p.mat + p.lab).toLocaleString()}</td><td class="px-2 py-1 text-right font-bold">${itemTot.toLocaleString()}</td>`}
+                      ? `<td class="px-2 py-1 text-right">${ma ? ma.toLocaleString() : '<span class="text-slate-300">—</span>'}</td><td class="px-2 py-1 text-right">${la ? la.toLocaleString() : '<span class="text-slate-300">—</span>'}</td><td class="px-2 py-1 text-right ${ea ? 'text-amber-700 font-semibold' : 'text-slate-300'}">${ea ? ea.toLocaleString() : '—'}</td><td class="px-2 py-1 text-right font-bold">${itemTot.toLocaleString()}</td>`
+                      : `<td class="px-2 py-1 text-right">${(p.mat + p.lab + (p.exp || 0)).toLocaleString()}</td><td class="px-2 py-1 text-right font-bold">${itemTot.toLocaleString()}</td>`}
                   </tr>
                 `).join('')}
-                ${b.activeCnt > 0 || b.se > 0 ? `
+                ${!b.isCustom && (b.activeCnt > 0 || b.se > 0) ? `
                   <tr class="bg-amber-50/40 hover:bg-amber-50/80">
                     <td class="px-2 py-1 font-mono text-[10px] font-bold text-amber-800">${esc(b.tr.code)}-EXP</td>
                     <td class="px-2 py-1 font-bold text-amber-950">${esc(TRADE_EXP_LABELS[b.tr.code] || (b.tr.name + ' 운반·양중·현장 경비'))} <span class="text-[10px] font-normal text-amber-700">(공종 경비 일식 · 수정 가능)</span></td>
@@ -10528,6 +10614,20 @@
         if (!sv.tradeExpOverrides) sv.tradeExpOverrides = {};
         sv.tradeExpOverrides[tc] = Math.max(0, Math.round(Number(inp.value) || 0));
         saveErpLocal(); renderBudgetTab();
+      });
+    });
+    el.querySelectorAll('[data-cq-key]').forEach(inp => {
+      inp.addEventListener('change', () => {
+        const tc = inp.dataset.cqTr, rk = inp.dataset.cqKey;
+        const tr = (sv.customTrades || []).find(t => t && t.code === tc);
+        const row = tr && (tr.rows || []).find(r => r && r.key === rk);
+        if (row) {
+          row.execQty = Math.max(0, Number(inp.value) || 0);
+          saveErpLocal();
+          renderBudgetTab();
+          renderPoTab();
+          renderSettlementTab();
+        }
       });
     });
     el.querySelectorAll('[data-q-ov]').forEach(inp => {
@@ -13291,5 +13391,146 @@
     })();
   </script>
 
+
+  <!-- v89: 관리자 모드 ↔ 관리자 노트 실시간 동기화 · 계약 완료 알림 배너 · 현장 링크 유지 -->
+  <script>
+    (function () {
+      const escN = (s) => String(s ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+      const fmtN = (n) => Math.round(Number(n) || 0).toLocaleString('ko-KR');
+      let lastRemoteUpdatedAt = '';
+      let syncing = false;
+
+      function updateAdminNoteHref() {
+        const bridge = window.__monoplanErpBridge;
+        const link = document.getElementById('btn-open-admin-note-v89');
+        if (!bridge || !link) return;
+        const sv = bridge.getActiveSurvey();
+        link.href = sv && sv.id ? `/admin-note?site=${encodeURIComponent(sv.id)}` : '/admin-note';
+      }
+
+      function renderAdminNotifBanner() {
+        const bridge = window.__monoplanErpBridge;
+        const tabsBar = document.getElementById('v68-tabs-bar');
+        if (!bridge || !tabsBar) return;
+        const st = bridge.getState();
+        const unread = Array.isArray(st?.notifications) ? st.notifications.filter(n => n && !n.read) : [];
+        let box = document.getElementById('v89-admin-notif-banner');
+        if (!unread.length) {
+          if (box) box.remove();
+          return;
+        }
+        if (!box) {
+          box = document.createElement('div');
+          box.id = 'v89-admin-notif-banner';
+          box.className = 'mb-2 rounded-xl border-2 border-emerald-400 bg-emerald-50 p-3 shadow-xs space-y-1.5';
+          tabsBar.parentNode.insertBefore(box, tabsBar);
+        }
+        box.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="text-xs font-black text-emerald-950">🔔 새 계약 체결 완료 알림 (${unread.length}건)</div>
+            <button type="button" id="v89-read-all-notifs" class="rounded-lg bg-emerald-700 hover:bg-emerald-800 px-2.5 py-1 text-[11px] font-extrabold text-white">전체 확인 완료</button>
+          </div>
+          <div class="space-y-1">
+            ${unread.map(n => `
+              <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-200 bg-white px-2.5 py-1.5 text-[11.5px]">
+                <div>
+                  <strong class="text-slate-900">${escN(n.siteName || '현장')}</strong>
+                  <span class="mx-1 text-slate-300">·</span>
+                  <span>서명자 <strong>${escN(n.signerName || '-')}</strong>${n.signerPhone ? ` (${escN(n.signerPhone)})` : ''}</span>
+                  <span class="mx-1 text-slate-300">·</span>
+                  <strong class="text-emerald-700 tabular-nums">${fmtN(n.totalAmount)}원</strong>
+                  <span class="ml-1 rounded-full px-1.5 py-0.5 text-[10px] font-extrabold ${n.taxInvoiceMode === 'unissued' ? 'bg-stone-100 text-stone-700' : 'bg-indigo-100 text-indigo-800'}">${n.taxInvoiceMode === 'unissued' ? '미발행' : '🧾 발행'}</span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  ${n.siteId ? `<button type="button" data-v89-goto-site="${escN(n.siteId)}" class="rounded border border-indigo-300 bg-indigo-50 px-2 py-0.5 text-[10.5px] font-bold text-indigo-800 hover:bg-indigo-100">현장 열기</button>` : ''}
+                  <button type="button" data-v89-read-ntf="${escN(n.id)}" class="rounded border border-emerald-300 bg-emerald-50 px-2 py-0.5 text-[10.5px] font-bold text-emerald-800 hover:bg-emerald-100">확인 완료</button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+        box.querySelector('#v89-read-all-notifs')?.addEventListener('click', () => {
+          (st.notifications || []).forEach(n => { if (n) n.read = true; });
+          bridge.saveToServer('계약 완료 알림 전체 확인');
+          renderAdminNotifBanner();
+        });
+        box.querySelectorAll('[data-v89-read-ntf]').forEach(btn => btn.addEventListener('click', () => {
+          const target = (st.notifications || []).find(n => n && n.id === btn.dataset.v89ReadNtf);
+          if (target) {
+            target.read = true;
+            bridge.saveToServer('계약 완료 알림 확인');
+            renderAdminNotifBanner();
+          }
+        }));
+        box.querySelectorAll('[data-v89-goto-site]').forEach(btn => btn.addEventListener('click', () => {
+          bridge.setActiveSurvey(btn.dataset.v89GotoSite);
+          bridge.openErpSettlementTab();
+          updateAdminNoteHref();
+        }));
+      }
+
+      async function pullErpFromServer(force) {
+        const bridge = window.__monoplanErpBridge;
+        if (!bridge || !bridge.isAdminUnlocked() || syncing) return;
+        const ae = document.activeElement;
+        if (!force && ae && ['INPUT', 'TEXTAREA', 'SELECT'].includes(ae.tagName)) return;
+        const pw = sessionStorage.getItem('monoplan_admin_pw') || (document.getElementById('admin-lock-passcode')?.value || '').trim();
+        if (!pw) return;
+        syncing = true;
+        try {
+          const res = await fetch('/api/admin-agent', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: 'get_erp_state', passcode: pw })
+          });
+          if (!res.ok) return;
+          const j = await res.json();
+          if (j.erpState && (force || (j.updatedAt && j.updatedAt !== lastRemoteUpdatedAt))) {
+            const st = bridge.getState();
+            const curSite = st.activeSurveyId;
+            const curTab = st.activeTab;
+            Object.assign(st, j.erpState);
+            const urlSite = (new URLSearchParams(location.search).get('site') || '').trim();
+            if (force && urlSite && Array.isArray(st.surveys) && st.surveys.some(s => s && s.id === urlSite)) {
+              st.activeSurveyId = urlSite;
+              st.activeTab = 'settle';
+            } else if (curSite && Array.isArray(st.surveys) && st.surveys.some(s => s && s.id === curSite)) {
+              st.activeSurveyId = curSite;
+              if (curTab) st.activeTab = curTab;
+            }
+            lastRemoteUpdatedAt = j.updatedAt || lastRemoteUpdatedAt;
+            bridge.saveLocal();
+            bridge.renderAllErp();
+            updateAdminNoteHref();
+            renderAdminNotifBanner();
+          }
+        } catch (_) {
+        } finally {
+          syncing = false;
+        }
+      }
+
+      // Hook into admin unlock & periodic sync
+      const obs = new MutationObserver(() => {
+        const bridge = window.__monoplanErpBridge;
+        if (bridge && bridge.isAdminUnlocked()) {
+          updateAdminNoteHref();
+          renderAdminNotifBanner();
+          if (!lastRemoteUpdatedAt) pullErpFromServer(true);
+        }
+      });
+      const unlockedEl = document.getElementById('admin-unlocked-content');
+      if (unlockedEl) obs.observe(unlockedEl, { attributes: true, attributeFilter: ['class'], childList: true });
+
+      document.addEventListener('change', (e) => {
+        if (e.target && (e.target.id === 'v68-sv-select' || e.target.id === 'v69-st-site-select')) {
+          setTimeout(updateAdminNoteHref, 50);
+        }
+      });
+      window.addEventListener('focus', () => pullErpFromServer(false));
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) pullErpFromServer(false); });
+      setInterval(() => pullErpFromServer(false), 25000);
+    })();
+  </script>
 </body>
 </html>

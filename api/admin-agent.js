@@ -112,6 +112,23 @@ export default async function handler(req, res) {
     }
   }
 
+  // v87: Load unified ERP state for /admin-note sync
+  if (action === 'get_erp_state') {
+    try {
+      let erpData = null;
+      if (supabase) {
+        const cfg = await loadCfg();
+        const rawWood = Array.isArray(cfg.extra_wood_items) ? cfg.extra_wood_items : [];
+        const entry = rawWood.find(x => x && x.__type === 'erp_v68');
+        erpData = entry ? entry.data : null;
+      }
+      return res.status(200).json({ ok: true, erpState: erpData });
+    } catch (err) {
+      console.error('get_erp_state error:', err);
+      return res.status(500).json({ error: 'ERP 데이터 조회 실패', detail: String(err) });
+    }
+  }
+
   // v68: Save unified ERP state (73-item catalog overrides, dynamic items/trades, surveys, conditional questions)
   if (action === 'save_erp_state') {
     try {

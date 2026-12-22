@@ -22,7 +22,7 @@
         <div id="sync-badge" class="text-[10.5px] text-emerald-300 mt-0.5">잠금 해제 후 서버와 자동 동기화됩니다</div>
       </div>
       <div class="flex items-center gap-2">
-        <a href="/?admin=1" class="rounded-lg bg-white/10 hover:bg-white/20 px-2.5 py-1.5 text-[11px] font-bold">🛠️ 관리자 ERP 열기</a>
+        <a id="link-open-erp" href="/?admin=1" class="rounded-lg bg-white/10 hover:bg-white/20 px-2.5 py-1.5 text-[11px] font-bold">🛠️ 관리자 ERP 열기</a>
       </div>
     </div>
   </header>
@@ -100,7 +100,16 @@
         if (!Array.isArray(ct.payments)) ct.payments = [];
         if (!sv.note) sv.note = { startDate: new Date().toISOString().slice(0,10), memo: '', publicNotice: '', checks: [] };
 
-        const trades = Array.isArray(sv.customTrades) && sv.customTrades.length ? sv.customTrades : [];
+        const trades = Array.isArray(sv.customTrades) && sv.customTrades.length
+          ? sv.customTrades
+          : (Array.isArray(ct.publicSnapshot?.items) && ct.publicSnapshot.items.length
+              ? ct.publicSnapshot.items.map((it, idx) => ({
+                  code: 'S' + String(idx + 1).padStart(2, '0'),
+                  name: it.name || ('공종 ' + (idx + 1)),
+                  contractAmt: Number(it.amount) || 0,
+                  rows: [{ key: 'snap_' + idx, rowType: 'item', code: 'S' + (idx + 1), name: it.spec || it.name || '시공 일식', unit: '식', execQty: 1, execUnit: Number(it.amount) || 0, vendor: '' }]
+                }))
+              : []);
         const baseContract = Number(ct.contractAmount) || trades.reduce((s, t) => s + (Number(t.contractAmt) || 0), 0);
         const finalContract = baseContract + (Number(ct.extraWorkAmount) || 0);
 
@@ -160,6 +169,8 @@
         const m = buildSummary(sv);
         const ct = m.ct;
         const custUrl = `${location.origin}/note?site=${encodeURIComponent(sv.id)}`;
+        const erpLinkEl = document.getElementById('link-open-erp');
+        if (erpLinkEl) erpLinkEl.href = `/?admin=1&site=${encodeURIComponent(sv.id)}`;
 
         const unreadNotifs = Array.isArray(erpState?.notifications)
           ? erpState.notifications.filter(n => n && !n.read)
@@ -488,10 +499,16 @@
         passcode = pw;
         sessionStorage.setItem('monoplan_admin_pw', pw);
         erpState = j.erpState || { surveys: [], activeSurveyId: '' };
+        const reqSite = (new URLSearchParams(location.search).get('site') || '').trim();
+        if (reqSite && Array.isArray(erpState.surveys) && erpState.surveys.some(s => s && s.id === reqSite)) {
+          erpState.activeSurveyId = reqSite;
+        }
+        window.__lastAdminNoteSyncAt = j.updatedAt || '';
         document.getElementById('lock-screen').classList.add('hidden');
         document.getElementById('app-screen').classList.remove('hidden');
-        setSyncBadge('✅ 서버 연결됨 · 변경 시 자동 저장됩니다', true);
+        setSyncBadge('✅ 서버 연결됨 · 관리자 모드와 실시간 자동 동기화됩니다', true);
         renderApp();
+        startAutoSync();
       }
 
       document.getElementById('login-form').addEventListener('submit', async (e) => {
@@ -501,6 +518,40 @@
         try { await tryLogin(document.getElementById('pw-input').value.trim()); }
         catch (err) { errEl.textContent = err.message; errEl.classList.remove('hidden'); }
       });
+
+      let autoSyncStarted = false;
+      async function pullLatestFromServer() {
+        if (!passcode || !erpState || draftInv) return;
+        const ae = document.activeElement;
+        if (ae && ['INPUT', 'TEXTAREA', 'SELECT'].includes(ae.tagName)) return;
+        try {
+          const res = await fetch('/api/admin-agent', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: 'get_erp_state', passcode })
+          });
+          if (!res.ok) return;
+          const j = await res.json();
+          if (j.erpState && j.updatedAt && j.updatedAt !== window.__lastAdminNoteSyncAt) {
+            const curSite = erpState.activeSurveyId;
+            erpState = j.erpState;
+            if (curSite && Array.isArray(erpState.surveys) && erpState.surveys.some(s => s && s.id === curSite)) {
+              erpState.activeSurveyId = curSite;
+            }
+            window.__lastAdminNoteSyncAt = j.updatedAt;
+            const t = new Date();
+            setSyncBadge(`🔄 실시간 동기화됨 (${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')})`, true);
+            renderApp();
+          }
+        } catch (_) {}
+      }
+      function startAutoSync() {
+        if (autoSyncStarted) return;
+        autoSyncStarted = true;
+        window.addEventListener('focus', pullLatestFromServer);
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) pullLatestFromServer(); });
+        setInterval(pullLatestFromServer, 25000);
+      }
 
       if (passcode) {
         tryLogin(passcode).catch(() => { sessionStorage.removeItem('monoplan_admin_pw'); passcode = ''; });
