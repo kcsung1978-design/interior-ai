@@ -8132,6 +8132,7 @@
       function setAdminUnlockedUi(unlocked, passVal = '') {
         if (unlocked) {
           if (hiddenPassInp) hiddenPassInp.value = passVal;
+          if (passVal) { try { sessionStorage.setItem('monoplan_admin_pw', passVal); } catch (_) {} }
           lockScreenEl?.classList.add('hidden');
           unlockedContentEl?.classList.remove('hidden');
           relockBtnEl?.classList.remove('hidden');
@@ -8143,6 +8144,7 @@
           document.getElementById('btn-open-register-case')?.classList.remove('hidden');
         } else {
           if (hiddenPassInp) hiddenPassInp.value = '';
+          try { sessionStorage.removeItem('monoplan_admin_pw'); } catch (_) {}
           if (lockPassInp) lockPassInp.value = '';
           if (typeof window.__monoplanClearProtectedCatalog === 'function') window.__monoplanClearProtectedCatalog();
           document.getElementById('btn-open-register-case')?.classList.add('hidden');
@@ -8748,9 +8750,10 @@
     } catch (_) {}
 
     let serverOk = false;
+    let serverErr = '';
     if (typeof isServerHosted === 'function' && isServerHosted()) {
       try {
-        const passcode = (document.getElementById('admin-passcode-input')?.value || '').trim();
+        const passcode = (document.getElementById('admin-passcode-input')?.value || sessionStorage.getItem('monoplan_admin_pw') || '').trim();
         const res = await fetch('/api/admin-agent', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -8761,11 +8764,18 @@
             turnkeyMarginRate: (typeof adminConfig === 'object' && adminConfig) ? adminConfig.turnkeyMarginRate : 0.07
           })
         });
-        serverOk = res.ok;
-      } catch (_) {}
+        const j = await res.json().catch(() => ({}));
+        serverOk = res.ok && !!j.ok;
+        if (!serverOk) serverErr = j.error || j.detail || `HTTP ${res.status}`;
+      } catch (e) {
+        serverErr = String(e?.message || e);
+      }
+    } else {
+      serverOk = true;
     }
+    window.__lastErpSaveResult = { ok: serverOk, error: serverErr };
     if (summaryMsg) {
-      if (typeof logAdminAction === 'function') logAdminAction((serverOk ? '[서버 DB 반영] ' : '[로컬 반영] ') + summaryMsg);
+      if (typeof logAdminAction === 'function') logAdminAction((serverOk ? '[서버 DB 반영] ' : `[서버 저장 실패: ${serverErr}] `) + summaryMsg);
       if (typeof showToast === 'function') showToast(serverOk ? `${summaryMsg} (서버 DB 동기화 완료)` : `${summaryMsg} (브라우저 저장)`);
     }
     return serverOk;
@@ -13201,7 +13211,7 @@
         body.innerHTML = `
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <label class="block"><span class="text-[10.5px] font-bold text-slate-600">공사명</span><input id="v87-f-site" type="text" value="${escC(sv.siteName)}" class="mt-0.5 w-full rounded-lg border border-slate-300 px-2.5 py-1.5 font-bold"></label>
-            <label class="block"><span class="text-[10.5px] font-bold text-slate-600">현장 주소</span><input id="v87-f-addr" type="text" value="${escC(ct.siteAddress || '')}" placeholder="예: 인천광역시 서구 검단로 000" class="mt-0.5 w-full rounded-lg border border-slate-300 px-2.5 py-1.5"></label>
+            <label class="block"><span class="text-[10.5px] font-bold text-slate-600">현장 주소</span><input id="v87-f-addr" type="text" value="${escC(ct.siteAddress || sv.address || '')}" placeholder="예: 인천광역시 서구 검단로 000" class="mt-0.5 w-full rounded-lg border border-slate-300 px-2.5 py-1.5"></label>
             <label class="block"><span class="text-[10.5px] font-bold text-slate-600">계약 작성일</span><input id="v87-f-date" type="date" value="${escC(ct.signedDate || new Date().toISOString().slice(0,10))}" class="mt-0.5 w-full rounded-lg border border-slate-300 px-2.5 py-1.5 font-bold"></label>
             <div class="grid grid-cols-2 gap-2">
               <label class="block"><span class="text-[10.5px] font-bold text-slate-600">착공 예정일</span><input id="v87-f-start" type="date" value="${escC(sv.note?.startDate || '')}" class="mt-0.5 w-full rounded-lg border border-slate-300 px-2 py-1.5"></label>
@@ -13225,7 +13235,7 @@
               ${ctItems.map((it, i) => `
                 <div class="grid grid-cols-[150px_1fr_115px_24px] gap-1.5 items-center">
                   <input type="text" data-ct-i="${i}" data-ct-f="name" value="${escC(it.name)}" class="rounded border border-slate-300 px-2 py-1 font-bold" placeholder="공종명">
-                  <input type="text" data-ct-i="${i}" data-ct-f="spec" value="${escC(it.spec)}" class="rounded border border-slate-300 px-2 py-1" placeholder="주요 시공 범위">
+                  <input type="text" data-ct-i="${i}" data-ct-f="spec" value="${escC(it.spec)}" class="rounded border border-slate-300 px-2 py-1" placeholder="시공 범위 (수량 제외)">
                   <input type="number" step="100000" data-ct-i="${i}" data-ct-f="amount" value="${it.amount}" class="rounded border border-slate-300 px-2 py-1 text-right font-extrabold tabular-nums">
                   <button type="button" data-ct-del="${i}" class="text-slate-400 hover:text-rose-600 font-bold">✕</button>
                 </div>
@@ -13243,9 +13253,9 @@
             <div class="font-extrabold text-slate-900">계약 당사자 정보 및 서명란 (갑·을 각각 별도 행)</div>
             <div class="rounded-lg border border-slate-300 p-2.5 bg-slate-50/70 grid grid-cols-1 sm:grid-cols-3 gap-2">
               <div class="sm:col-span-3 text-[11px] font-black text-slate-900">발주자 ("갑")</div>
-              <input id="v87-f-owner-name" type="text" value="${escC(ct.ownerName || '')}" placeholder="성명 / 상호" class="rounded border border-slate-300 bg-white px-2 py-1">
-              <input id="v87-f-owner-phone" type="text" value="${escC(ct.ownerPhone || '')}" placeholder="연락처 (010-...)" class="rounded border border-slate-300 bg-white px-2 py-1">
-              <input id="v87-f-owner-addr" type="text" value="${escC(ct.ownerAddr || '')}" placeholder="발주자 주소" class="rounded border border-slate-300 bg-white px-2 py-1">
+              <input id="v87-f-owner-name" type="text" value="${escC(ct.ownerName || sv.customerName || sv.clientName || sv.ownerName || sv.contactName || '')}" placeholder="성명 / 상호" class="rounded border border-slate-300 bg-white px-2 py-1">
+              <input id="v87-f-owner-phone" type="text" value="${escC(ct.ownerPhone || sv.customerPhone || sv.clientPhone || sv.phone || sv.contactPhone || '')}" placeholder="연락처 (010-...)" class="rounded border border-slate-300 bg-white px-2 py-1">
+              <input id="v87-f-owner-addr" type="text" value="${escC(ct.ownerAddr || ct.siteAddress || sv.address || '')}" placeholder="발주자 주소" class="rounded border border-slate-300 bg-white px-2 py-1">
             </div>
             <div class="rounded-lg border border-slate-300 p-2.5 bg-slate-50/70 grid grid-cols-1 sm:grid-cols-3 gap-2">
               <div class="sm:col-span-3 text-[11px] font-black text-slate-900">시공자 ("을") — 성현건설 (모노플랜) / 대표 김창성 / 010-4090-3204</div>
@@ -13302,11 +13312,28 @@
         currentCtSite = sv;
         if (!sv.contract) sv.contract = { isSigned: false, actuals: {}, extraSpends: [], invoices: [], payments: [], collapsedTrades: {} };
 
+        const stripQtyV90 = (s) => String(s || '')
+          .replace(/\s*\([^)]*(?:\d+(?:\.\d+)?\s*(?:㎡|m2|m|mm|cm|평|품|장|본|조|대|개|식|호실|회|박스|포|통|H\s*[\d,]+))[^)]*\)/gi, '')
+          .replace(/\b\d+(?:,\d{3})*(?:\.\d+)?\s*(?:품|대|장|본|조|개|㎡|m2|mm|cm|m|평|식|회|박스|포|통|개소|세부 항목)\b/gi, '')
+          .replace(/\s*\+\s*\+\s*/g, ' + ')
+          .replace(/\s*·\s*·\s*/g, ' · ')
+          .replace(/^\s*[+·,/\-]+\s*|\s*[+·,/\-]+\s*$/g, '')
+          .replace(/\s{2,}/g, ' ')
+          .trim();
+
         if (Array.isArray(sv.customTrades) && sv.customTrades.length) {
-          ctItems = sv.customTrades.map(t => ({ name: t.name, spec: t.memo || '', amount: Number(t.contractAmt) || 0 }));
+          ctItems = sv.customTrades.map(t => ({
+            name: stripQtyV90(t.name) || t.name,
+            spec: stripQtyV90(t.memo) || '일식 시공',
+            amount: Number(t.contractAmt) || 0
+          }));
         } else if (bridge) {
           const m = bridge.getSettlementModel(sv);
-          ctItems = m.tradeGroups.filter(g => g.tr.code !== '9999').map(g => ({ name: g.tr.name, spec: `${g.rows.length}개 세부 항목`, amount: g.execSum }));
+          ctItems = m.tradeGroups.filter(g => g.tr.code !== '9999').map(g => ({
+            name: stripQtyV90(g.tr.name) || g.tr.name,
+            spec: '일식 시공',
+            amount: g.execSum
+          }));
         } else {
           ctItems = [];
         }
@@ -13367,6 +13394,11 @@
           await bridge.saveToServer(`계약서 발송 (${d.siteName} · ${d.taxInvoiceMode === 'issued' ? '세금계산서 발행' : '미발행'} · ${fmtC(supply + vatAmt)}원)`);
           bridge.renderAllErp();
         }
+        const saveRes = window.__lastErpSaveResult || { ok: true, error: '' };
+        if (!saveRes.ok) {
+          alert(`⚠️ 서버 DB 저장에 실패했습니다!\n고객 노트에 반영되지 않았으니 아래 원인을 확인해 주세요.\n\n원인: ${saveRes.error || '알 수 없는 오류'}\n\n(관리자 비밀번호 재인증 후 다시 눌러주세요)`);
+          return;
+        }
 
         const msg = [
           `[성현건설 모노플랜] 공사 계약서 및 현장노트 안내`,
@@ -13383,10 +13415,13 @@
         ].join('\n');
         navigator.clipboard?.writeText(msg).catch(() => {});
 
-        alert(`계약서(${d.taxInvoiceMode === 'issued' ? '세금계산서 발행' : '미발행'})와 입금계좌가 서버에 저장되었고,
-고객 발송용 [계약 요약 + 입금계좌 + 고객용 현장노트·전자서명 링크]가 복사되었습니다!
-
-고객이 링크에서 서명·전송하면 관리자노트와 텔레그램으로 즉시 알림이 도착합니다.`);
+        const digits = String(d.ownerPhone || '').replace(/[^0-9]/g, '');
+        const isMob = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+        if (isMob && digits.length >= 9) {
+          location.href = `sms:${digits}?body=${encodeURIComponent(msg)}`;
+          return;
+        }
+        alert(`✅ 서버 저장 완료! 고객용 노트에도 즉시 반영되었습니다.\n\n카톡/문자에 Ctrl+V(붙여넣기)해서 고객에게 바로 보내세요!\n(링크: ${d.noteUrl})`);
       });
     })();
   </script>
