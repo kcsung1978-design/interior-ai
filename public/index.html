@@ -7907,7 +7907,7 @@
             },
             width: '100%',
             height: '100%'
-          }).embed(embed);
+          }).embed(embed, { q: (document.getElementById('survey-address')?.value || '').trim() });
         } catch (err) {
           if (typeof showToast === 'function') showToast('주소 검색창을 열지 못했습니다. 주소를 직접 입력해 주세요.');
           else alert('주소 검색창을 열지 못했습니다. 주소를 직접 입력해 주세요.');
@@ -8553,6 +8553,10 @@
             lc: d.liftCondition || 'elevator',
             un: Array.isArray(d.unknownNotes) ? d.unknownNotes : [],
             fm: !!d.film,
+            mfp: !!d.moldingFramePaint,
+            dm: d.desiredDateMode || 'start',
+            dd: d.desiredDate || '',
+            fn: d.focusNote || '',
             dt: Array.isArray(d.designTags) ? d.designTags : []
           };
           const json = JSON.stringify(compact);
@@ -8604,6 +8608,10 @@
         data.liftCondition = (obj.lc === 'ladder_check' || obj.lc === 'unknown') ? obj.lc : 'elevator';
         data.unknownNotes = Array.isArray(obj.un) ? obj.un : [];
         data.film = obj.fm !== undefined ? !!obj.fm : true;
+        data.moldingFramePaint = !!obj.mfp;
+        data.desiredDateMode = obj.dm === 'movein' ? 'movein' : 'start';
+        data.desiredDate = obj.dd || '';
+        data.focusNote = obj.fn || '';
         data.designTags = Array.isArray(obj.dt) ? obj.dt : [];
         data.kitchen = true;
         data.shoeCabinet = true;
