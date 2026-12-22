@@ -185,7 +185,18 @@
                 계좌 복사
               </button>
             </div>
-            ${ct.totalAmount > 0 ? `
+            ${(Array.isArray(ct.payments) && ct.payments.length > 0) ? `
+              <div class="grid gap-2 ${ct.payments.length === 2 ? 'grid-cols-2' : ct.payments.length === 4 ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3'} text-center">
+                ${ct.payments.map(p => `
+                  <div class="rounded-lg border ${p.paid ? 'border-emerald-300 bg-emerald-50/70' : 'border-stone-200 bg-white/90'} px-2 py-2">
+                    <div class="text-[10px] font-bold text-stone-600 truncate">${esc(p.label)}</div>
+                    <div class="text-xs font-black text-stone-900 tabular-nums mt-0.5">${fmt(p.amount)}원</div>
+                    ${p.dueDate ? `<div class="text-[9.5px] text-stone-400 mt-0.5">${esc(p.dueDate)}</div>` : ''}
+                    ${p.paid ? '<div class="text-[9.5px] font-extrabold text-emerald-700 mt-0.5">입금완료 ✓</div>' : ''}
+                  </div>
+                `).join('')}
+              </div>
+            ` : (ct.totalAmount > 0 ? `
               <div class="grid grid-cols-3 gap-2 text-center">
                 <div class="rounded-lg border border-stone-200 bg-white/90 px-2 py-2">
                   <div class="text-[10px] font-bold text-stone-500">계약금 30%</div>
@@ -200,7 +211,7 @@
                   <div class="text-xs font-black text-stone-900 tabular-nums mt-0.5">${fmt(p3)}원</div>
                 </div>
               </div>
-            ` : ''}
+            ` : '')}
           </div>
 
           <!-- 계약서 확인 및 전자서명 카드 -->
