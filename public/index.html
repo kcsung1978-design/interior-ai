@@ -8766,7 +8766,7 @@
         });
         const j = await res.json().catch(() => ({}));
         serverOk = res.ok && !!j.ok;
-        if (!serverOk) serverErr = j.error || j.detail || `HTTP ${res.status}`;
+        if (!serverOk) serverErr = [j.error, j.detail].filter(Boolean).join(' — ') || `HTTP ${res.status}`;
       } catch (e) {
         serverErr = String(e?.message || e);
       }
@@ -10406,7 +10406,7 @@
           return {
             it: { c: r.code || r.key, n: r.name, u: r.unit || '식' },
             qty,
-            p: { mat: r.rowType === 'mat' ? unitP : 0, lab: r.rowType === 'item' ? unitP : 0, exp: r.rowType === 'exp' ? unitP : 0, brand: r.vendor || (r.rowType === 'mat' ? '자재' : r.rowType === 'exp' ? '경비' : '노무'), spec: '' },
+            p: { mat: r.rowType === 'mat' ? unitP : 0, lab: r.rowType === 'item' ? unitP : 0, exp: r.rowType === 'exp' ? unitP : 0, brand: mode === 'exec' ? (r.vendor || (r.rowType === 'mat' ? '자재' : r.rowType === 'exp' ? '경비' : '노무')) : (r.rowType === 'mat' ? '자재' : r.rowType === 'exp' ? '현장경비' : '시공'), spec: '' },
             ma, la, ea, itemTot: amt,
             customTradeCode: tr.code,
             customRowKey: r.key
@@ -10547,7 +10547,16 @@
               </tr>
             </thead>
             <tbody class="divide-y divide-slate-100 tabular-nums">
-              ${tradeBlocks.map(b => `
+              ${tradeBlocks.map(b => (b.isCustom && mode === 'quote') ? `
+                <tr class="bg-white hover:bg-blue-50/30">
+                  <td class="px-2 py-2 font-mono text-[10px] text-slate-500">${esc(b.tr.code)}</td>
+                  <td class="px-2 py-2 font-extrabold text-slate-900">📁 ${esc(b.tr.name)} <span class="ml-1 text-[10px] font-normal text-slate-500">(일식 시공 · 거래처/원가 비공개)</span></td>
+                  <td class="px-2 py-2 text-center text-slate-600">식</td>
+                  <td class="px-2 py-2 text-right font-bold text-slate-700">1</td>
+                  <td class="px-2 py-2 text-right font-bold text-slate-700">${(b.contractAmt || b.stot).toLocaleString()}</td>
+                  <td class="px-2 py-2 text-right font-black text-blue-900">${(b.contractAmt || b.stot).toLocaleString()}원</td>
+                </tr>
+              ` : `
                 <tr class="bg-slate-100/90 font-extrabold text-slate-900">
                   <td class="px-2 py-1.5">${esc(b.tr.code)}</td>
                   <td colspan="${mode === 'exec' ? 3 : 4}" class="px-2 py-1.5">📁 ${esc(b.tr.name)} <span class="font-normal text-[10px] text-slate-500">(${b.activeCnt}건 적용)</span></td>
@@ -10593,10 +10602,12 @@
       const vatAmt = erpState.includeVat ? Math.round(grandTot * 0.1) : 0;
       const finalDisp = grandTot + vatAmt;
       const gradeLbl = grade === 'eco' ? '실속형' : grade === 'pre' ? '고급형' : '표준형';
-      const rowsHtml = tradeBlocks.filter(b => b.stot > 0).map(b => `
+      const rowsHtml = tradeBlocks.filter(b => b.stot > 0 || (b.isCustom && b.contractAmt > 0)).map(b => (b.isCustom && mode === 'quote')
+        ? `<tr><td style="padding:6px 8px;color:#64748b">${esc(b.tr.code)}</td><td style="padding:6px 8px;font-weight:700">${esc(b.tr.name)} <span style="color:#64748b;font-size:10px">(일식 시공)</span></td><td style="padding:6px 8px;text-align:center">식</td><td style="padding:6px 8px;text-align:right">1</td><td style="padding:6px 8px;text-align:right">${(b.contractAmt || b.stot).toLocaleString()}</td><td style="padding:6px 8px;text-align:right;font-weight:800">${(b.contractAmt || b.stot).toLocaleString()}원</td></tr>`
+        : `
         <tr style="background:#f1f5f9;font-weight:700"><td colspan="5" style="padding:6px 8px">${esc(b.tr.code)} ${esc(b.tr.name)}</td><td style="padding:6px 8px;text-align:right">${b.stot.toLocaleString()}원</td></tr>
-        ${b.rows.filter(r => r.qty > 0).map(r => `<tr><td style="padding:4px 8px;color:#64748b">${esc(r.it.c)}</td><td style="padding:4px 8px">${esc(r.it.n)} <span style="color:#64748b;font-size:10px">(${esc(r.p.brand || r.p.spec)})</span></td><td style="padding:4px 8px;text-align:center">${esc(r.it.u)}</td><td style="padding:4px 8px;text-align:right">${r.qty}</td><td style="padding:4px 8px;text-align:right">${(r.p.mat + r.p.lab).toLocaleString()}</td><td style="padding:4px 8px;text-align:right;font-weight:600">${r.itemTot.toLocaleString()}</td></tr>`).join('')}
-        ${b.se > 0 ? `<tr style="background:#fffbeb"><td style="padding:4px 8px;color:#92400e">${esc(b.tr.code)}-EXP</td><td style="padding:4px 8px;font-weight:600;color:#78350f">${esc(TRADE_EXP_LABELS[b.tr.code] || (b.tr.name + ' 운반·양중 경비'))}</td><td style="padding:4px 8px;text-align:center">식</td><td style="padding:4px 8px;text-align:right">1</td><td style="padding:4px 8px;text-align:right">${b.se.toLocaleString()}</td><td style="padding:4px 8px;text-align:right;font-weight:700">${b.se.toLocaleString()}</td></tr>` : ''}
+        ${b.rows.filter(r => r.qty > 0).map(r => `<tr><td style="padding:4px 8px;color:#64748b">${esc(r.it.c)}</td><td style="padding:4px 8px">${esc(r.it.n)} <span style="color:#64748b;font-size:10px">(${esc(r.p.brand || r.p.spec)})</span></td><td style="padding:4px 8px;text-align:center">${esc(r.it.u)}</td><td style="padding:4px 8px;text-align:right">${r.qty}</td><td style="padding:4px 8px;text-align:right">${(r.p.mat + r.p.lab + (r.p.exp || 0)).toLocaleString()}</td><td style="padding:4px 8px;text-align:right;font-weight:600">${r.itemTot.toLocaleString()}</td></tr>`).join('')}
+        ${!b.isCustom && b.se > 0 ? `<tr style="background:#fffbeb"><td style="padding:4px 8px;color:#92400e">${esc(b.tr.code)}-EXP</td><td style="padding:4px 8px;font-weight:600;color:#78350f">${esc(TRADE_EXP_LABELS[b.tr.code] || (b.tr.name + ' 운반·양중 경비'))}</td><td style="padding:4px 8px;text-align:center">식</td><td style="padding:4px 8px;text-align:right">1</td><td style="padding:4px 8px;text-align:right">${b.se.toLocaleString()}</td><td style="padding:4px 8px;text-align:right;font-weight:700">${b.se.toLocaleString()}</td></tr>` : ''}
       `).join('');
       const w = window.open('', '_blank', 'width=920,height=900');
       if (!w) { if (typeof showToast === 'function') showToast('팝업 차단을 해제해 주세요.'); return; }
@@ -10607,8 +10618,10 @@
         </div>
         <table><thead><tr><th>코드</th><th>품명 (규격·브랜드)</th><th>단위</th><th>수량</th><th>단가</th><th>금액</th></tr></thead><tbody>
           ${rowsHtml}
-          <tr style="background:#f8fafc;font-weight:700"><td colspan="5" style="padding:6px 8px;text-align:right">직접공사비 소계</td><td style="padding:6px 8px;text-align:right">${directTot.toLocaleString()}원</td></tr>
-          <tr><td colspan="5" style="padding:6px 8px;text-align:right">기업 이윤 및 현장 감리 (${Math.round(marginRate * 1000) / 10}%)</td><td style="padding:6px 8px;text-align:right">${profit.toLocaleString()}원</td></tr>
+          ${(isCustomSite && mode === 'quote')
+            ? `<tr style="background:#f8fafc;font-weight:700"><td colspan="5" style="padding:6px 8px;text-align:right">공급가액 소계</td><td style="padding:6px 8px;text-align:right">${grandTot.toLocaleString()}원</td></tr>`
+            : `<tr style="background:#f8fafc;font-weight:700"><td colspan="5" style="padding:6px 8px;text-align:right">직접공사비 소계</td><td style="padding:6px 8px;text-align:right">${directTot.toLocaleString()}원</td></tr>
+          <tr><td colspan="5" style="padding:6px 8px;text-align:right">기업 이윤 및 현장 감리 (${Math.round(effMarginRate * 1000) / 10}%)</td><td style="padding:6px 8px;text-align:right">${profit.toLocaleString()}원</td></tr>`}
           ${erpState.includeVat ? `<tr><td colspan="5" style="padding:6px 8px;text-align:right">부가가치세 (10%)</td><td style="padding:6px 8px;text-align:right">${vatAmt.toLocaleString()}원</td></tr>` : ''}
           <tr style="background:#eff6ff;font-weight:800;font-size:13px"><td colspan="5" style="padding:8px;text-align:right">최종 견적 총액 (${erpState.includeVat ? 'VAT 포함' : 'VAT 별도'})</td><td style="padding:8px;text-align:right;color:#1e3a8a">${finalDisp.toLocaleString()}원</td></tr>
         </tbody></table>
@@ -13313,8 +13326,8 @@
         if (!sv.contract) sv.contract = { isSigned: false, actuals: {}, extraSpends: [], invoices: [], payments: [], collapsedTrades: {} };
 
         const stripQtyV90 = (s) => String(s || '')
-          .replace(/\s*\([^)]*(?:\d+(?:\.\d+)?\s*(?:㎡|m2|m|mm|cm|평|품|장|본|조|대|개|식|호실|회|박스|포|통|H\s*[\d,]+))[^)]*\)/gi, '')
-          .replace(/\b\d+(?:,\d{3})*(?:\.\d+)?\s*(?:품|대|장|본|조|개|㎡|m2|mm|cm|m|평|식|회|박스|포|통|개소|세부 항목)\b/gi, '')
+          .replace(/\s*\([^)]*(?:\d+(?:[.,]\d+)?\s*(?:㎡|m2|mm|cm|m|평|품|장|본|조|대|개|식|호실|회|박스|포|통)|H\s*[\d,]+)[^)]*\)/gi, '')
+          .replace(/\d+(?:,\d{3})*(?:\.\d+)?\s*(?:품|대|장|본|조|개소|개|㎡|m2|평|식|회|박스|포|통(?!바)|호실)/gi, '')
           .replace(/\s*\+\s*\+\s*/g, ' + ')
           .replace(/\s*·\s*·\s*/g, ' · ')
           .replace(/^\s*[+·,/\-]+\s*|\s*[+·,/\-]+\s*$/g, '')
