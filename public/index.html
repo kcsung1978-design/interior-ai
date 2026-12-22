@@ -13677,7 +13677,7 @@
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <label class="block"><span class="text-[10.5px] font-bold text-slate-600">입금 계좌 (부가세 선택에 따라 자동 기입)</span><input id="v87-f-bank" type="text" value="${escC(defaultBank)}" class="mt-0.5 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-bold text-slate-900"></label>
-            <label class="block"><span class="text-[10.5px] font-bold text-indigo-700">자동 첨부 고객용 현장노트 링크</span><input id="v87-f-note-url" type="text" value="${escC(noteUrl)}" readonly class="mt-0.5 w-full rounded-lg border border-indigo-300 bg-indigo-50 px-2.5 py-1.5 font-bold text-indigo-900"></label>
+            <div class="block"><span class="text-[10.5px] font-bold text-indigo-700">자동 첨부 고객용 현장노트 링크</span><div class="mt-0.5 flex gap-1.5"><input id="v87-f-note-url" type="text" value="${escC(noteUrl)}" readonly class="flex-1 min-w-0 rounded-lg border border-indigo-300 bg-indigo-50 px-2.5 py-1.5 font-bold text-indigo-900"><button type="button" id="v104-btn-copy-note-url" class="shrink-0 rounded-lg bg-indigo-600 hover:bg-indigo-700 px-2.5 py-1.5 text-[11px] font-extrabold text-white">📋 복사</button></div></div>
           </div>
 
           <!-- 발주자("갑") · 시공자("을") 서명란 각각 별도 행 분리 -->
@@ -13702,6 +13702,14 @@
         `;
 
         if (typeof renderCtPayRowsV100 === 'function') renderCtPayRowsV100();
+        body.querySelector('#v104-btn-copy-note-url')?.addEventListener('click', (ev) => {
+          const urlVal = body.querySelector('#v87-f-note-url')?.value || noteUrl;
+          copyTextReliableV104(urlVal);
+          const b = ev.currentTarget;
+          const prev = b.textContent;
+          b.textContent = '복사됨 ✓';
+          setTimeout(() => { b.textContent = prev; }, 1800);
+        });
 
         body.querySelector('#v87-f-vat')?.addEventListener('change', (e) => {
           const mode = e.target.value === 'unissued' ? 'unissued' : 'issued';
@@ -13790,6 +13798,32 @@
         w.document.write(buildPrintableContractHtml(d));
         w.document.close();
       });
+
+      function copyTextReliableV104(text) {
+        const str = String(text || '');
+        if (!str) return false;
+        let ok = false;
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = str;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.top = '-9999px';
+          ta.style.left = '-9999px';
+          document.body.appendChild(ta);
+          ta.focus();
+          ta.select();
+          ta.setSelectionRange(0, str.length);
+          ok = document.execCommand('copy');
+          document.body.removeChild(ta);
+        } catch (_) {}
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(str).catch(() => {});
+          }
+        } catch (_) {}
+        return ok;
+      }
 
       function getCtPayTotalV101() {
         const d = typeof readFormValues === 'function' ? readFormValues() : { items: [], taxInvoiceMode: 'issued' };
@@ -13981,6 +14015,24 @@
         };
         currentCtSite.note.startDate = d.startDate;
 
+        const paysList = Array.isArray(currentCtSite.contract.payments) ? currentCtSite.contract.payments : [];
+        const msg = [
+          `[성현건설 모노플랜] 공사 계약서 및 현장노트 안내`,
+          `• 공사명: ${d.siteName}`,
+          `• 공사기간: ${d.startDate || '미정'} ~ ${d.endDate || '미정'}`,
+          `• 총 계약금액: ${fmtC(supply + vatAmt)}원 (${d.taxInvoiceMode === 'issued' ? '세금계산서 발행 · VAT 10% 포함' : '세금계산서 미발행'})`,
+          `• 입금계좌: ${d.bankInfo || BANK_ACCOUNTS_V88[d.taxInvoiceMode]}`,
+          ...(paysList.length ? ['', '[결제조건]', ...paysList.map(p => `• ${p.label}${p.dueDate ? ` (${p.dueDate})` : ''}: ${fmtC(p.amount)}원`)] : []),
+          '',
+          `[공종별 내역 (공급가액)]`,
+          ...d.items.map((it, i) => `${i + 1}. ${it.name}: ${fmtC(it.amount)}원`),
+          '',
+          `[계약서 확인 · 전자서명 · 공정표 바로가기]`,
+          d.noteUrl
+        ].join('\n');
+        // 사용자 클릭 직후(서버 await 전)에 먼저 복사하여 Edge/Chrome 보안 차단 방지
+        copyTextReliableV104(msg);
+
         const bridge = window.__monoplanErpBridge;
         if (bridge) {
           await bridge.saveToServer(`계약서 발송 (${d.siteName} · ${d.taxInvoiceMode === 'issued' ? '세금계산서 발행' : '미발행'} · ${fmtC(supply + vatAmt)}원)`);
@@ -13991,21 +14043,6 @@
           alert(`⚠️ 서버 DB 저장에 실패했습니다!\n고객 노트에 반영되지 않았으니 아래 원인을 확인해 주세요.\n\n원인: ${saveRes.error || '알 수 없는 오류'}\n\n(관리자 비밀번호 재인증 후 다시 눌러주세요)`);
           return;
         }
-
-        const msg = [
-          `[성현건설 모노플랜] 공사 계약서 및 현장노트 안내`,
-          `• 공사명: ${d.siteName}`,
-          `• 공사기간: ${d.startDate || '미정'} ~ ${d.endDate || '미정'}`,
-          `• 총 계약금액: ${fmtC(supply + vatAmt)}원 (${d.taxInvoiceMode === 'issued' ? '세금계산서 발행 · VAT 10% 포함' : '세금계산서 미발행'})`,
-          `• 입금계좌: ${d.bankInfo || BANK_ACCOUNTS_V88[d.taxInvoiceMode]}`,
-          '',
-          `[공종별 내역 (공급가액)]`,
-          ...d.items.map((it, i) => `${i + 1}. ${it.name}: ${fmtC(it.amount)}원`),
-          '',
-          `[계약서 확인 · 전자서명 · 공정표 바로가기]`,
-          d.noteUrl
-        ].join('\n');
-        navigator.clipboard?.writeText(msg).catch(() => {});
 
         const digits = String(d.ownerPhone || '').replace(/[^0-9]/g, '');
         const isMob = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
