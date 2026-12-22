@@ -374,7 +374,7 @@
 
       <!-- Messages -->
       <div id="active-concept-badge" class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 bg-indigo-50/60 px-3.5 py-1.5 text-[11px] text-indigo-950">
-        <div class="truncate"><span class="font-bold">🎨 적용 컨셉:</span> <span id="active-concept-text">모던 화이트 · 친환경 강마루 · 프리미엄 실크</span></div>
+        <div class="truncate"><span class="font-bold">🎨 적용 컨셉:</span> <span id="active-concept-text">모던 화이트 · 강마루 · 프리미엄 실크</span></div>
         <div id="daily-ai-quota-pill" class="shrink-0 rounded-full bg-white px-2 py-0.5 text-[10px] font-bold text-indigo-700 border border-indigo-200">AI 실사 잔여 4/4회</div>
       </div>
       <div id="budget-delta-bar" class="hidden flex-wrap items-center justify-between gap-2 border-b border-emerald-200 bg-emerald-50/80 px-3.5 py-1.5 text-[11px] font-semibold text-emerald-950"></div>
@@ -676,7 +676,7 @@
             </button>
           </div>
           <div id="fp-concept-material-summary" class="rounded-xl border border-indigo-200 bg-white px-3 py-2 text-[11px] text-slate-700">
-            <span class="font-bold text-indigo-900">추천 자재 구성:</span> 바닥(친환경 강마루) · 벽지(프리미엄 실크) · 조명(매입등·간접조명) · 포인트(무몰딩, 라인조명)
+            <span class="font-bold text-indigo-900">추천 자재 구성:</span> 바닥(강마루) · 벽지(프리미엄 실크) · 조명(매입등·간접조명) · 포인트(무몰딩, 라인조명)
           </div>
           <div id="fp-preview-result-box" class="hidden"><div id="fp-preview-status"></div><img id="fp-preview-img" src="" alt="" /></div>
         </div>
@@ -1633,7 +1633,8 @@
       { key: 'lineLight', group: '800 조명공사', label: '라인조명 (특화)', spec: '거실/복도 매립 알루미늄 프로파일 + 3000K/4000K 고연색 LED', unit: '식', def: 935000 },
       { key: 'ceilingFan', group: '800 조명공사', label: '실링팬 설치 (특화)', spec: 'BLDC 저소음 실링팬 설치 + 천장 목공 보강·스위치 분리', unit: '식', def: 440000 },
             { key: 'elasticCoat', group: '900 도장공사', label: '베란다 바이오세라믹 탄성코트', spec: '프리미엄 바이오세라믹 탄성코트 · 밑작업·실리콘 보수 포함 (3개소 기준, 개소 추가 약 18만)', unit: '식', def: 575000 },
-      { key: 'floorGangmaru', group: '1000 바닥공사', label: '친환경 강마루', spec: '동화·구정·이건 광폭/일반 강마루 · 친환경 황토/수성 본드', unit: '평', def: 118000 },
+      { key: 'moldingFramePaint', group: '900 도장공사', label: '몰딩·문틀 도장', spec: '걸레받이·천장몰딩·방문틀 친환경 수성·에나멜 도장 (32평 기준)', unit: '식', def: 1150000 },
+      { key: 'floorGangmaru', group: '1000 바닥공사', label: '강마루', spec: '동화·구정·이건 광폭/일반 강마루 · 친환경 황토/수성 본드', unit: '평', def: 118000 },
       { key: 'floorGanghwa', group: '1000 바닥공사', label: '강화마루', spec: '클릭형 무접착 시공 · PE 폼 방습매트 포함', unit: '평', def: 82000 },
       { key: 'floorLino22', group: '1000 바닥공사', label: '장판 2.2T', spec: 'LX지인 자연애 / KCC 숲 2.2T · 이음매 용접 마감', unit: '평', def: 44000 },
       { key: 'floorLino32', group: '1000 바닥공사', label: '장판 3.2T', spec: 'LX지인 지아소리잠 / KCC 숲 휴가온 3.2T · 층간소음 완화', unit: '평', def: 76000 },
@@ -1743,9 +1744,7 @@
         });
       }
       // 착공 전 준비
-      if (d && d.liftCondition === 'ladder_check') list.push({ stage: 'pre', text: '사다리차·계단 양중 가능 여부 및 관리실 주차 시간 확인', done: false });
-      else if (d && d.liftCondition === 'unknown') list.push({ stage: 'pre', text: '엘리베이터 크기·양중 조건 현장 확인 필요', done: false });
-      else list.push({ stage: 'pre', text: '엘리베이터 양중 보양 및 관리실 작업 신고 일정 확인', done: false });
+      list.push({ stage: 'pre', text: '관리사무소 공사 신고 및 보양 일정 확정', done: false });
       list.push({ stage: 'pre', text: '자재 샘플(타일·필름·도배·마루) 최종 확인', done: false });
       // 공사 중 검수 (상담 파악 조건 연동)
       if (d && d.boilerReplace) list.push({ stage: 'mid', text: '노후 보일러 연식·배기구 규격 및 콘덴싱 교체 배관 확인', done: false });
@@ -1775,6 +1774,7 @@
       desiredDateMode: 'start',
       desiredDate: '',
       focusNote: '',
+      moldingFramePaint: false,
       complexName: '',
       bayType: '3bay',
       sashCount: 6,
@@ -1900,7 +1900,7 @@
       const txtEl = document.getElementById('active-concept-text');
       const quotaEl = document.getElementById('daily-ai-quota-pill');
       if (txtEl) {
-        const floorMap = { linoleum: `장판 ${data.floorThickness || '2.2T'}`, ganghwa: '강화마루', porcelain: '포세린 타일', hardwood: '원목마루', gangmaru: '친환경 강마루' };
+        const floorMap = { linoleum: `장판 ${data.floorThickness || '2.2T'}`, ganghwa: '강화마루', porcelain: '포세린 타일', hardwood: '원목마루', gangmaru: '강마루' };
         const wallMap = { hapji: '전체 광폭합지', mixed: '공용 실크+방 합지', premium_silk: '프리미엄 실크(디아망)', silk: '전체 실크' };
         const sc = data.spaceConcepts || {};
         const scParts = [];
@@ -1947,7 +1947,7 @@
     const CONCEPT_PRESETS = {
       modern_white: {
         label: '모던 화이트',
-        floorType: 'gangmaru', floorLabel: '친환경 강마루',
+        floorType: 'gangmaru', floorLabel: '강마루',
         wallType: 'silk', wallLabel: '전체 실크',
         elecMode: 'full', elecLabel: '매입등·간접조명',
         designTags: ['무몰딩', '라인조명']
@@ -1968,7 +1968,7 @@
       },
       warm_beige: {
         label: '웜 베이지 호텔식',
-        floorType: 'gangmaru', floorLabel: '친환경 강마루',
+        floorType: 'gangmaru', floorLabel: '강마루',
         wallType: 'silk', wallLabel: '전체 실크',
         elecMode: 'full', elecLabel: '매입등·간접조명',
         designTags: ['포세린아트월', '라인조명', '디아망실크']
@@ -2220,7 +2220,7 @@
       if (sc.smallRooms) scList.push(`작은방: ${CONCEPT_PRESETS[sc.smallRooms]?.label}`);
       if (sc.bath) scList.push(`욕실: ${CONCEPT_PRESETS[sc.bath]?.label}`);
       const conceptSummary = scList.length >= 2 ? scList.join(' / ') : cp.label;
-      const floorMap = { linoleum: `장판 ${data.floorThickness || '2.2T'}`, ganghwa: '강화마루', porcelain: '포세린 타일', hardwood: '원목마루', gangmaru: '친환경 강마루' };
+      const floorMap = { linoleum: `장판 ${data.floorThickness || '2.2T'}`, ganghwa: '강화마루', porcelain: '포세린 타일', hardwood: '원목마루', gangmaru: '강마루' };
       const wallMap = { hapji: '전체 광폭합지', mixed: '공용 실크+방 합지', premium_silk: '프리미엄 실크(디아망)', silk: '전체 실크' };
       body.innerHTML = `
         ${uploadedFloorplanState.dataUrl ? `
@@ -2233,7 +2233,7 @@
           <div class="font-bold text-indigo-950">1. 고객 공간 &amp; 디자인 컨셉</div>
           <div>• <strong>대상 주택:</strong> ${data.complexName || data.housingType} ${data.pyeong}평 (${data.bayType.toUpperCase()} · 방 ${data.rooms}개 · 욕실 ${data.baths}개)</div>
           <div>• <strong>선호 컨셉:</strong> ${conceptSummary}</div>
-          <div>• <strong>핵심 자재:</strong> 바닥(${floorMap[data.floorType] || '친환경 강마루'}) · 벽지(${wallMap[data.wallType] || '친환경 실크'}) · 조명(${data.elecMode === 'full' ? '매입·간접등' : '기본 LED'})</div>
+          <div>• <strong>핵심 자재:</strong> 바닥(${floorMap[data.floorType] || '강마루'}) · 벽지(${wallMap[data.wallType] || '친환경 실크'}) · 조명(${data.elecMode === 'full' ? '매입·간접등' : '기본 LED'})</div>
           ${data.customDesignText ? `<div>• <strong>세부 요청:</strong> ${data.customDesignText}</div>` : ''}
         </div>
         <div class="rounded-xl border border-emerald-200 bg-emerald-50/50 p-3 space-y-1">
@@ -2470,17 +2470,9 @@
               { label: '마루 철거 후 바닥 샌딩·평탄화', isSelected: (d) => !!d.floorSanding, apply: (d) => { d.floorSanding = !d.floorSanding; if (d.floorSanding && Array.isArray(d.unknownNotes)) d.unknownNotes = d.unknownNotes.filter(x => x !== 'floorSanding'); } },
               { label: '잘 모르겠어요 (현장 확인)', isSelected: (d) => Array.isArray(d.unknownNotes) && d.unknownNotes.includes('floorSanding'), apply: (d) => { if (!Array.isArray(d.unknownNotes)) d.unknownNotes = []; if (d.unknownNotes.includes('floorSanding')) d.unknownNotes = d.unknownNotes.filter(x => x !== 'floorSanding'); else { d.unknownNotes.push('floorSanding'); d.floorSanding = false; } } }
             ]
-          },
-          {
-            label: '양중·사다리차 현장 조건 체크',
-            options: [
-              { label: '엘리베이터 양중 가능', isSelected: (d) => (d.liftCondition || 'elevator') === 'elevator', apply: (d) => { d.liftCondition = 'elevator'; } },
-              { label: '사다리차·계단 확인 필요', isSelected: (d) => d.liftCondition === 'ladder_check', apply: (d) => { d.liftCondition = 'ladder_check'; } },
-              { label: '잘 모르겠어요 (현장 확인)', isSelected: (d) => d.liftCondition === 'unknown', apply: (d) => { d.liftCondition = 'unknown'; } }
-            ]
           }
         ],
-        summaryText: (d) => `${d.age} · ${d.pipeReplace ? '전체 난방배관 교체' : '난방배관 유지'}${d.bathPipeReplace ? ' · 욕실 수도·배수 배관' : ''}${d.boilerDistributor ? ' · 보일러 분배기 교체' : ''}${d.floorSanding && d.age !== '10년 미만' ? ' · 바닥 샌딩·평탄화' : (d.age !== '10년 미만' && Array.isArray(d.unknownNotes) && d.unknownNotes.includes('floorSanding') ? ' · 바닥 샌딩 현장 확인' : '')}${d.liftCondition === 'ladder_check' ? ' · 사다리차·계단 확인' : (d.liftCondition === 'unknown' ? ' · 양중 조건 현장 확인' : '')}`,
+        summaryText: (d) => `${d.age} · ${d.pipeReplace ? '전체 난방배관 교체' : '난방배관 유지'}${d.bathPipeReplace ? ' · 욕실 수도·배수 배관' : ''}${d.boilerDistributor ? ' · 보일러 분배기 교체' : ''}${d.floorSanding && d.age !== '10년 미만' ? ' · 바닥 샌딩·평탄화' : (d.age !== '10년 미만' && Array.isArray(d.unknownNotes) && d.unknownNotes.includes('floorSanding') ? ' · 바닥 샌딩 현장 확인' : '')}`,
         parseText: (txt, d) => {
           if (txt.includes('분배기')) d.boilerDistributor = !txt.includes('제외');
           if (txt.includes('샌딩') || txt.includes('평탄화') || txt.includes('수평몰탈')) d.floorSanding = !txt.includes('제외');
@@ -2765,7 +2757,7 @@
           {
             label: '바닥재',
             options: [
-              { label: '친환경 강마루', isSelected: (d) => d.floorType === 'gangmaru', apply: (d) => { d.floorType = 'gangmaru'; } },
+              { label: '강마루', isSelected: (d) => d.floorType === 'gangmaru', apply: (d) => { d.floorType = 'gangmaru'; } },
               { label: '강화마루', isSelected: (d) => d.floorType === 'ganghwa', apply: (d) => { d.floorType = 'ganghwa'; } },
               { label: '장판', isSelected: (d) => d.floorType === 'linoleum', apply: (d) => { d.floorType = 'linoleum'; if (!d.floorThickness) d.floorThickness = '2.2T'; } },
               { label: '포세린 타일', isSelected: (d) => d.floorType === 'porcelain', apply: (d) => { d.floorType = 'porcelain'; } },
@@ -2793,7 +2785,7 @@
           }
         ],
         summaryText: (d, meta) => {
-          const fl = d.floorType === 'linoleum' ? `장판 ${d.floorThickness}` : d.floorType === 'porcelain' ? '포세린 타일' : d.floorType === 'ganghwa' ? '강화마루' : d.floorType === 'hardwood' ? '원목마루' : '친환경 강마루';
+          const fl = d.floorType === 'linoleum' ? `장판 ${d.floorThickness}` : d.floorType === 'porcelain' ? '포세린 타일' : d.floorType === 'ganghwa' ? '강화마루' : d.floorType === 'hardwood' ? '원목마루' : '강마루';
           const wl = d.wallType === 'hapji' ? '전체 광폭합지' : d.wallType === 'mixed' ? '공용 실크+방 합지' : '전체 실크';
           if (meta && meta.onlyFloor) return `바닥재 ${fl} (도배는 현재 '${wl}' 유지)`;
           if (meta && meta.onlyWall) return `도배 ${wl} (바닥재는 현재 '${fl}' 유지)`;
@@ -2852,7 +2844,8 @@
             multi: true,
             options: [
               { label: '시트 필름', isSelected: (d) => d.film, apply: (d) => { d.film = !d.film; } },
-              { label: '베란다 바이오세라믹 탄성코트', isSelected: (d) => d.paint, apply: (d) => { d.paint = !d.paint; } }
+              { label: '베란다 바이오세라믹 탄성코트', isSelected: (d) => d.paint, apply: (d) => { d.paint = !d.paint; } },
+              { label: '몰딩·문틀 도장', isSelected: (d) => !!d.moldingFramePaint, apply: (d) => { d.moldingFramePaint = !d.moldingFramePaint; } }
             ]
           }
         ],
@@ -3227,8 +3220,12 @@
       addRow('800', '조명공사', lightSpecs.join(' + '), lightCost);
 
       const paintBase = Math.max(400000, getUP('elasticCoat') + Math.round((p - 32) * 12000));
-      const paintCost = data.paint ? Math.round(paintBase * gf) : 0;
-      addRow('900', '도장공사', data.paint ? '베란다 바이오세라믹 탄성코트·방화문' : '미진행', paintCost);
+      const mfPaintBase = Math.max(700000, getUP('moldingFramePaint') + Math.round((p - 32) * 28000));
+      const paintSpecs = [];
+      let paintCost = 0;
+      if (data.paint) { paintCost += Math.round(paintBase * gf); paintSpecs.push('베란다 바이오세라믹 탄성코트·방화문'); }
+      if (data.moldingFramePaint) { paintCost += Math.round(mfPaintBase * gf); paintSpecs.push('몰딩·문틀 도장'); }
+      addRow('900', '도장공사', paintSpecs.length ? paintSpecs.join(' + ') : '미진행', paintCost);
 
       const tVal = parseFloat(data.floorThickness || '2.2');
       const linoUnit = tVal >= 4.5 ? 78000 : tVal >= 3.0 ? getUP('floorLino32') : tVal <= 1.8 ? 36000 : getUP('floorLino22');
@@ -3241,7 +3238,7 @@
         : data.floorType === 'ganghwa' ? '강화마루'
         : data.floorType === 'porcelain' ? '포세린 타일'
         : data.floorType === 'hardwood' ? '원목마루'
-        : '친환경 강마루';
+        : '강마루';
       const floorScopeLabel = activeRoomCnt !== 3 ? `${floorName} (방 ${activeRoomCnt}개 기준)` : floorName;
       addRow('1000', '바닥공사', floorScopeLabel, Math.round(p * floorUnit * roomScale));
 
@@ -4204,7 +4201,7 @@
       ctx.fillText('시공 전 (Before)', 26, 34);
       ctx.fillText('시공 후 예상 (After)', W - 134, 34);
 
-      const floorLabel = data.floorType === 'porcelain' ? '포세린 타일' : data.floorType === 'linoleum' ? '장판 2.2T' : data.floorType === 'ganghwa' ? '강화마루' : data.floorType === 'hardwood' ? '원목마루' : '친환경 강마루';
+      const floorLabel = data.floorType === 'porcelain' ? '포세린 타일' : data.floorType === 'linoleum' ? '장판 2.2T' : data.floorType === 'ganghwa' ? '강화마루' : data.floorType === 'hardwood' ? '원목마루' : '강마루';
       const wallLabel = data.wallType === 'hapji' ? '전체 광폭합지' : data.wallType === 'mixed' ? '공용 실크+방 합지' : (data.designTags && data.designTags.includes('디아망실크')) ? '프리미엄 실크(디아망)' : '전체 실크';
       const doorLabel = data.woodDoors ? `목문(도어·문틀) ${data.rooms + data.baths}조 신설` : '기존 목문 필름 리폼';
       const lightLabel = data.elecMode === 'full' ? 'LED 매입등 + 간접조명' : '기본 LED 면조명';
@@ -4869,7 +4866,7 @@
       { keywords: ['수전', '도기', '양변기', '세면기', '아메리칸', '대림', '이누스', '계림', '무광'], topic: '300·400 도기·수전 브랜드', answer: '수전·도기(300·400)는 등급별로 다음 제품군을 기준으로 산출합니다.\n• **실속형:** 이누스·계림요업 국산 보급형 크롬 수전/투피스 양변기\n• **표준형:** 대림바스 또는 아메리칸스탠다드 보급형(플랫·모던 라인)\n• **프리미엄:** 아메리칸스탠다드 상위 모델, 더존테크 무광 니켈/매립 수전·치마형 원피스 양변기\n원하시는 특정 브랜드가 있으면 10단계 등급에서 선택하거나 말씀해 주세요.' },
       { keywords: ['강화마루', '감화마루'], topic: '1000 바닥(강화마루)', answer: '**강화마루**도 선택 가능합니다! 아래 바닥재 옵션에 **강화마루** 버튼이 있습니다.\n• **강화마루(평당 약 7.8만 원):** 비접착 클릭식이라 철거가 쉽고 강마루보다 20~25% 저렴하지만, 열전도율·물기·층간소음 면에서는 접착식 **강마루(평당 약 10.5만 원)**가 유리합니다.' },
       { keywords: ['장판', '3t', '3.0t', '4.5t', '5t', '2.2t', '1.8t'], topic: '1000 바닥(장판 두께별)', answer: '장판은 두께에 따라 쿠션감과 가격이 달라집니다.\n• **1.8T(평당 3.6만):** 임대·최소 비용용\n• **2.2T(평당 4.2만):** 가장 대중적인 실속 표준\n• **3.0T~3.2T(평당 5.8만):** 층간소음 완화·보행감 우수\n• **4.5T~5.0T(평당 7.8만):** 강마루급 두께·고급 모노륨\n원하시는 두께(예: `"장판 3T로 해주세요"`)를 입력하시면 단가에 바로 반영됩니다.' },
-      { keywords: ['원목마루', '강마루', '포세린', '바닥'], topic: '1000 바닥재 비교', answer: '바닥재는 **장판 2.2T**(4.2만) · **강화마루**(7.8만) · **친환경 강마루**(10.5만) · **포세린 타일**(21.5만) · **원목마루**(27만) 중 선택 가능하며, 국내 아파트는 내구성과 열전도율이 좋은 **강마루** 비중이 가장 높습니다.' },
+      { keywords: ['원목마루', '강마루', '포세린', '바닥'], topic: '1000 바닥재 비교', answer: '바닥재는 **장판 2.2T**(4.2만) · **강화마루**(7.8만) · **강마루**(10.5만) · **포세린 타일**(21.5만) · **원목마루**(27만) 중 선택 가능하며, 국내 아파트는 내구성과 열전도율이 좋은 **강마루** 비중이 가장 높습니다.' },
       { keywords: ['실크', '합지', '디아망', '도배', '벽지'], topic: '1100 도배 벽지', answer: '**광폭 합지**(평당 4.8만)는 경제적이지만 이음매가 보일 수 있고, **친환경 실크**(11.1만)는 이음매가 깔끔하고 오염 관리가 쉽습니다. **프리미엄 실크(디아망 등, 16.5만)**는 두께감이 있어 구축 벽면 요철 커버에 좋습니다.' },
       { keywords: ['반셀프', '턴키', '감리'], topic: '반셀프 vs 턴키·감리비', answer: '모노플랜 표준 턴키는 공정 관리와 품질 감리를 책임지는 **현장 관리비**와 부가세(10%)가 포함됩니다. 입주 후에 발생되는 시공 하자는 계약 기준에 따라 보증하며, 생활·이사 중 파손이나 기간 경과 건은 실비 청구로 진행합니다.' },
       { keywords: ['목문', '방문', '문틀'], topic: '1200 목공사(목문)', answer: '**목문(방문·문틀) 및 목수 인건비**는 200 창호공사가 아닌 **1200 목공사**에 포함됩니다. 문틀 상태가 좋다면 목문 교체를 끄고 **시트 필름(1400)**으로 리폼해 비용을 절감할 수 있습니다.' },
@@ -4878,8 +4875,8 @@
       { keywords: ['싱크대', '신발장', '붙박이장', '한샘', '사제', 'pet'], topic: '600 가구공사', answer: '가구는 **사제 E0 등급 PET 도어**(가성비·맞춤 제작 우수)가 열린견적서 기준 표준이며, 브랜드(한샘·리바트) 선택 시 20~35% 정도 금액이 올라갑니다.' },
       { keywords: ['조명', '전기', '스위치', '융', '르그랑', '매입등'], topic: '700 전기·800 조명', answer: '표준형은 **국내산 매입등(COB/확산형)+간접조명**, 프리미엄은 **융(JUNG)·르그랑 스위치** 및 라인조명 사양을 기준으로 산출합니다.' },
       { keywords: ['욕실', '화장실', '타일', '덧방', '졸리컷'], topic: '500 타일·욕실', answer: '욕실 올수리는 **철거·방수·타일·도기·수전·SMC천정**이 포함되며, 구축 누수 우려가 없으면 **덧방 시공**으로 철거비와 공기를 줄일 수 있습니다.' },
-      { keywords: ['청소', '관리', '오염', '물걸레', '얼룩', '편한'], topic: '청소·관리 편한 자재 추천', answer: '청소와 관리가 가장 편한 조합은 바닥 **친환경 강마루**(또는 이음매 적은 **포세린 타일**), 벽지 **친환경 실크**(물걸레질·오염 닦기 용이), 주방·가구 **무광 PET 도어**, 욕실 **대형 600×600 각 타일 + 아덱스/케라폭시 줄눈**입니다. 줄눈 틈을 줄이고 표면 코팅이 된 자재를 고르시면 관리가 훨씬 수월해요!' },
-      { keywords: ['아이', '아기', '반려동물', '강아지', '고양이', '층간소음'], topic: '아이·반려동물 맞춤 추천', answer: '아이나 반려동물이 있는 집이라면 보행감이 좋고 미끄럼·스크래치에 강한 **친환경 강마루**나 **3.0T 이상 장판**, 오염 관리가 쉬운 **친환경 실크 벽지** 조합을 가장 많이 추천드려요. 분위기는 따뜻한 **내추럴 우드&화이트**가 잘 어울립니다!' },
+      { keywords: ['청소', '관리', '오염', '물걸레', '얼룩', '편한'], topic: '청소·관리 편한 자재 추천', answer: '청소와 관리가 가장 편한 조합은 바닥 **강마루**(또는 이음매 적은 **포세린 타일**), 벽지 **친환경 실크**(물걸레질·오염 닦기 용이), 주방·가구 **무광 PET 도어**, 욕실 **대형 600×600 각 타일 + 아덱스/케라폭시 줄눈**입니다. 줄눈 틈을 줄이고 표면 코팅이 된 자재를 고르시면 관리가 훨씬 수월해요!' },
+      { keywords: ['아이', '아기', '반려동물', '강아지', '고양이', '층간소음'], topic: '아이·반려동물 맞춤 추천', answer: '아이나 반려동물이 있는 집이라면 보행감이 좋고 미끄럼·스크래치에 강한 **강마루**나 **3.0T 이상 장판**, 오염 관리가 쉬운 **친환경 실크 벽지** 조합을 가장 많이 추천드려요. 분위기는 따뜻한 **내추럴 우드&화이트**가 잘 어울립니다!' },
       { keywords: ['넓어', '좁아', '화사', '밝은', '모던 화이트'], topic: '집이 넓어 보이는 컨셉 추천', answer: '집이 실제 평수보다 넓고 환해 보이려면 **모던 화이트** 컨셉에 **무몰딩 + 매입등·라인조명** 조합이 가장 효과적입니다. 시선을 끊는 몰딩과 돌출 조명을 없애면 거실이 훨씬 트여 보입니다.' },
       { keywords: ['가성비', '예산', '저렴', '절감', '아끼'], topic: '예산 절감 자재 추천', answer: '예산을 알뜰하게 잡으실 때는 바닥을 **장판 2.2T 또는 강화마루**로 낮추고, 기존 문틀 상태가 양호하다면 목문 교체 대신 **인테리어 필름(1400)** 리폼을 선택하시면 수백만 원을 아낄 수 있습니다.' },
       { keywords: ['호텔', '고급', '무드', '웜 베이지', '분위기'], topic: '호텔식 고급 무드 추천', answer: '호텔 라운지처럼 차분하고 고급스러운 무드를 원하시면 **웜 베이지 호텔식** 컨셉에 **포세린 아트월 + 간접조명(등박스)** 조합을 추천드립니다. 조도를 낮추고 간접등을 켜면 저녁 분위기가 확 살아납니다.' },
@@ -5913,9 +5910,10 @@
       lastUpdatedCats = q.cats;
 
       const parsedSummary = q.summaryText ? q.summaryText(data, parseMeta) : trimmed;
+      inlineChoicesOpen = false;
       messages.push({
         role: 'bot',
-        text: `입력하신 내용을 바탕으로 **[${q.title}]** 조건을 **${parsedSummary}**로 반영했습니다.\n하단의 **네, 다음으로** 버튼을 누르거나 수정할 내용을 입력해 주세요.`
+        text: `입력하신 내용을 바탕으로 **[${q.title}]** 조건을 **${parsedSummary}**로 반영했습니다.\n더 추가하거나 수정할 내용이 있으신가요? 없으면 하단의 **네, 다음으로** 버튼을 눌러주세요.`
       });
 
       renderChat();
@@ -6368,7 +6366,7 @@
         try {
           const room = document.getElementById('prev-room').value;
           const style = document.getElementById('prev-style').value;
-          const floorMap = { linoleum: `장판 ${data.floorThickness || '2.2T'}`, ganghwa: '강화마루', porcelain: '포세린 타일', hardwood: '원목마루', gangmaru: '친환경 강마루' };
+          const floorMap = { linoleum: `장판 ${data.floorThickness || '2.2T'}`, ganghwa: '강화마루', porcelain: '포세린 타일', hardwood: '원목마루', gangmaru: '강마루' };
           const wallMap = { hapji: '전체 광폭합지', mixed: '공용 실크+방 합지', premium_silk: '프리미엄 실크(디아망)', silk: '전체 실크' };
           const res = await fetch('/api/preview-image', {
             method: 'POST',
@@ -6378,7 +6376,7 @@
               style,
               pyeong: data.pyeong,
               bayType: data.bayType,
-              floorName: floorMap[data.floorType] || '친환경 강마루',
+              floorName: floorMap[data.floorType] || '강마루',
               wallName: wallMap[data.wallType] || '친환경 실크',
               woodSpecs: data.woodItems.join(', '),
               lighting: data.elecMode === 'full' ? 'LED 매입등·간접조명' : '기본 LED 면조명',
@@ -13040,9 +13038,7 @@
         ].filter(s => s.active);
 
         const checks = [];
-        if (d.liftCondition === 'ladder_check') checks.push('사다리차·계단 양중 가능 여부 및 관리실 주차 시간 확인');
-        else if (d.liftCondition === 'unknown') checks.push('엘리베이터 크기·양중 조건 현장 확인 필요');
-        else checks.push('엘리베이터 양중 보양 및 관리실 작업 신고 일정 확인');
+        checks.push('관리사무소 공사 신고 및 보양 일정 확정');
         if (d.boilerReplace) checks.push('노후 보일러 연식·배기구 규격 및 콘덴싱 교체 배관 확인');
         else if (unknown.includes('boilerReplace')) checks.push('노후 보일러·에어컨 매립배관 상태 (현장 확인 요청됨)');
         if (d.acPipeFlush) checks.push('에어컨 매립배관 질소 브로잉·기밀 테스트 일정 조율');
