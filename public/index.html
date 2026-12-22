@@ -13483,7 +13483,20 @@
       <div id="contract-v87-body" class="p-4 sm:p-5 overflow-y-auto flex-1 space-y-4 text-xs text-slate-800"></div>
       <div class="border-t border-slate-200 bg-slate-50 px-4 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-2">
         <span class="text-[11px] text-slate-500">💡 내부 실행원가·마진·거래처 정보는 계약서와 고객용 노트에서 자동 제외됩니다.</span>
-        <div class="flex flex-wrap items-center gap-2">
+                <div id="v100-ct-pay-box" class="rounded-xl border border-indigo-200 bg-indigo-50/40 p-3 space-y-2 mb-2">
+          <div class="flex flex-wrap items-center justify-between gap-1.5">
+            <span class="text-xs font-extrabold text-indigo-950">💳 결제조건 (계약금 · 중도금 · 잔금)</span>
+            <div class="flex flex-wrap gap-1">
+              <button type="button" onclick="applyCtPayPresetV100([30,40,30])" class="rounded border border-indigo-300 bg-white px-2 py-0.5 text-[10.5px] font-bold text-indigo-800 hover:bg-indigo-100">30/40/30</button>
+              <button type="button" onclick="applyCtPayPresetV100([10,40,40,10])" class="rounded border border-indigo-300 bg-white px-2 py-0.5 text-[10.5px] font-bold text-indigo-800 hover:bg-indigo-100">10/40/40/10</button>
+              <button type="button" onclick="applyCtPayPresetV100([50,50])" class="rounded border border-indigo-300 bg-white px-2 py-0.5 text-[10.5px] font-bold text-indigo-800 hover:bg-indigo-100">50/50</button>
+              <button type="button" onclick="addCtPayRowV100()" class="rounded bg-indigo-700 px-2 py-0.5 text-[10.5px] font-bold text-white hover:bg-indigo-800">+ 추가</button>
+            </div>
+          </div>
+          <div id="v100-ct-pay-rows" class="space-y-1.5"></div>
+          <div class="text-[10.5px] text-indigo-800">※ 수정 내용은 ERP·관리자 노트(<code>/admin-note</code>)·고객용 현장노트(<code>/note</code>)에 동시 반영됩니다.</div>
+        </div>
+<div class="flex flex-wrap items-center gap-2">
           <button id="v87-ct-print-pdf" type="button" class="rounded-xl border border-slate-300 bg-white hover:bg-slate-100 px-3.5 py-2 text-xs font-extrabold text-slate-800">🖨️ 계약서 인쇄 · PDF 저장</button>
           <button id="v87-ct-send" type="button" class="rounded-xl bg-indigo-600 hover:bg-indigo-700 px-4 py-2 text-xs font-extrabold text-white shadow-sm">📤 고객에게 전송하기 (계약 체결 · 노트 동시 발송)</button>
         </div>
@@ -13751,6 +13764,43 @@
         w.document.close();
       });
 
+      window.renderCtPayRowsV100 = function() {
+        const box = document.getElementById('v100-ct-pay-rows');
+        if (!box || !currentCtSite || !currentCtSite.contract) return;
+        if (!Array.isArray(currentCtSite.contract.payments)) currentCtSite.contract.payments = [];
+        const rows = currentCtSite.contract.payments;
+        box.innerHTML = rows.length ? rows.map((p, i) => `
+          <div class="grid grid-cols-12 items-center gap-1.5 rounded-lg border border-white bg-white px-2 py-1.5 text-[11px]">
+            <input type="text" value="${String(p.label || '').replace(/"/g,'&quot;')}" onchange="currentCtSite.contract.payments[${i}].label=this.value.trim()" placeholder="예: 계약금 (30%)" class="col-span-4 rounded border border-slate-300 px-1.5 py-1 font-bold" />
+            <input type="date" value="${String(p.dueDate || '')}" onchange="currentCtSite.contract.payments[${i}].dueDate=this.value" class="col-span-3 rounded border border-slate-300 px-1 py-1" />
+            <input type="number" value="${Number(p.amount) || 0}" onchange="currentCtSite.contract.payments[${i}].amount=Number(this.value)||0" class="col-span-4 rounded border border-slate-300 px-1.5 py-1 text-right font-extrabold tabular-nums" />
+            <button type="button" onclick="currentCtSite.contract.payments.splice(${i},1);renderCtPayRowsV100();" class="col-span-1 rounded py-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600">✕</button>
+          </div>
+        `).join('') : '<div class="text-[11px] text-slate-500 py-1">위 비율 버튼을 눌러 결제조건을 자동 생성하세요.</div>';
+      };
+
+      window.applyCtPayPresetV100 = function(ratios) {
+        if (!currentCtSite || !currentCtSite.contract) return;
+        const d = collectCtForm ? collectCtForm() : { items: [], taxInvoiceMode: 'issued' };
+        const supply = (d.items || []).reduce((s, it) => s + (Number(it.amount) || 0), 0);
+        const total = d.taxInvoiceMode === 'unissued' ? supply : Math.round(supply * 1.1);
+        const names = ratios.length === 2 ? ['계약금', '준공 잔금'] : ratios.length === 3 ? ['계약금', '중도금', '준공 잔금'] : ['계약금', '중도금 1차', '중도금 2차', '준공 잔금'];
+        let used = 0;
+        currentCtSite.contract.payments = ratios.map((r, i) => {
+          const amt = (i === ratios.length - 1) ? Math.max(0, total - used) : Math.round(total * (r / 100));
+          used += amt;
+          return { id: 'p' + (i + 1), label: `${names[i]} (${r}%)`, dueDate: '', amount: amt, paid: false };
+        });
+        renderCtPayRowsV100();
+      };
+
+      window.addCtPayRowV100 = function() {
+        if (!currentCtSite || !currentCtSite.contract) return;
+        if (!Array.isArray(currentCtSite.contract.payments)) currentCtSite.contract.payments = [];
+        currentCtSite.contract.payments.push({ id: 'p_' + Date.now(), label: '추가 대금', dueDate: '', amount: 0, paid: false });
+        renderCtPayRowsV100();
+      };
+
       document.getElementById('v87-ct-send')?.addEventListener('click', async () => {
         if (!currentCtSite) return;
         const d = readFormValues();
@@ -13775,6 +13825,7 @@
         currentCtSite.contract.specialTerms = d.specialTerms;
         currentCtSite.contract.publicSnapshot = {
           items: d.items.map(it => ({ name: it.name, spec: it.spec || '', amount: Number(it.amount) || 0 })),
+          payments: Array.isArray(currentCtSite.contract.payments) ? currentCtSite.contract.payments.map(p => ({ label: String(p.label || ''), dueDate: String(p.dueDate || ''), amount: Number(p.amount) || 0, paid: !!p.paid })) : [],
           supplyTotal: supply,
           vatAmount: vatAmt,
           totalAmount: supply + vatAmt,
