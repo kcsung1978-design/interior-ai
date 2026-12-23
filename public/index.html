@@ -10996,29 +10996,118 @@
   }
 
   // ==================== TAB 4: 자재 발주서 ====================
+  const DEFAULT_PO_COMPARE_V107 = {
+    '석고보드_9.5T_3x6': [
+      { vendor: '바로상사 S등급', price: 3550 },
+      { vendor: '착한건축자재', price: 3800 }
+    ],
+    '엠바_KS_2.7M': [
+      { vendor: '착한건축자재', price: 1220 },
+      { vendor: '바로상사 S등급', price: 1433 }
+    ],
+    '캐링_KS_2.7M': [
+      { vendor: '바로상사 S등급', price: 1976 },
+      { vendor: '착한건축자재', price: 2100 }
+    ],
+    '전산볼트_3M': [
+      { vendor: '바로상사 S등급', price: 2100 },
+      { vendor: '착한건축자재', price: 2400 }
+    ],
+    '10T_강화유리_픽스': [
+      { vendor: '강유이앤엠', price: 28800 },
+      { vendor: '수원남부', price: 32000 }
+    ],
+    '10T_강화유리_남마': [
+      { vendor: '강유이앤엠', price: 16500 },
+      { vendor: '수원남부', price: 21500 }
+    ]
+  };
+
+  function getPoCompareKeyV107(name, code) {
+    const n = String(name || '').replace(/\s+/g, '');
+    if (/일반.*석고.*9\.5T/i.test(n) && !/2400|3[×x*]8/i.test(n)) return '석고보드_9.5T_3x6';
+    if (/(엠바|M-Bar).*2\.7M/i.test(n)) return '엠바_KS_2.7M';
+    if (/캐링.*2\.7M/i.test(n)) return '캐링_KS_2.7M';
+    if (/전산볼트.*3M/i.test(n)) return '전산볼트_3M';
+    if (/10T.*강화유리.*픽스/i.test(n)) return '10T_강화유리_픽스';
+    if (/10T.*남마/i.test(n)) return '10T_강화유리_남마';
+    return 'ITEM_' + (n.slice(0, 32) || String(code || 'ETC'));
+  }
+
+  function getPoCompareQuotesV107(row) {
+    const cmpKey = getPoCompareKeyV107(row.name, row.code);
+    const map = new Map();
+    const put = (vendor, price, isCustom) => {
+      const v = String(vendor || '').trim();
+      const p = Math.max(0, Math.round(Number(price) || 0));
+      if (!v || p <= 0) return;
+      const prev = map.get(v);
+      map.set(v, { vendor: v, price: p, isCustom: isCustom || !!(prev && prev.isCustom) });
+    };
+    (DEFAULT_PO_COMPARE_V107[cmpKey] || []).forEach(q => put(q.vendor, q.price, false));
+    if (row.vendor && row.origMatUnit > 0) put(row.vendor, row.origMatUnit, false);
+    const saved = (erpState && erpState.poVendorCompare && Array.isArray(erpState.poVendorCompare[cmpKey]))
+      ? erpState.poVendorCompare[cmpKey]
+      : [];
+    saved.forEach(q => put(q.vendor, q.price, true));
+    const list = Array.from(map.values()).sort((a, b) => a.price - b.price);
+    return { cmpKey, list };
+  }
+
   function renderPoTab() {
     const el = document.getElementById('v68-tab-po');
     if (!el) return;
     const sv = getActiveSurvey();
     const calc = computeSurveyQuantities(sv);
-    const allRows = buildPurchaseOrderRows(sv, calc);
-    const vendors = ['전체', ...Array.from(new Set(allRows.map(r => r.vendor)))];
-    const selVendor = vendors.includes(erpState.poVendor) ? erpState.poVendor : '전체';
-    const filtered = selVendor === '전체' ? allRows : allRows.filter(r => r.vendor === selVendor);
-    const poTotal = filtered.reduce((acc, r) => acc + r.matTotal, 0);
+    if (!sv.poUnchecked || typeof sv.poUnchecked !== 'object') sv.poUnchecked = {};
+    if (!sv.poPriceOverrides || typeof sv.poPriceOverrides !== 'object') sv.poPriceOverrides = {};
+    if (!erpState.poVendorCompare || typeof erpState.poVendorCompare !== 'object') erpState.poVendorCompare = {};
+
+    const rawRows = buildPurchaseOrderRows(sv, calc);
+    const allRows = rawRows.map(r => {
+      const origMatUnit = Math.round(Number(r.matUnit) || 0);
+      const ov = sv.poPriceOverrides[r.code];
+      const activeUnit = (ov && Number(ov.price) > 0) ? Math.round(Number(ov.price)) : origMatUnit;
+      const activeVendor = (ov && ov.vendor) ? String(ov.vendor) : (r.vendor || '');
+      const tradeGroup = String(r.note || r.vendor || '기타 자재').split('(')[0].trim() || '기타 자재';
+      const cmp = getPoCompareQuotesV107({ ...r, origMatUnit });
+      const minPrice = cmp.list.length ? cmp.list[0].price : activeUnit;
+      const checked = !sv.poUnchecked[r.code];
+      return {
+        ...r,
+        origMatUnit,
+        matUnit: activeUnit,
+        matTotal: Math.round((Number(r.orderQty) || 0) * activeUnit),
+        activeVendor,
+        tradeGroup,
+        cmpKey: cmp.cmpKey,
+        compareQuotes: cmp.list,
+        minPrice,
+        checked
+      };
+    });
+
+    const groups = ['전체', ...Array.from(new Set(allRows.map(r => r.tradeGroup)))];
+    const selGroup = groups.includes(erpState.poGroup) ? erpState.poGroup : '전체';
+    const filtered = selGroup === '전체' ? allRows : allRows.filter(r => r.tradeGroup === selGroup);
+    const checkedRows = filtered.filter(r => r.checked);
+    const allChecked = filtered.length > 0 && checkedRows.length === filtered.length;
+    const poTotal = checkedRows.reduce((acc, r) => acc + r.matTotal, 0);
+    const maxSavings = filtered.reduce((acc, r) => acc + Math.max(0, (r.matUnit - r.minPrice) * (Number(r.orderQty) || 0)), 0);
 
     el.innerHTML = `
       <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2.5">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="flex flex-wrap items-center gap-1.5">
-            <span class="text-xs font-extrabold text-slate-900">📦 자재 발주서 (노무비 제외 · 전 공종 주자재·부자재 BOM 자동 분해)</span>
+            <span class="text-xs font-extrabold text-slate-900">📦 자재 발주서 (품목별 수량 · 거래처 단가 비교)</span>
+            ${maxSavings > 0 ? `<button type="button" id="v107-po-apply-min" class="rounded-lg bg-emerald-600 hover:bg-emerald-700 px-2.5 py-1 text-[10.5px] font-extrabold text-white shadow-sm">⚡ 최저가 일괄 적용 (-${maxSavings.toLocaleString()}원)</button>` : ''}
           </div>
           <div class="flex flex-wrap items-center gap-1.5">
             <label class="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-700 cursor-pointer">
               <input type="checkbox" id="v68-po-hide" ${erpState.poHidePrice ? 'checked' : ''}> 금액 숨기기
             </label>
-            ${sv.poQtyOverrides && Object.keys(sv.poQtyOverrides).length > 0 ? `<button type="button" id="v74-po-reset-qty" class="rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1.5 text-[11px] font-bold text-amber-800 hover:bg-amber-100">↺ 발주수량 초기화</button>` : ''}
-            <button type="button" id="v68-po-copy-kt" class="rounded-lg bg-slate-900 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-slate-800">📋 카톡·문자 발주서 복사</button>
+            ${sv.poQtyOverrides && Object.keys(sv.poQtyOverrides).length > 0 ? `<button type="button" id="v74-po-reset-qty" class="rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1.5 text-[11px] font-bold text-amber-800 hover:bg-amber-100">↺ 수량 초기화</button>` : ''}
+            <button type="button" id="v68-po-copy-kt" class="rounded-lg bg-slate-900 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-slate-800">📋 선택 품목 발주서 복사 (${checkedRows.length})</button>
             <button type="button" id="v68-po-xlsx" class="rounded-lg bg-emerald-600 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-emerald-700">📥 발주서 엑셀</button>
           </div>
         </div>
@@ -11027,8 +11116,9 @@
           <div><label class="block text-[10px] text-slate-500">입고 희망일</label><input id="v68-po-date" type="date" value="${esc(sv.deliveryDate || '')}" class="w-full rounded border border-slate-300 bg-white px-2 py-1"></div>
           <div><label class="block text-[10px] text-slate-500">양중·도착 메모</label><input id="v68-po-lift" type="text" value="${esc(sv.liftNote || '')}" class="w-full rounded border border-slate-300 bg-white px-2 py-1"></div>
         </div>
-        <div class="flex flex-wrap gap-1.5">
-          ${vendors.map(v => `<button type="button" data-po-v="${esc(v)}" class="rounded-full px-2.5 py-1 text-[10.5px] font-bold ${v === selVendor ? 'bg-slate-900 text-white' : 'bg-white border border-slate-300 text-slate-700 hover:bg-slate-100'}">${esc(v)}</button>`).join('')}
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="text-[10.5px] font-extrabold text-slate-500 mr-0.5">공종 필터:</span>
+          ${groups.map(g => `<button type="button" data-po-grp="${esc(g)}" class="rounded-full px-2.5 py-1 text-[10.5px] font-bold ${g === selGroup ? 'bg-slate-900 text-white' : 'bg-white border border-slate-300 text-slate-700 hover:bg-slate-100'}">${esc(g)}</button>`).join('')}
         </div>
         <div class="flex flex-wrap items-center gap-1.5 pt-1 border-t border-slate-200 text-[11px]">
           <span class="font-extrabold text-indigo-900">➕ 320개 자재표에서 발주 추가:</span>
@@ -11042,46 +11132,63 @@
       </div>
 
       <div class="rounded-xl border border-slate-200 bg-white overflow-hidden">
-        <div class="overflow-x-auto max-h-[400px] overflow-y-auto chat-scroll">
+        <div class="overflow-x-auto max-h-[440px] overflow-y-auto chat-scroll">
           <table class="w-full text-[11px]">
-            <thead class="sticky top-0 bg-slate-100 text-slate-700">
+            <thead class="sticky top-0 z-10 bg-slate-100 text-slate-700">
               <tr>
-                <th class="px-2 py-1.5 text-left">거래처 구분</th>
-                <th class="px-2 py-1.5 text-left">코드</th>
-                <th class="px-2 py-1.5 text-left">자재 품명 (선택 등급·브랜드)</th>
-                <th class="px-2 py-1.5 text-right">정미</th>
-                <th class="px-2 py-1.5 text-center">할증</th>
+                <th class="px-2 py-1.5 text-center w-8"><input type="checkbox" id="v107-po-chk-all" ${allChecked ? 'checked' : ''} title="전체 선택" class="h-3.5 w-3.5 accent-slate-900 cursor-pointer"></th>
+                <th class="px-2 py-1.5 text-left">자재 품명 · 거래처 단가 비교</th>
                 <th class="px-2 py-1.5 text-right">최종 발주수량</th>
-                ${erpState.poHidePrice ? '' : '<th class="px-2 py-1.5 text-right">자재 단가</th><th class="px-2 py-1.5 text-right">발주 금액</th>'}
-                <th class="px-2 py-1.5 text-left">자동 분해·비고</th>
+                ${erpState.poHidePrice ? '' : '<th class="px-2 py-1.5 text-right">적용 단가</th><th class="px-2 py-1.5 text-right">발주 금액</th>'}
+                <th class="px-2 py-1.5 text-left">공종·비고</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-slate-100 tabular-nums">
-              ${filtered.map(r => `
-                <tr class="${r.code.startsWith('BOM') ? 'bg-amber-50/50' : 'hover:bg-slate-50'}">
-                  <td class="px-2 py-1.5 font-bold text-slate-700 whitespace-nowrap">${esc(r.vendor)}</td>
-                  <td class="px-2 py-1.5 font-mono text-[10px] ${r.code.startsWith('BOM') ? 'text-amber-800 font-bold' : 'text-slate-500'}">${esc(r.code)}</td>
-                  <td class="px-2 py-1.5 font-semibold text-slate-900">${esc(r.name)}</td>
-                  <td class="px-2 py-1.5 text-right text-slate-500">${r.netQty}</td>
-                  <td class="px-2 py-1.5 text-center text-slate-500">${r.wastePct ? r.wastePct + '%' : '—'}</td>
-                  <td class="px-2 py-1 text-right whitespace-nowrap">
-                    <div class="inline-flex items-center gap-1">
-                      <div class="inline-flex items-center rounded border ${r.isManualQty ? 'border-blue-500 bg-blue-50/40' : 'border-slate-300 bg-white'} overflow-hidden">
-                        <button type="button" data-po-step="-1" data-po-code="${esc(r.code)}" class="px-1.5 py-0.5 text-[10px] font-extrabold bg-slate-100 text-slate-700 hover:bg-slate-200 border-r border-slate-200">-</button>
-                        <input type="number" min="0" step="1" data-po-qty="${esc(r.code)}" value="${r.orderQty}" class="v71-dim-input w-12 px-1 py-0.5 text-right text-[11px] font-extrabold text-blue-900 bg-transparent tabular-nums focus:outline-none">
-                        <button type="button" data-po-step="1" data-po-code="${esc(r.code)}" class="px-1.5 py-0.5 text-[10px] font-extrabold bg-slate-100 text-blue-700 hover:bg-blue-100 border-l border-slate-200">+</button>
+              ${filtered.map(r => {
+                const hasMulti = r.compareQuotes.length >= 2;
+                const quotesHtml = `
+                  <div class="mt-1 flex flex-wrap items-center gap-1">
+                    ${r.compareQuotes.map((q, qi) => {
+                      const isSel = (r.matUnit === q.price && (!r.activeVendor || r.activeVendor === q.vendor)) || (!hasMulti && qi === 0);
+                      const isMin = hasMulti && q.price === r.minPrice;
+                      return `
+                        <span class="inline-flex items-center rounded-md border text-[10px] ${isSel ? 'border-indigo-600 bg-indigo-600 text-white font-extrabold' : (isMin ? 'border-emerald-300 bg-emerald-50 text-emerald-900 font-bold' : 'border-slate-200 bg-slate-50 text-slate-600')}">
+                          <button type="button" data-po-pick-code="${esc(r.code)}" data-po-pick-vendor="${esc(q.vendor)}" data-po-pick-price="${q.price}" class="px-1.5 py-0.5 hover:opacity-85">
+                            ${esc(q.vendor)} ${q.price.toLocaleString()}원${isMin ? ' · 최저가' : ''}
+                          </button>
+                          ${q.isCustom ? `<button type="button" data-po-cmp-del-key="${esc(r.cmpKey)}" data-po-cmp-del-v="${esc(q.vendor)}" title="비교처 삭제" class="pr-1 pl-0.5 opacity-75 hover:opacity-100">×</button>` : ''}
+                        </span>
+                      `;
+                    }).join('')}
+                    <button type="button" data-po-add-cmp-key="${esc(r.cmpKey)}" data-po-add-cmp-name="${esc(r.name)}" data-po-add-cmp-code="${esc(r.code)}" class="rounded-md border border-dashed border-slate-300 bg-white hover:border-indigo-400 hover:text-indigo-700 px-1.5 py-0.5 text-[10px] font-bold text-slate-500">+ 비교처</button>
+                  </div>
+                `;
+                return `
+                  <tr class="${!r.checked ? 'opacity-45 bg-slate-50/70' : (r.code.startsWith('BOM') ? 'bg-amber-50/40' : 'hover:bg-slate-50')}">
+                    <td class="px-2 py-2 text-center align-top"><input type="checkbox" data-po-chk="${esc(r.code)}" ${r.checked ? 'checked' : ''} class="h-3.5 w-3.5 mt-0.5 accent-slate-900 cursor-pointer"></td>
+                    <td class="px-2 py-1.5">
+                      <div class="font-bold text-slate-900">${esc(r.name)}</div>
+                      ${quotesHtml}
+                    </td>
+                    <td class="px-2 py-1.5 text-right whitespace-nowrap align-top">
+                      <div class="inline-flex items-center gap-1">
+                        <div class="inline-flex items-center rounded border ${r.isManualQty ? 'border-blue-500 bg-blue-50/40' : 'border-slate-300 bg-white'} overflow-hidden">
+                          <button type="button" data-po-step="-1" data-po-code="${esc(r.code)}" class="px-1.5 py-0.5 text-[10px] font-extrabold bg-slate-100 text-slate-700 hover:bg-slate-200 border-r border-slate-200">-</button>
+                          <input type="number" min="0" step="1" data-po-qty="${esc(r.code)}" value="${r.orderQty}" class="v71-dim-input w-12 px-1 py-0.5 text-right text-[11px] font-extrabold text-blue-900 bg-transparent tabular-nums focus:outline-none">
+                          <button type="button" data-po-step="1" data-po-code="${esc(r.code)}" class="px-1.5 py-0.5 text-[10px] font-extrabold bg-slate-100 text-blue-700 hover:bg-blue-100 border-l border-slate-200">+</button>
+                        </div>
+                        <span class="text-[10.5px] font-bold text-slate-600">${esc(r.unit)}</span>
                       </div>
-                      <span class="text-[10.5px] font-bold text-slate-600">${esc(r.unit)}</span>
-                    </div>
-                  </td>
-                  ${erpState.poHidePrice ? '' : `<td class="px-2 py-1.5 text-right">${r.matUnit.toLocaleString()}</td><td class="px-2 py-1.5 text-right font-bold">${r.matTotal.toLocaleString()}</td>`}
-                  <td class="px-2 py-1.5 text-[10px] text-slate-500">${esc(r.note)} ${r.isExtraPo ? `<button type="button" data-po-del-extra="${r.extraIdx}" class="ml-1 text-rose-600 font-bold hover:underline">삭제</button>` : ''}</td>
-                </tr>
-              `).join('')}
+                    </td>
+                    ${erpState.poHidePrice ? '' : `<td class="px-2 py-1.5 text-right align-top font-semibold text-slate-700 whitespace-nowrap">${r.matUnit.toLocaleString()}원</td><td class="px-2 py-1.5 text-right align-top font-extrabold text-slate-900 whitespace-nowrap">${r.matTotal.toLocaleString()}원</td>`}
+                    <td class="px-2 py-1.5 text-[10px] text-slate-500 align-top">${esc(r.tradeGroup)} ${r.isExtraPo ? `<button type="button" data-po-del-extra="${r.extraIdx}" class="ml-1 text-rose-600 font-bold hover:underline">삭제</button>` : ''}</td>
+                  </tr>
+                `;
+              }).join('')}
               ${erpState.poHidePrice ? '' : `
                 <tr class="bg-slate-100 font-extrabold text-slate-900">
-                  <td colspan="7" class="px-2.5 py-2 text-right">선택 거래처 자재 발주 합계 (VAT 별도)</td>
-                  <td class="px-2.5 py-2 text-right text-blue-900">${poTotal.toLocaleString()}원</td>
+                  <td colspan="4" class="px-2.5 py-2 text-right">선택 품목 자재 발주 합계 (${checkedRows.length}/${filtered.length}건 · VAT 별도)</td>
+                  <td class="px-2.5 py-2 text-right text-blue-900 whitespace-nowrap">${poTotal.toLocaleString()}원</td>
                   <td></td>
                 </tr>`}
             </tbody>
@@ -11090,8 +11197,77 @@
       </div>
     `;
 
-    el.querySelectorAll('[data-po-v]').forEach(btn => {
-      btn.addEventListener('click', () => { erpState.poVendor = btn.dataset.poV; saveErpLocal(); renderPoTab(); });
+    el.querySelectorAll('[data-po-grp]').forEach(btn => {
+      btn.addEventListener('click', () => { erpState.poGroup = btn.dataset.poGrp; saveErpLocal(); renderPoTab(); });
+    });
+    el.querySelector('#v107-po-chk-all')?.addEventListener('change', (e) => {
+      const want = e.target.checked;
+      filtered.forEach(r => {
+        if (want) delete sv.poUnchecked[r.code];
+        else sv.poUnchecked[r.code] = true;
+      });
+      saveErpLocal(); renderPoTab();
+    });
+    el.querySelectorAll('[data-po-chk]').forEach(chk => {
+      chk.addEventListener('change', () => {
+        const code = chk.dataset.poChk;
+        if (chk.checked) delete sv.poUnchecked[code];
+        else sv.poUnchecked[code] = true;
+        saveErpLocal(); renderPoTab();
+      });
+    });
+    el.querySelectorAll('[data-po-pick-code]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const code = btn.dataset.poPickCode;
+        const vendor = btn.dataset.poPickVendor;
+        const price = Number(btn.dataset.poPickPrice) || 0;
+        sv.poPriceOverrides[code] = { vendor, price };
+        saveErpToServer('발주 비교단가 선택');
+        renderPoTab();
+      });
+    });
+    el.querySelectorAll('[data-po-add-cmp-key]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const cmpKey = btn.dataset.poAddCmpKey;
+        const itemName = btn.dataset.poAddCmpName || '자재';
+        const code = btn.dataset.poAddCmpCode;
+        const vName = prompt(`[${itemName}]\n비교할 거래처명을 입력해 주세요. (예: 부흥, 바로상사)`);
+        if (!vName || !vName.trim()) return;
+        const pStr = prompt(`[${itemName} — ${vName.trim()}]\n단가(원, 숫자만)를 입력해 주세요.`);
+        if (!pStr) return;
+        const price = Math.max(0, Math.round(Number(String(pStr).replace(/[^\d.]/g, '')) || 0));
+        if (price <= 0) return alert('0보다 큰 단가를 입력해 주세요.');
+        if (!Array.isArray(erpState.poVendorCompare[cmpKey])) erpState.poVendorCompare[cmpKey] = [];
+        const list = erpState.poVendorCompare[cmpKey];
+        const exist = list.find(x => x && x.vendor === vName.trim());
+        if (exist) exist.price = price;
+        else list.push({ vendor: vName.trim(), price });
+        sv.poPriceOverrides[code] = { vendor: vName.trim(), price };
+        saveErpToServer(`비교처 단가 등록 (${vName.trim()})`);
+        renderPoTab();
+      });
+    });
+    el.querySelectorAll('[data-po-cmp-del-key]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const cmpKey = btn.dataset.poCmpDelKey;
+        const vendor = btn.dataset.poCmpDelV;
+        if (Array.isArray(erpState.poVendorCompare[cmpKey])) {
+          erpState.poVendorCompare[cmpKey] = erpState.poVendorCompare[cmpKey].filter(x => x && x.vendor !== vendor);
+          saveErpToServer(`비교처 삭제 (${vendor})`);
+          renderPoTab();
+        }
+      });
+    });
+    el.querySelector('#v107-po-apply-min')?.addEventListener('click', () => {
+      filtered.forEach(r => {
+        if (r.compareQuotes.length >= 2) {
+          const best = r.compareQuotes[0];
+          sv.poPriceOverrides[r.code] = { vendor: best.vendor, price: best.price };
+        }
+      });
+      saveErpToServer('발주서 최저가 일괄 적용');
+      renderPoTab();
+      if (typeof showToast === 'function') showToast('전 품목 최저가 단가가 일괄 적용되었습니다.');
     });
     el.querySelector('#v68-po-hide')?.addEventListener('change', (e) => {
       erpState.poHidePrice = e.target.checked; saveErpLocal(); renderPoTab();
@@ -11157,21 +11333,35 @@
         saveErpLocal();
       });
     });
-    el.querySelector('#v68-po-xlsx')?.addEventListener('click', () => exportSixSheetExcel(selVendor));
-    el.querySelector('#v68-po-copy-kt')?.addEventListener('click', async () => {
+    el.querySelector('#v68-po-xlsx')?.addEventListener('click', () => exportSixSheetExcel('전체'));
+    el.querySelector('#v68-po-copy-kt')?.addEventListener('click', () => {
+      if (!checkedRows.length) return alert('발주할 품목을 1개 이상 체크해 주세요.');
       const lines = [
-        `[모노플랜 자재 발주서 - ${selVendor}]`,
+        `[모노플랜 자재 발주서${selGroup !== '전체' ? ' - ' + selGroup : ''}]`,
         `• 현장: ${sv.siteName}${sv.address ? ' (' + sv.address + ')' : ''}`,
         `• 입고 희망: ${sv.deliveryDate || '협의'} (${sv.liftNote || '현장 확인'})`,
-        `• 발주 내역:`,
-        ...filtered.map((r, i) => `  ${i + 1}. ${r.name} : ${r.orderQty}${r.unit}${erpState.poHidePrice ? '' : ' (' + r.matTotal.toLocaleString() + '원)'}`),
+        `• 발주 품목 (${checkedRows.length}건):`,
+        ...checkedRows.map((r, i) => `  ${i + 1}. ${r.name} : ${r.orderQty}${r.unit}${erpState.poHidePrice ? '' : ' (' + r.matTotal.toLocaleString() + '원)'}`),
         ...(erpState.poHidePrice ? [] : [`• 자재 합계: ${poTotal.toLocaleString()}원 (VAT 별도)`]),
         `• 도착 전 연락 부탁드립니다.`
       ].join('\n');
-      try { await navigator.clipboard.writeText(lines); } catch (_) {
-        const ta = document.createElement('textarea'); ta.value = lines; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
+      let copied = false;
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = lines;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        copied = document.execCommand('copy');
+        document.body.removeChild(ta);
+      } catch (_) {}
+      if (!copied && navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(lines).catch(() => {});
       }
-      if (typeof showToast === 'function') showToast(`${selVendor} 카톡 발주서가 복사되었습니다!`);
+      if (typeof showToast === 'function') showToast(`선택한 ${checkedRows.length}개 품목 발주서가 복사되었습니다!`);
+      else alert(`선택한 ${checkedRows.length}개 품목 발주서가 복사되었습니다!`);
     });
   }
 
