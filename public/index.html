@@ -10096,7 +10096,18 @@
       const data = await res.json();
       if (data && data.ok) {
         if (Array.isArray(data.masterItems)) ERP_MASTER_ITEMS = data.masterItems;
-        if (Array.isArray(data.bomMaterials)) DEFAULT_BOM_MATERIALS = data.bomMaterials;
+        if (Array.isArray(data.bomMaterials)) {
+          const baseList = data.bomMaterials.slice();
+          const customList = (erpState && Array.isArray(erpState.customMaterials)) ? erpState.customMaterials : [];
+          const seenCodes = new Set(baseList.map(m => m && m.code));
+          customList.forEach(cm => {
+            if (cm && cm.code && !seenCodes.has(cm.code)) {
+              baseList.push(cm);
+              seenCodes.add(cm.code);
+            }
+          });
+          DEFAULT_BOM_MATERIALS = baseList;
+        }
         __v69CatalogLoaded = true;
         renderAllErpTabs();
         return true;
@@ -11020,6 +11031,14 @@
     '10T_강화유리_남마': [
       { vendor: '강유이앤엠', price: 16500 },
       { vendor: '수원남부', price: 21500 }
+    ],
+    '소송다루끼_2400': [
+      { vendor: '부흥아이우드', price: 22000 },
+      { vendor: '바로상사 S등급', price: 22200 }
+    ],
+    '코아합판_18T_4x8': [
+      { vendor: '바로상사 S등급', price: 27000 },
+      { vendor: '부흥아이우드', price: 29000 }
     ]
   };
 
@@ -11029,6 +11048,8 @@
     if (/(엠바|M-Bar).*2\.7M/i.test(n)) return '엠바_KS_2.7M';
     if (/캐링.*2\.7M/i.test(n)) return '캐링_KS_2.7M';
     if (/전산볼트.*3M/i.test(n)) return '전산볼트_3M';
+    if (/(소송.*다루끼.*2400|소송.*한치각.*8R)/i.test(n)) return '소송다루끼_2400';
+    if (/코아.*(합판|P\.?W).*18/i.test(n)) return '코아합판_18T_4x8';
     if (/10T.*강화유리.*픽스/i.test(n)) return '10T_강화유리_픽스';
     if (/10T.*남마/i.test(n)) return '10T_강화유리_남마';
     return 'ITEM_' + (n.slice(0, 32) || String(code || 'ETC'));
@@ -11062,6 +11083,15 @@
     if (!sv.poUnchecked || typeof sv.poUnchecked !== 'object') sv.poUnchecked = {};
     if (!sv.poPriceOverrides || typeof sv.poPriceOverrides !== 'object') sv.poPriceOverrides = {};
     if (!erpState.poVendorCompare || typeof erpState.poVendorCompare !== 'object') erpState.poVendorCompare = {};
+    if (Array.isArray(erpState.customMaterials) && DEFAULT_BOM_MATERIALS.length) {
+      const seenCodes = new Set(DEFAULT_BOM_MATERIALS.map(m => m && m.code));
+      erpState.customMaterials.forEach(cm => {
+        if (cm && cm.code && !seenCodes.has(cm.code)) {
+          DEFAULT_BOM_MATERIALS.push(cm);
+          seenCodes.add(cm.code);
+        }
+      });
+    }
 
     const rawRows = buildPurchaseOrderRows(sv, calc);
     const allRows = rawRows.map(r => {

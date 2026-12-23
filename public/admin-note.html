@@ -4,6 +4,14 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>모노플랜 관리자 현장노트 — 실행대비 원가투입 · 거래명세표 누적</title>
+  <link rel="manifest" href="/admin-note-manifest.json" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="모노플랜 노트" />
+  <link rel="icon" type="image/png" href="/note-icon-192.png" />
+  <link rel="apple-touch-icon" href="/note-icon-192.png" />
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <style>
@@ -22,6 +30,7 @@
         <div id="sync-badge" class="text-[10.5px] text-emerald-300 mt-0.5">잠금 해제 후 서버와 자동 동기화됩니다</div>
       </div>
       <div class="flex items-center gap-2">
+        <button type="button" id="btn-install-pwa" class="rounded-lg bg-emerald-500 hover:bg-emerald-600 px-2.5 py-1.5 text-[11px] font-extrabold text-white">📲 앱 설치</button>
         <a id="link-open-erp" href="/?admin=1" class="rounded-lg bg-white/10 hover:bg-white/20 px-2.5 py-1.5 text-[11px] font-bold">🛠️ 관리자 ERP 열기</a>
       </div>
     </div>
@@ -340,6 +349,7 @@
                   <input id="di-vendor" type="text" value="${esc(draftInv.vendor)}" placeholder="거래처명" class="rounded border border-slate-300 px-2 py-1 font-bold" />
                   <input id="di-date" type="date" value="${esc(draftInv.date)}" class="rounded border border-slate-300 px-2 py-1 font-bold" />
                   <label class="flex items-center gap-1.5 font-bold"><input id="di-paid" type="checkbox" ${draftInv.paid ? 'checked' : ''} class="accent-emerald-600"> 지급완료</label>
+                  <label class="col-span-2 sm:col-span-3 flex items-center gap-1.5 rounded-lg bg-indigo-50 border border-indigo-200 px-2.5 py-1.5 font-extrabold text-indigo-800"><input id="di-sync-catalog" type="checkbox" ${draftInv.syncCatalog !== false ? 'checked' : ''} class="accent-indigo-600"> 전사 자재 단가표·발주서 비교 거래처에도 자동 등록</label>
                 </div>
                 <div class="space-y-1">
                   ${draftInv.items.map((it, i) => `
@@ -415,7 +425,7 @@
             const resp = await fetch('/api/parse-invoice', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fileBase64: base64, mimeType: file.type || 'image/jpeg', fileName: file.name, trades: tradesList }) });
             const j = await resp.json();
             if (resp.ok && j.invoice?.items?.length) {
-              draftInv = { fileName: file.name, vendor: j.invoice.vendor || '', date: j.invoice.date || new Date().toISOString().slice(0,10), paid: true, items: j.invoice.items };
+              draftInv = { fileName: file.name, vendor: j.invoice.vendor || '', date: j.invoice.date || new Date().toISOString().slice(0,10), paid: true, syncCatalog: true, items: j.invoice.items };
               renderApp();
             } else {
               st.textContent = '⚠️ 자동 판독 결과가 없습니다. 다시 시도해 주세요.';
@@ -428,19 +438,70 @@
         tb.querySelector('#di-vendor')?.addEventListener('change', e => { draftInv.vendor = e.target.value; });
         tb.querySelector('#di-date')?.addEventListener('change', e => { draftInv.date = e.target.value; });
         tb.querySelector('#di-paid')?.addEventListener('change', e => { draftInv.paid = e.target.checked; });
+        tb.querySelector('#di-sync-catalog')?.addEventListener('change', e => { draftInv.syncCatalog = e.target.checked; });
         tb.querySelectorAll('[data-di]').forEach(inp => inp.addEventListener('change', () => {
           const i = Number(inp.dataset.di), f = inp.dataset.df;
           draftInv.items[i][f] = (f === 'qty' || f === 'unitPrice') ? (Number(inp.value) || 0) : inp.value;
         }));
         tb.querySelectorAll('[data-dd]').forEach(btn => btn.addEventListener('click', () => { draftInv.items.splice(Number(btn.dataset.dd), 1); renderApp(); }));
+        const getNoteCompareKeyV108 = (name) => {
+          const n = String(name || '').replace(/\s+/g, '');
+          if (/일반.*석고.*9\.5T/i.test(n) && !/2400|3[×x*]8/i.test(n)) return '석고보드_9.5T_3x6';
+          if (/(엠바|M-Bar).*2\.7M/i.test(n)) return '엠바_KS_2.7M';
+          if (/캐링.*2\.7M/i.test(n)) return '캐링_KS_2.7M';
+          if (/전산볼트.*3M/i.test(n)) return '전산볼트_3M';
+          if (/(소송.*다루끼.*2400|소송.*한치각.*8R)/i.test(n)) return '소송다루끼_2400';
+          if (/코아.*(합판|P\.?W).*18/i.test(n)) return '코아합판_18T_4x8';
+          if (/10T.*강화유리.*픽스/i.test(n)) return '10T_강화유리_픽스';
+          if (/10T.*남마/i.test(n)) return '10T_강화유리_남마';
+          return 'ITEM_' + (n.slice(0, 32) || 'ETC');
+        };
         tb.querySelector('#inv-confirm')?.addEventListener('click', () => {
           const invId = 'inv_' + Date.now();
           const valid = draftInv.items.filter(x => x.name && (Number(x.qty)||0)*(Number(x.unitPrice)||0) > 0);
           const total = valid.reduce((s, x) => s + Math.round((Number(x.qty)||0)*(Number(x.unitPrice)||0)), 0);
           ct.invoices.unshift({ id: invId, date: draftInv.date, vendor: draftInv.vendor, fileName: draftInv.fileName, paid: draftInv.paid, supplyTotal: total, itemCount: valid.length });
           valid.forEach((x, idx) => ct.extraSpends.push({ id: `${invId}_${idx}`, invoiceId: invId, tradeCode: x.tradeCode || '', date: draftInv.date, title: `[명세표] ${x.name}`, qty: x.qty, unit: x.unit || '식', unitPrice: x.unitPrice, amount: Math.round((Number(x.qty)||0)*(Number(x.unitPrice)||0)), vendor: draftInv.vendor, paid: draftInv.paid }));
+          let syncedCount = 0;
+          if (draftInv.syncCatalog !== false && valid.length) {
+            if (!Array.isArray(erpState.customMaterials)) erpState.customMaterials = [];
+            if (!erpState.poVendorCompare || typeof erpState.poVendorCompare !== 'object') erpState.poVendorCompare = {};
+            const vName = String(draftInv.vendor || '거래처').trim() || '거래처';
+            const dStr = String(draftInv.date || new Date().toISOString().slice(0, 10));
+            valid.forEach((x, idx) => {
+              const nm = String(x.name || '').trim();
+              const up = Math.round(Number(x.unitPrice) || 0);
+              if (!nm || up <= 0) return;
+              const cmpKey = getNoteCompareKeyV108(nm);
+              if (!Array.isArray(erpState.poVendorCompare[cmpKey])) erpState.poVendorCompare[cmpKey] = [];
+              const cmpList = erpState.poVendorCompare[cmpKey];
+              const ci = cmpList.findIndex(q => q && q.vendor === vName);
+              if (ci >= 0) cmpList[ci] = { vendor: vName, price: up, date: dStr };
+              else cmpList.push({ vendor: vName, price: up, date: dStr });
+              const normNm = nm.replace(/\s+/g, '').toLowerCase();
+              const existingMat = erpState.customMaterials.find(m => m && m.vendor === vName && String(m.name || '').replace(/\s+/g, '').toLowerCase() === normNm);
+              if (existingMat) {
+                existingMat.sPrice = up;
+                existingMat.price = Math.round((up * 1.1) / 10) * 10;
+                existingMat.unit = x.unit || existingMat.unit || '식';
+                existingMat.note = `노트 명세표 자동등록 (${dStr})`;
+              } else {
+                erpState.customMaterials.push({
+                  code: `NOTE-${String(Date.now()).slice(-6)}-${idx + 1}`,
+                  vendor: vName,
+                  name: nm,
+                  unit: x.unit || '식',
+                  sPrice: up,
+                  price: Math.round((up * 1.1) / 10) * 10,
+                  note: `노트 명세표 자동등록 (${dStr})`,
+                  isBaro: false
+                });
+              }
+              syncedCount++;
+            });
+          }
           draftInv = null;
-          saveToServer('거래명세표 누적 반영');
+          saveToServer(syncedCount ? `거래명세표 + 단가표 ${syncedCount}건 자동 반영` : '거래명세표 누적 반영');
           renderApp();
         });
         tb.querySelectorAll('[data-invdel]').forEach(btn => btn.addEventListener('click', () => {
@@ -865,6 +926,43 @@
         document.addEventListener('visibilitychange', () => { if (!document.hidden) pullLatestFromServer(); });
         setInterval(pullLatestFromServer, 25000);
       }
+
+      // PWA Service Worker & Install button (v108)
+      (function initNotePwa() {
+        const btn = document.getElementById('btn-install-pwa');
+        const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+        if (isStandalone && btn) btn.classList.add('hidden');
+        let deferredPrompt = null;
+        if ('serviceWorker' in navigator) {
+          navigator.serviceWorker.register('/sw-note.js', { scope: '/' }).catch(() => {});
+        }
+        window.addEventListener('beforeinstallprompt', (e) => {
+          e.preventDefault();
+          deferredPrompt = e;
+          if (btn) {
+            btn.classList.remove('hidden');
+            btn.textContent = '📲 앱 바로 설치';
+          }
+        });
+        window.addEventListener('appinstalled', () => {
+          deferredPrompt = null;
+          if (btn) btn.classList.add('hidden');
+        });
+        if (btn) {
+          btn.addEventListener('click', async () => {
+            if (deferredPrompt) {
+              deferredPrompt.prompt();
+              try { await deferredPrompt.userChoice; } catch (_) {}
+              deferredPrompt = null;
+            } else {
+              const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+              alert(isIos
+                ? '아이폰 사파리 하단 공유(□↑) 버튼 → [홈 화면에 추가]를 누르면 앱으로 설치됩니다.'
+                : '브라우저 우측 상단 메뉴(⋮) → [앱 설치] 또는 [홈 화면에 추가]를 누르면 앱으로 설치됩니다.');
+            }
+          });
+        }
+      })();
 
       if (passcode) {
         tryLogin(passcode).catch(() => { sessionStorage.removeItem('monoplan_admin_pw'); passcode = ''; });

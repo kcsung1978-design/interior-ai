@@ -1,0 +1,26 @@
+{
+  "id": "/admin-note",
+  "name": "모노플랜 관리자 현장노트",
+  "short_name": "모노플랜 노트",
+  "description": "성현건설 모노플랜 현장 실투입 원가·거래명세표·단가 자동 연동 앱",
+  "start_url": "/admin-note",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "icons": [
+    {
+      "src": "/note-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/note-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -73,15 +73,30 @@ export default async function handler(req, res) {
 
   async function saveCfg(cfg, nextWood) {
     if (!supabase) throw new Error('SUPABASE_URL 또는 SUPABASE_SERVICE_ROLE_KEY 환경변수가 설정되지 않았습니다.');
-    const { error } = await supabase.from('admin_config').upsert({
+    // 1) 기존 default 행 업데이트 우선 (불필요한 컬럼 충돌 방지)
+    const updPayload = {
+      extra_wood_items: nextWood,
+      turnkey_margin_rate: cfg.turnkey_margin_rate ?? 0.07
+    };
+    const { data: updData, error: updErr } = await supabase
+      .from('admin_config')
+      .update(updPayload)
+      .eq('id', 'default')
+      .select('id');
+    if (updErr) {
+      throw new Error('Supabase update 오류: ' + (updErr.message || JSON.stringify(updErr)));
+    }
+    if (Array.isArray(updData) && updData.length > 0) return;
+
+    // 2) default 행이 없으면 신규 생성 (updated_at 생략해 스키마 차이에도 안전)
+    const { error: insErr } = await supabase.from('admin_config').upsert({
       id: 'default',
       supervision_daily_rate: cfg.supervision_daily_rate ?? 130000,
       turnkey_margin_rate: cfg.turnkey_margin_rate ?? 0.07,
       lino_3t_price: cfg.lino_3t_price ?? 72000,
-      extra_wood_items: nextWood,
-      updated_at: new Date().toISOString()
+      extra_wood_items: nextWood
     });
-    if (error) throw new Error('Supabase 저장 오류: ' + (error.message || JSON.stringify(error)));
+    if (insErr) throw new Error('Supabase upsert 오류: ' + (insErr.message || JSON.stringify(insErr)));
   }
 
 
