@@ -833,25 +833,26 @@
   </section>
 
   <!-- Naver Floorplan Search Guide Popup -->
-  <div id="modal-consult-summary" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-3 backdrop-blur-sm no-print">
-    <div class="w-full max-w-lg max-h-[90vh] flex flex-col rounded-2xl border border-slate-200 bg-white shadow-2xl overflow-hidden">
-      <div class="flex items-center justify-between border-b border-slate-100 bg-indigo-50/70 px-4 py-3">
-        <div class="flex items-center gap-2">
-          <span class="text-sm font-bold text-indigo-950">📋 고객 맞춤 컨셉 &amp; 예상 견적 요약서</span>
+  <div id="modal-consult-summary" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 p-2.5 sm:p-4 backdrop-blur-sm no-print">
+    <div class="w-full max-w-4xl max-h-[92vh] flex flex-col rounded-2xl border border-stone-200 bg-white shadow-2xl overflow-hidden">
+      <div class="flex items-center justify-between brand-dark px-5 py-3.5 text-white shrink-0">
+        <div>
+          <div class="inline-block rounded-full bg-amber-500/20 border border-amber-400/40 px-2.5 py-0.5 text-[10px] font-bold text-amber-200 mb-1">영업 강요 없음 · 투명 원가 공개 · 성현건설 직영 시공</div>
+          <div class="text-sm sm:text-base font-extrabold tracking-tight">모노플랜 MONOPLAN · 고객 맞춤 상세 가견적서</div>
         </div>
-        <button id="btn-close-consult-summary" type="button" class="rounded-lg p-1 text-slate-500 hover:bg-white">✕</button>
+        <button id="btn-close-consult-summary" type="button" class="rounded-lg bg-stone-800 px-2.5 py-1 text-xs font-bold text-stone-200 hover:bg-stone-700">✕ 닫기</button>
       </div>
-      <div id="consult-summary-body" class="chat-scroll flex-1 overflow-y-auto p-4 space-y-3 text-xs text-slate-700"></div>
-      <div class="border-t border-slate-100 bg-slate-50 p-3 space-y-2">
+      <div id="consult-summary-body" class="chat-scroll flex-1 overflow-y-auto p-4 sm:p-5 space-y-4 text-xs text-stone-700 bg-[#faf8f5]"></div>
+      <div class="border-t border-stone-200 bg-white p-3.5 space-y-2 shrink-0">
         <div class="grid grid-cols-1 gap-2 sm:grid-cols-3">
-          <input id="cs-cust-name" type="text" placeholder="고객 성함 (선택)" class="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs">
-          <input id="cs-cust-phone" type="text" placeholder="연락처 (선택)" class="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs">
-          <input id="cs-cust-date" type="text" placeholder="희망 시공월 (예: 내년 3월)" class="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs">
+          <input id="cs-cust-name" type="text" placeholder="고객 성함 (선택)" class="rounded-lg border border-stone-200 bg-stone-50 px-2.5 py-1.5 text-xs">
+          <input id="cs-cust-phone" type="text" placeholder="연락처 (선택)" class="rounded-lg border border-stone-200 bg-stone-50 px-2.5 py-1.5 text-xs">
+          <input id="cs-cust-date" type="text" placeholder="희망 착공월 (예: 내년 3월)" class="rounded-lg border border-stone-200 bg-stone-50 px-2.5 py-1.5 text-xs">
         </div>
-        <button id="btn-cs-request-survey" type="button" class="w-full rounded-xl brand-brown py-2.5 text-xs font-extrabold text-white shadow-sm hover:opacity-95 cursor-pointer">💬 이 견적으로 1:1 맞춤 상담 · 일정 예약</button>
-        <div class="grid grid-cols-2 gap-2">
-          <button id="btn-cs-copy-kakao" type="button" class="rounded-xl bg-emerald-600 py-2.5 text-xs font-bold text-white hover:bg-emerald-700">📱 카톡·문자용 복사</button>
-          <button id="btn-cs-print" type="button" class="rounded-xl bg-blue-600 py-2.5 text-xs font-bold text-white hover:bg-blue-700">🖨️ 인쇄 / PDF 저장</button>
+        <div class="flex flex-wrap gap-2">
+          <button id="btn-cs-request-survey" type="button" class="flex-1 min-w-[200px] rounded-xl bg-amber-500 hover:bg-amber-400 py-2.5 px-4 text-xs sm:text-sm font-black text-stone-950 shadow-sm cursor-pointer">📐 무료 방문 실측 · 1:1 상담 신청하기</button>
+          <button id="btn-cs-copy-kakao" type="button" class="rounded-xl bg-emerald-600 px-3.5 py-2.5 text-xs font-bold text-white hover:bg-emerald-700">📱 카톡·문자용 복사</button>
+          <button id="btn-cs-print" type="button" class="rounded-xl bg-stone-900 px-3.5 py-2.5 text-xs font-bold text-white hover:bg-stone-800">🖨️ 인쇄 / PDF 저장</button>
         </div>
       </div>
     </div>
@@ -1076,10 +1077,10 @@
         </div>
         <div class="rounded-xl border border-emerald-200 bg-emerald-50/50 p-3 space-y-2">
           <div class="flex items-center justify-between gap-2">
-            <span class="text-[11px] font-extrabold text-emerald-950">📋 고객 상담 기록 · 실측 요청함 (상태·메모 관리)</span>
+            <span class="text-[11px] font-extrabold text-emerald-950">📋 고객 상담 기록함 (현장명 · 확인 · 발송 관리)</span>
             <div class="flex items-center gap-1.5">
               <button id="btn-load-consult-logs" type="button" class="rounded-md border border-emerald-300 bg-white px-2 py-0.5 text-[10px] font-bold text-emerald-800 hover:bg-emerald-100">서버 기록 불러오기</button>
-              <button id="btn-reset-all-consults" type="button" class="rounded-md border border-rose-300 bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-rose-700 hover:bg-rose-100">🧹 테스트 기록 전체 리셋</button>
+              <button id="btn-reset-all-consults" type="button" class="rounded-md border border-rose-300 bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-rose-700 hover:bg-rose-100">🧹 테스트 기록만 정리</button>
             </div>
           </div>
           <div id="admin-consult-logs" class="chat-scroll max-h-[420px] space-y-2 overflow-y-auto text-[11px] text-slate-700">
@@ -1330,8 +1331,8 @@
     <div class="w-full max-w-md overflow-hidden rounded-3xl border brand-border bg-white shadow-2xl">
       <div class="flex items-center justify-between brand-dark px-5 py-3.5 text-white">
         <div>
-          <h3 id="survey-modal-title" class="text-sm font-bold">💬 모노플랜 1:1 비대면 맞춤 상담</h3>
-          <p id="survey-modal-sub" class="text-[11px] text-stone-300">1차 비대면 상담 후 가계약(본계약 시 100% 차감)으로 정밀 실측을 진행합니다</p>
+          <h3 id="survey-modal-title" class="text-sm font-bold">📋 상세 가견적서 무료 받기 · 1:1 맞춤 상담</h3>
+          <p id="survey-modal-sub" class="text-[11px] text-stone-300">영업 전화·방문 강요 없이 상세 가견적서 링크만 편하게 받아보실 수 있습니다</p>
         </div>
         <button id="btn-close-survey" type="button" class="rounded-lg bg-stone-800 px-2.5 py-1 text-xs font-semibold text-stone-200 hover:bg-stone-700">닫기</button>
       </div>
@@ -2231,25 +2232,75 @@
       const conceptSummary = scList.length >= 2 ? scList.join(' / ') : cp.label;
       const floorMap = { linoleum: `장판 ${data.floorThickness || '2.2T'}`, ganghwa: '강화마루', porcelain: '포세린 타일', hardwood: '원목마루', gangmaru: '강마루' };
       const wallMap = { hapji: '전체 광폭합지', mixed: '공용 실크+방 합지', premium_silk: '프리미엄 실크(디아망)', silk: '전체 실크' };
+      const activeRows = (res.rows || []).filter(r => !r.excluded && Number(r.turnkeyBase || 0) > 0);
+      const rowsHtml = activeRows.map(r => `
+        <tr class="border-t border-stone-200/80 hover:bg-stone-50/70">
+          <td class="px-2.5 py-2 font-bold text-amber-900 whitespace-nowrap">${r.code}</td>
+          <td class="px-2.5 py-2 font-bold text-stone-900 whitespace-nowrap">${r.name}</td>
+          <td class="px-2.5 py-2 text-stone-600">${r.spec || '-'}</td>
+          <td class="px-2.5 py-2 text-right font-extrabold text-stone-900 tabular-nums whitespace-nowrap">${fmtWon(r.turnkeyBase)}</td>
+        </tr>`).join('');
       body.innerHTML = `
-        ${uploadedFloorplanState.dataUrl ? `
-          <div class="rounded-xl border border-slate-200 bg-slate-50 p-2 text-center">
-            <img src="${uploadedFloorplanState.dataUrl}" alt="고객 평면도" class="mx-auto max-h-40 rounded-lg object-contain">
-            <div class="mt-1 text-[10px] font-semibold text-slate-500">적용 평면도 (${data.complexName || data.housingType} · ${data.pyeong}평)</div>
+        <div class="rounded-2xl border border-stone-200 bg-white p-4 space-y-3">
+          <div class="text-[13px] font-extrabold text-amber-900">1. 고객 상담 기본 정보</div>
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+            <div class="rounded-xl bg-[#faf8f5] border border-stone-200/70 p-2.5"><div class="text-[10.5px] text-stone-500">현장 / 주거형태</div><div class="font-bold text-stone-900 mt-0.5">${data.complexName || data.housingType}</div></div>
+            <div class="rounded-xl bg-[#faf8f5] border border-stone-200/70 p-2.5"><div class="text-[10.5px] text-stone-500">평형 / 구조</div><div class="font-bold text-stone-900 mt-0.5">${data.pyeong}평 (방${data.rooms} · 욕실${data.baths})</div></div>
+            <div class="rounded-xl bg-[#faf8f5] border border-stone-200/70 p-2.5"><div class="text-[10.5px] text-stone-500">선호 컨셉 / 예상 공기</div><div class="font-bold text-stone-900 mt-0.5">${conceptSummary} · 약 ${res.estDays}일</div></div>
           </div>
-        ` : ''}
-        <div class="rounded-xl border border-indigo-200 bg-indigo-50/50 p-3 space-y-1">
-          <div class="font-bold text-indigo-950">1. 고객 공간 &amp; 디자인 컨셉</div>
-          <div>• <strong>대상 주택:</strong> ${data.complexName || data.housingType} ${data.pyeong}평 (${data.bayType.toUpperCase()} · 방 ${data.rooms}개 · 욕실 ${data.baths}개)</div>
-          <div>• <strong>선호 컨셉:</strong> ${conceptSummary}</div>
-          <div>• <strong>핵심 자재:</strong> 바닥(${floorMap[data.floorType] || '강마루'}) · 벽지(${wallMap[data.wallType] || '친환경 실크'}) · 조명(${data.elecMode === 'full' ? '매입·간접등' : '기본 LED'})</div>
-          ${data.customDesignText ? `<div>• <strong>세부 요청:</strong> ${data.customDesignText}</div>` : ''}
+          ${uploadedFloorplanState.dataUrl ? `
+            <div class="rounded-xl border border-stone-200 bg-stone-50 p-2 text-center">
+              <img src="${uploadedFloorplanState.dataUrl}" alt="고객 평면도" class="mx-auto max-h-36 rounded-lg object-contain">
+            </div>` : ''}
         </div>
-        <div class="rounded-xl border border-emerald-200 bg-emerald-50/50 p-3 space-y-1">
-          <div class="font-bold text-emerald-950">2. 실시간 예상 견적 요약 (${res.estDays}일 예상)</div>
-          <div class="flex justify-between"><span>전체 턴키(올수리) 예상:</span><strong class="text-blue-700">${fmtWon(res.finalTurnkey)}</strong></div>
-          <div class="flex justify-between"><span>반셀프(직영) 예상:</span><strong class="text-emerald-700">${fmtWon(res.finalHalfSelf)}</strong></div>
-          <div class="text-[11px] text-slate-600">• 반셀프 진행 시 약 <strong>${fmtWon(res.savings)}</strong> 절감 예상</div>
+
+        <div class="rounded-2xl border border-stone-200 bg-white p-4 space-y-2.5">
+          <div class="flex items-center justify-between flex-wrap gap-1">
+            <div class="text-[13px] font-extrabold text-amber-900">2. 공종별 상세 내역서 <span class="text-[11px] font-semibold text-stone-500">(실제 현장 시공 순서 정렬)</span></div>
+            <div class="text-[11px] font-bold text-stone-500">바닥: ${floorMap[data.floorType] || '강마루'} · 벽지: ${wallMap[data.wallType] || '전체 실크'}</div>
+          </div>
+          <div class="overflow-x-auto rounded-xl border border-stone-200">
+            <table class="w-full text-left text-[11.5px]">
+              <thead class="bg-[#f5f1ea] text-stone-600 font-bold">
+                <tr>
+                  <th class="px-2.5 py-2 w-14">번호</th>
+                  <th class="px-2.5 py-2 w-24">공종</th>
+                  <th class="px-2.5 py-2">적용 사양 / 세부 내역</th>
+                  <th class="px-2.5 py-2 text-right w-28">예상 금액</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${rowsHtml}
+                <tr class="border-t border-emerald-200 bg-emerald-50/80 text-emerald-950">
+                  <td class="px-2.5 py-2 font-extrabold text-emerald-700">무상</td>
+                  <td class="px-2.5 py-2 font-extrabold">서비스</td>
+                  <td class="px-2.5 py-2"><strong>🎁 현관 방화문 철물 교체 서비스</strong> <span class="inline-block rounded-full bg-emerald-600 text-white text-[10px] font-bold px-1.5 py-0.5 ml-1">무상 서비스</span><div class="text-[10.5px] text-emerald-800 mt-0.5">도어클로저 · 말발굽 · 안전고리 신품 교체 (시중 10만 원 상당)</div></td>
+                  <td class="px-2.5 py-2 text-right font-black text-emerald-700 whitespace-nowrap">0원</td>
+                </tr>
+              </tbody>
+              <tfoot class="border-t-2 border-stone-800 bg-[#faf8f5]">
+                <tr><td colspan="3" class="px-2.5 py-1.5 text-right font-bold text-stone-600">순공사비 소계</td><td class="px-2.5 py-1.5 text-right font-extrabold tabular-nums">${fmtWon(res.rawTurnkey)}</td></tr>
+                <tr class="bg-white border-t border-stone-200"><td colspan="3" class="px-2.5 py-1.5 text-right text-stone-600">현장 관리비 (시공·일정·A/S 책임 관리)</td><td class="px-2.5 py-1.5 text-right font-bold tabular-nums">${fmtWon(res.marginAmt)}</td></tr>
+                <tr class="bg-white border-t border-stone-200"><td colspan="3" class="px-2.5 py-1.5 text-right text-stone-600">부가세 (VAT ${data.includeVat ? '10% 포함' : '별도'})</td><td class="px-2.5 py-1.5 text-right font-bold tabular-nums">${fmtWon(res.vatTurnkey)}</td></tr>
+                <tr class="bg-amber-100 border-t-2 border-amber-500"><td colspan="3" class="px-2.5 py-2.5 text-right font-black text-amber-950 text-[13px]">최종 예상 견적 합계</td><td class="px-2.5 py-2.5 text-right font-black text-amber-950 text-[14.5px] tabular-nums">${fmtWon(res.finalTurnkey)}</td></tr>
+              </tfoot>
+            </table>
+          </div>
+        </div>
+
+        <div class="rounded-2xl border border-stone-200 bg-white p-4 space-y-2.5">
+          <div class="text-[13px] font-extrabold text-amber-900">3. 모노플랜(성현건설) 기본 제공 혜택 &amp; 책임 하자보수 기준</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11.5px]">
+            <div class="rounded-xl bg-[#faf8f5] border border-stone-200 p-2.5"><div class="font-extrabold text-stone-900">📱 실시간 '내 현장 공정 노트' 무료 제공</div><div class="text-stone-600 mt-0.5">공사 중 매일 현장 사진·공정 진행률·정산 내역을 전용 링크 하나로 투명하게 확인</div></div>
+            <div class="rounded-xl bg-[#faf8f5] border border-stone-200 p-2.5"><div class="font-extrabold text-stone-900">🔍 타사 견적서 무료 비교 · 누락 항목 점검</div><div class="text-stone-600 mt-0.5">타사 견적서를 공유해 주시면 빠진 공정이나 과다 단가만 객관적으로 짚어드립니다</div></div>
+            <div class="rounded-xl bg-[#faf8f5] border border-stone-200 p-2.5"><div class="font-extrabold text-stone-900">🏠 우리 집 도면 · 컨셉 AI 시뮬레이션 무료</div><div class="text-stone-600 mt-0.5">도면 업로드만으로 원하시는 인테리어 컨셉의 시공 후 분위기를 미리 확인</div></div>
+            <div class="rounded-xl bg-[#faf8f5] border border-stone-200 p-2.5"><div class="font-extrabold text-stone-900">🎁 현관 방화문 철물 교체 무상 서비스</div><div class="text-stone-600 mt-0.5">전체 올수리 진행 시 도어클로저·말발굽·안전고리 신품 교체 (시중 10만 원 상당)</div></div>
+            <div class="sm:col-span-2 rounded-xl bg-amber-50 border border-amber-300 p-3"><div class="font-extrabold text-amber-950">🛡️ 성현건설 책임 하자보수 기준 &amp; 투명 정산</div><div class="text-stone-700 mt-0.5 leading-relaxed">이사 전 최종 합동 점검으로 마감 상태를 꼼꼼히 보수하며, <strong>입주 후 발생되는 시공 하자는 계약 기준에 따라 책임 보증</strong>합니다. (생활·이사 중 파손 및 보증기간 경과 건은 실비 청구로 진행하며, 추가 비용은 반드시 사전 승인 후 진행합니다.)</div></div>
+          </div>
+          <div class="rounded-xl bg-stone-900 text-stone-100 p-3 text-[11.5px] leading-relaxed">
+            <strong class="text-amber-300">📐 이 견적으로 무료 방문 실측 · 1:1 상담을 원하시나요?</strong><br>
+            충분히 검토·비교하신 뒤 아래 <strong>[무료 방문 실측 · 1:1 상담 신청하기]</strong> 버튼을 눌러 편하게 신청해 주세요.
+          </div>
         </div>
       `;
       modal.classList.remove('hidden');
@@ -3100,9 +3151,9 @@
       const p = data.pyeong;
       if (!p || p <= 0) {
         const emptyList = [
-          ['100','확장공사'],['200','창호공사'],['300','도기공사'],['400','수전공사'],['500','타일공사'],
-          ['600','가구공사'],['700','전기공사'],['800','조명공사'],['900','도장공사'],['1000','바닥공사'],
-          ['1100','도배공사'],['1200','목공사'],['1300','철거·설비'],['1400','인테리어필름'],['1500','기타공사']
+          ['100','철거공사'],['200','설비공사'],['300','확장공사'],['400','창호공사'],['500','목공사'],
+          ['600','전기공사'],['700','조명공사'],['800','타일공사'],['900','도기공사'],['1000','수전공사'],
+          ['1100','도장공사'],['1200','시트공사'],['1300','도배공사'],['1400','바닥공사'],['1500','가구공사'],['1600','기타공사']
         ];
         return {
           rows: emptyList.map(([code, name]) => ({ code, name, spec: '평형·상담 선택 대기', halfSelf: 0, turnkeyBase: 0, excluded: false })),
@@ -3296,25 +3347,8 @@
       if (data.designTags.includes('히든도어')) { woodCost += Math.round(getUP('hiddenDoor') * gf); woodSpecs.push('히든도어·무문선'); }
       addRow('1200', '목공사', woodSpecs.length ? woodSpecs.join(' + ') : '미진행', woodCost);
 
-      let demoCost = Math.round(1200000 + p * 26000) + (data.pipeReplace ? p * getUP('oldPipe') : 0);
-      const demoSpecs = [data.pipeReplace ? '철거 + 전체 난방배관 교체' : '기본 철거·보양'];
-      if (data.bathPipeReplace) {
-        const bathPipeCnt = Math.max(1, workBathCnt || data.baths || 1);
-        demoCost += bathPipeCnt * getUP('bathPipe');
-        demoSpecs.push(`욕실 수도·배수 배관(${bathPipeCnt}개소)`);
-      }
-      if (data.boilerDistributor) {
-        demoCost += getUP('boilerDistributor');
-        demoSpecs.push('보일러 분배기 교체');
-      }
-      if (data.boilerReplace) {
-        demoCost += getUP('boilerReplace');
-        demoSpecs.push('노후 콘덴싱 가스보일러 교체(DM-08)');
-      }
-      if (data.acPipeFlush) {
-        demoCost += getUP('acPipeFlush');
-        demoSpecs.push('에어컨 매립배관 질소 브로잉·기밀 점검(DM-09)');
-      }
+      let demoCost = Math.round(1200000 + p * 26000);
+      const demoSpecs = ['기본 철거·보양'];
       if ((Number(data.concreteOutletCount) || 0) > 0) {
         const coCnt = Number(data.concreteOutletCount) || 0;
         demoCost += Math.round(coCnt * getUP('concreteOutlet'));
@@ -3324,17 +3358,48 @@
         demoCost += Math.round(p * 0.9 * getUP('floorSanding'));
         demoSpecs.push('마루 철거 바닥 샌딩·평탄화(DM-06)');
       }
-      if (data.gasPipeRemoval) {
-        demoCost += getUP('gasPipeRemoval');
-        demoSpecs.push('도시가스 배관 철거·폐전(DM-07)');
+      addRow('1300', '철거공사', demoSpecs.join(' + '), demoCost);
+
+      let equipCost = data.pipeReplace ? p * getUP('oldPipe') : 0;
+      const equipSpecs = [];
+      if (data.pipeReplace) equipSpecs.push('전체 난방배관 교체');
+      if (data.bathPipeReplace) {
+        const bathPipeCnt = Math.max(1, workBathCnt || data.baths || 1);
+        equipCost += bathPipeCnt * getUP('bathPipe');
+        equipSpecs.push(`욕실 수도·배수 배관(${bathPipeCnt}개소)`);
       }
-      addRow('1300', '철거·설비', demoSpecs.join(' + '), demoCost);
+      if (data.boilerDistributor) {
+        equipCost += getUP('boilerDistributor');
+        equipSpecs.push('보일러 분배기 교체');
+      }
+      if (data.boilerReplace) {
+        equipCost += getUP('boilerReplace');
+        equipSpecs.push('노후 콘덴싱 가스보일러 교체(DM-08)');
+      }
+      if (data.acPipeFlush) {
+        equipCost += getUP('acPipeFlush');
+        equipSpecs.push('에어컨 매립배관 질소 브로잉·기밀 점검(DM-09)');
+      }
+      if (data.gasPipeRemoval) {
+        equipCost += getUP('gasPipeRemoval');
+        equipSpecs.push('도시가스 배관 철거·폐전(DM-07)');
+      }
+      addRow('1350', '설비공사', equipSpecs.length ? equipSpecs.join(' + ') : '미진행', equipCost);
 
       const filmCost = data.film ? Math.max(350000, Math.round((650000 + p * 28000 + roomDelta * 150000) * gf)) : 0;
       addRow('1400', '시트공사', data.film ? (data.woodDoors ? '방염 필름(현관·샷시틀)' : '방염 필름(문틀 리폼 포함)') : '미진행', filmCost);
 
       const etcCost = 1200000 + p * 15000 + fullBathCnt * 320000;
       addRow('1500', '기타공사', '폐기물·방수·준공청소', etcCost);
+
+      // v111: Sort rows into exact 16-trade construction workflow order & assign sequential 100~1600 codes
+      const wfOrderMap = {
+        '1300': '100', '1350': '200', '100': '300', '200': '400', '1200': '500',
+        '700': '600', '800': '700', '500': '800', '300': '900', '400': '1000',
+        '900': '1100', '1400': '1200', '1100': '1300', '1000': '1400', '600': '1500', '1500': '1600'
+      };
+      rows.forEach(r => { r.legacyCode = r.code; r.code = wfOrderMap[r.code] || r.code; });
+      rows.sort((a, b) => (parseInt(a.code, 10) || 9999) - (parseInt(b.code, 10) || 9999));
 
       // 선택 공종 기반 예상 공기(일) 산출
       let estDays = 3; // 기본 철거·보양·청소
@@ -8154,20 +8219,57 @@
       const items = [];
       serverLogs.forEach(l => {
         const badge = l.event_type === 'survey_request'
-          ? '<span class="rounded bg-rose-100 px-1.5 py-0.5 text-[10px] font-bold text-rose-700">실측요청</span>'
+          ? '<span class="rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-extrabold text-emerald-800">상담완료</span>'
           : '<span class="rounded bg-blue-100 px-1.5 py-0.5 text-[10px] font-bold text-blue-700">견적상담</span>';
-        const dt = l.created_at ? new Date(l.created_at).toLocaleString('ko-KR') : '';
+        const dt = l.created_at ? new Date(l.created_at).toLocaleDateString('ko-KR', { month: '2-digit', day: '2-digit' }) : '';
         const reportHref = `/api/report?id=${encodeURIComponent(l.id)}`;
         let localLeadMap = {};
         try { localLeadMap = JSON.parse(localStorage.getItem('monoplan_lead_statuses_v1') || '{}'); } catch (_) {}
-        const leadInfo = serverLeadStatuses[String(l.id)] || localLeadMap[String(l.id)] || { status: '신규', memo: '' };
-        const stColor = leadInfo.status === '계약' ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
-          : leadInfo.status === '실측예정' ? 'bg-blue-100 text-blue-800 border-blue-300'
-          : leadInfo.status === '통화완료' ? 'bg-amber-100 text-amber-800 border-amber-300'
-          : leadInfo.status === '보류' ? 'bg-slate-100 text-slate-500 border-slate-300'
-          : 'bg-rose-50 text-rose-700 border-rose-200';
-        const opts = ['신규', '통화완료', '실측예정', '계약', '보류'].map(s => `<option value="${s}" ${leadInfo.status === s ? 'selected' : ''}>${s}</option>`).join('');
-        items.push(`<div class="rounded-lg border border-emerald-200 bg-white p-2 space-y-1.5"><div class="flex items-center justify-between gap-1"><div class="flex items-center gap-1.5">${badge}<span class="text-[10px] font-bold text-slate-600">#${l.id}</span><select data-lead-status-id="${l.id}" class="rounded border px-1.5 py-0.5 text-[10px] font-bold ${stColor}">${opts}</select><button type="button" onclick="window.__monoplanCreateSurveyFromLead && window.__monoplanCreateSurveyFromLead(${JSON.stringify({ id: l.id, summary: l.summary || '' }).replace(/"/g, '&quot;')})" class="rounded border border-indigo-300 bg-indigo-50 px-1.5 py-0.5 text-[10px] font-extrabold text-indigo-800 hover:bg-indigo-100">📐 실측 시작</button><a href="${reportHref}&amp;admin=1" target="_blank" rel="noopener noreferrer" class="rounded border border-amber-300 bg-amber-50 px-1.5 py-0.5 text-[10px] font-extrabold text-amber-900 hover:bg-amber-100">📄 가견적서·수정</a></div><span class="text-[10px] text-slate-400">${dt}</span></div><div class="whitespace-pre-line text-[11px] text-slate-700">${(l.summary || '').replace(/</g, '&lt;')}</div><div class="flex items-center gap-1 pt-1"><input type="text" data-lead-memo-id="${l.id}" value="${(leadInfo.memo || '').replace(/"/g, '&quot;')}" placeholder="현장 메모 (예: 화요일 오후 2시 실측 확정)..." class="flex-1 rounded border border-slate-200 px-2 py-1 text-[10.5px] focus:border-emerald-500 focus:outline-none"><button type="button" data-lead-save-id="${l.id}" class="btn-save-lead-status rounded bg-emerald-600 px-2 py-1 text-[10px] font-bold text-white hover:bg-emerald-700 shrink-0">저장</button></div><div class="flex flex-wrap gap-1.5 pt-1 border-t border-slate-100"><a href="${reportHref}" target="_blank" rel="noopener noreferrer" class="rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-[10.5px] font-bold text-slate-700 hover:bg-slate-100">📄 재·노·경 견적서 보기</a><button type="button" onclick="window.__openAdminReportEditor && window.__openAdminReportEditor(${Number(l.id)})" class="rounded-md bg-indigo-600 px-2 py-1 text-[10.5px] font-bold text-white hover:bg-indigo-700">✏️ 불러와 수정</button></div></div>`);
+        const leadInfo = { ...(localLeadMap[String(l.id)] || {}), ...(serverLeadStatuses[String(l.id)] || {}) };
+        const siteTitle = String(l.address || '').trim() || '현장명 미입력';
+        const custName = String(l.customer_name || '').trim() || '고객';
+        const pyTxt = l.pyeong ? (String(l.pyeong).includes('평') ? String(l.pyeong) : `${l.pyeong}평`) : '';
+        const amtTxt = l.finalTurnkey ? `${Math.round(l.finalTurnkey / 10000).toLocaleString()}만` : (l.turnkeyText || '');
+        const subMeta = [custName, pyTxt, amtTxt].filter(Boolean).join(' · ');
+        const viewedBadge = leadInfo.viewedAt
+          ? '<span class="rounded bg-sky-100 px-1.5 py-0.5 text-[9.5px] font-bold text-sky-800" title="확인 시각: ' + String(leadInfo.viewedAt).replace(/"/g, '') + '">👀 확인</span>'
+          : '<span class="rounded bg-rose-100 px-1.5 py-0.5 text-[9.5px] font-bold text-rose-700">🔴 미확인</span>';
+        const editedBadge = l.adminUpdatedAt
+          ? '<span class="rounded bg-violet-100 px-1.5 py-0.5 text-[9.5px] font-bold text-violet-800">✏️ 수정됨</span>'
+          : '';
+        const sentBadge = leadInfo.sentAt
+          ? '<span class="rounded bg-emerald-100 px-1.5 py-0.5 text-[9.5px] font-bold text-emerald-800" title="발송 시각: ' + String(leadInfo.sentAt).replace(/"/g, '') + '">📤 발송완료</span>'
+          : '';
+        const escH = s => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+        items.push(`
+          <div class="rounded-lg border border-emerald-200 bg-white px-2.5 py-2">
+            <div class="flex flex-wrap items-center justify-between gap-1.5">
+              <div class="flex flex-wrap items-center gap-1.5 min-w-0 cursor-pointer btn-toggle-lead-detail" data-lead-toggle="${l.id}">
+                ${badge}
+                <span class="text-[10px] font-bold text-slate-400">#${l.id}</span>
+                <span class="font-extrabold text-[12px] text-slate-900 truncate max-w-[200px]">${escH(siteTitle)}</span>
+                <span class="text-[10.5px] font-semibold text-slate-500">(${escH(subMeta)})</span>
+                ${viewedBadge}${editedBadge}${sentBadge}
+              </div>
+              <div class="flex flex-wrap items-center gap-1 shrink-0">
+                <button type="button" onclick="window.__monoplanCreateSurveyFromLead && window.__monoplanCreateSurveyFromLead(${JSON.stringify({ id: l.id, summary: l.summary || '' }).replace(/"/g, '&quot;')})" class="rounded border border-indigo-300 bg-indigo-50 px-1.5 py-0.5 text-[10px] font-extrabold text-indigo-800 hover:bg-indigo-100">📐 실측 시작</button>
+                <a href="${reportHref}&amp;admin=1" target="_blank" rel="noopener noreferrer" data-lead-view-id="${l.id}" class="btn-open-lead-report rounded border border-slate-300 bg-slate-50 px-2 py-0.5 text-[10px] font-extrabold text-slate-800 hover:bg-slate-100">📄 견적서 보기</a>
+                <button type="button" data-lead-send-id="${l.id}" class="btn-send-lead-link rounded border border-emerald-300 bg-emerald-50 px-1.5 py-0.5 text-[10px] font-extrabold text-emerald-800 hover:bg-emerald-100">📤 고객 발송</button>
+                <button type="button" data-lead-delete-id="${l.id}" class="btn-delete-lead-log rounded border border-rose-200 bg-rose-50 px-1.5 py-0.5 text-[10px] font-bold text-rose-600 hover:bg-rose-100" title="이 상담 기록만 삭제">🗑️</button>
+                <span class="text-[9.5px] text-slate-400 ml-0.5">${dt}</span>
+              </div>
+            </div>
+            <div data-lead-detail-box="${l.id}" class="hidden mt-2 pt-2 border-t border-slate-100 space-y-1.5">
+              <div class="text-[10.5px] text-slate-600 flex flex-wrap gap-3">
+                <span>👤 ${escH(custName)} (${escH(l.customer_phone || '-')})</span>
+                <span>📅 희망일: ${escH(l.date || '협의')}</span>
+              </div>
+              <div class="flex items-center gap-1">
+                <input type="text" data-lead-memo-id="${l.id}" value="${escH(leadInfo.memo || '')}" placeholder="현장 메모 (예: 화요일 오후 2시 실측 확정)..." class="flex-1 rounded border border-slate-200 px-2 py-1 text-[10.5px] focus:border-emerald-500 focus:outline-none">
+                <button type="button" data-lead-save-id="${l.id}" class="btn-save-lead-status rounded bg-emerald-600 px-2 py-1 text-[10px] font-bold text-white hover:bg-emerald-700 shrink-0">메모 저장</button>
+              </div>
+            </div>
+          </div>`);
       });
       if (items.length === 0 && localSurveys.length > 0) {
         localSurveys.slice(0, 10).forEach(r => {
@@ -8175,37 +8277,87 @@
         });
       }
       box.innerHTML = items.length ? items.join('') : '<div class="text-slate-400">저장된 상담·실측 기록이 아직 없습니다. (Vercel 배포 + Supabase 테이블 생성 후 자동 누적됩니다)</div>';
+      const persistLeadMeta = async (id, patchObj) => {
+        const prev = serverLeadStatuses[String(id)] || {};
+        serverLeadStatuses[String(id)] = { ...prev, ...patchObj, updatedAt: new Date().toISOString() };
+        try {
+          const lm = JSON.parse(localStorage.getItem('monoplan_lead_statuses_v1') || '{}');
+          lm[String(id)] = serverLeadStatuses[String(id)];
+          localStorage.setItem('monoplan_lead_statuses_v1', JSON.stringify(lm));
+        } catch (_) {}
+        if (isServerHosted()) {
+          try {
+            const passcode = (document.getElementById('admin-passcode-input')?.value || '').trim();
+            await fetch('/api/admin-agent', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ action: 'save_lead_status', passcode, leadId: id, ...patchObj })
+            });
+          } catch (_) {}
+        }
+      };
+      box.querySelectorAll('.btn-toggle-lead-detail').forEach(el => {
+        el.addEventListener('click', () => {
+          const boxDet = box.querySelector(`[data-lead-detail-box="${el.dataset.leadToggle}"]`);
+          if (boxDet) boxDet.classList.toggle('hidden');
+        });
+      });
+      box.querySelectorAll('.btn-open-lead-report').forEach(a => {
+        a.addEventListener('click', () => {
+          const id = a.dataset.leadViewId;
+          persistLeadMeta(id, { viewedAt: new Date().toLocaleString('ko-KR') }).then(() => setTimeout(loadAdminConsultLogs, 400));
+        });
+      });
+      box.querySelectorAll('.btn-send-lead-link').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const id = btn.dataset.leadSendId;
+          const custUrl = `${location.origin}/api/report?id=${encodeURIComponent(id)}`;
+          try { await navigator.clipboard.writeText(custUrl); } catch (_) { prompt('고객용 견적서 링크를 복사해 주세요:', custUrl); }
+          await persistLeadMeta(id, { sentAt: new Date().toLocaleString('ko-KR') });
+          showToast(`#${id} 고객용 견적서 링크 복사 완료 · 발송완료 표시됨`);
+          loadAdminConsultLogs();
+        });
+      });
+      box.querySelectorAll('.btn-delete-lead-log').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const id = btn.dataset.leadDeleteId;
+          if (!confirm(`#${id} 상담 기록을 삭제할까요? (복구 불가)`)) return;
+          const passcode = (document.getElementById('admin-passcode-input')?.value || '').trim();
+          try {
+            const res = await fetch('/api/admin-agent', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ action: 'delete_consult_log', passcode, leadId: id })
+            });
+            const j = await res.json();
+            if (!res.ok) throw new Error(j.error || '삭제 실패');
+            showToast(`#${id} 상담 기록이 삭제되었습니다.`);
+            loadAdminConsultLogs();
+          } catch (e) {
+            showToast('삭제 오류: ' + String(e.message || e));
+          }
+        });
+      });
       box.querySelectorAll('.btn-save-lead-status').forEach(btn => {
         btn.addEventListener('click', async () => {
           const id = btn.dataset.leadSaveId;
-          const statusEl = box.querySelector(`select[data-lead-status-id="${id}"]`);
           const memoEl = box.querySelector(`input[data-lead-memo-id="${id}"]`);
-          const leadStatus = statusEl ? statusEl.value : '신규';
           const leadMemo = memoEl ? memoEl.value.trim() : '';
-          serverLeadStatuses[String(id)] = { status: leadStatus, memo: leadMemo, updatedAt: new Date().toISOString() };
-          try {
-            const lm = JSON.parse(localStorage.getItem('monoplan_lead_statuses_v1') || '{}');
-            lm[String(id)] = serverLeadStatuses[String(id)];
-            localStorage.setItem('monoplan_lead_statuses_v1', JSON.stringify(lm));
-          } catch (_) {}
-          if (isServerHosted()) {
-            try {
-              const passcode = (document.getElementById('admin-passcode-input')?.value || '').trim();
-              await fetch('/api/admin-agent', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ action: 'save_lead_status', passcode, leadId: id, leadStatus, leadMemo })
-              });
-            } catch (_) {}
-          }
-          showToast(`#${id} 고객 상태 [${leadStatus}] 저장 완료`);
+          await persistLeadMeta(id, { leadMemo, memo: leadMemo });
+          showToast(`#${id} 현장 메모 저장 완료`);
           loadAdminConsultLogs();
         });
       });
     }
     document.getElementById('btn-load-consult-logs')?.addEventListener('click', loadAdminConsultLogs);
+    if (new URLSearchParams(location.search).get('openSurvey') === '1') {
+      setTimeout(() => {
+        const sm = document.getElementById('modal-site-survey');
+        if (sm) { sm.classList.remove('hidden'); sm.classList.add('flex'); }
+      }, 350);
+    }
     document.getElementById('btn-reset-all-consults')?.addEventListener('click', async () => {
-      if (!confirm('지금까지 쌓인 모든 테스트 상담·실측 기록과 기존 AI 제안을 삭제하고 0건으로 리셋할까요?\n(단가표와 관리자 설정은 그대로 유지됩니다.)')) return;
+      if (!confirm('이름/연락처에 테스트(test·홍길동·010-0000 등)가 포함된 테스트 기록만 정리할까요?\n(실제 고객 상담 기록과 단가표·설정은 안전하게 보호됩니다.)')) return;
       const pass = document.getElementById('admin-passcode-input')?.value?.trim() || '';
       try {
         const res = await fetch('/api/admin-agent', {
