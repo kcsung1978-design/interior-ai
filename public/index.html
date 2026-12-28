@@ -1326,7 +1326,7 @@
   </div>
 
   <!-- 견적 확인 후 방문 실측 요청 모달 -->
-  <div id="modal-site-survey" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 p-3 backdrop-blur-sm no-print">
+  <div id="modal-site-survey" class="fixed inset-0 z-[80] hidden items-center justify-center bg-black/60 p-3 backdrop-blur-sm no-print">
     <div class="w-full max-w-md overflow-hidden rounded-3xl border brand-border bg-white shadow-2xl">
       <div class="flex items-center justify-between brand-dark px-5 py-3.5 text-white">
         <div>
@@ -1375,8 +1375,11 @@
         </div>
         <div class="grid grid-cols-2 gap-2.5">
           <label class="block space-y-1">
-            <span class="font-bold text-stone-700">공급 평형</span>
-            <input id="survey-pyeong" type="text" readonly class="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-stone-700" />
+            <span class="font-bold text-stone-700">공급 평형 <span class="font-normal text-[10px] text-amber-800">(직접 수정 가능)</span></span>
+            <div class="relative flex items-center">
+              <input id="survey-pyeong" type="number" min="10" max="120" step="1" inputmode="numeric" placeholder="예: 25" class="w-full rounded-xl border border-stone-300 bg-white px-3 py-2 pr-8 text-stone-800 font-semibold focus:border-amber-700 focus:outline-none" />
+              <span class="pointer-events-none absolute right-3 text-xs font-bold text-stone-500">평</span>
+            </div>
           </label>
           <div class="space-y-1">
             <div class="flex items-center justify-between gap-1">
@@ -2346,6 +2349,7 @@
             label: '주거 형태',
             options: [
               { label: '아파트', isSelected: (d) => d.housingType === '아파트', apply: (d) => { d.housingType = '아파트'; } },
+              { label: '주상복합', isSelected: (d) => d.housingType === '주상복합', apply: (d) => { d.housingType = '주상복합'; d.expandZones = []; d.sashZones = []; if (typeof showToast === 'function') showToast('주상복합은 외창·발코니 확장을 기본 제외합니다.'); } },
               { label: '빌라·주택', isSelected: (d) => d.housingType === '빌라·주택', apply: (d) => { d.housingType = '빌라·주택'; d.complexName = ''; } },
               { label: '오피스텔', isSelected: (d) => d.housingType === '오피스텔', apply: (d) => { d.housingType = '오피스텔'; d.complexName = ''; } }
             ]
@@ -2365,7 +2369,7 @@
           if (txt.includes('빌라') || txt.includes('주택') || txt.includes('오피스텔')) {
             const m = txt.match(/(\d{2})\s*평?/);
             if (m) d.pyeong = Math.min(65, Math.max(12, parseInt(m[1], 10)));
-            d.housingType = txt.includes('오피스텔') ? '오피스텔' : '빌라·주택';
+            d.housingType = txt.includes('주상복합') ? '주상복합' : txt.includes('오피스텔') ? '오피스텔' : '빌라·주택'; if (d.housingType === '주상복합') { d.expandZones = []; d.sashZones = []; }
             d.complexName = '';
           } else {
             applyApartmentPreset(txt, d);
@@ -7210,11 +7214,13 @@
       if (_sd && _sd.value && typeof computeSurveyPreviewV94 === 'function') computeSurveyPreviewV94(_sd.value);
       document.getElementById('survey-quote-snapshot').textContent =
         `확인한 견적 조건: ${data.complexName || data.housingType} ${data.pyeong}평 · 반셀프 ${selfTxt} / 턴키 ${turnkeyTxt}`;
-      document.getElementById('survey-pyeong').value = `${data.pyeong}평`;
+      document.getElementById('survey-pyeong').value = String(data.pyeong || '');
       if (data.complexName && !document.getElementById('survey-address').value) {
         document.getElementById('survey-address').value = data.complexName;
       }
       document.getElementById('survey-success-box').classList.add('hidden');
+      const qcm = document.getElementById('quick-compare-modal');
+      if (qcm) { qcm.classList.add('hidden'); qcm.classList.remove('flex'); }
       const m = document.getElementById('modal-site-survey');
       m.classList.remove('hidden');
       m.classList.add('flex');
@@ -7948,7 +7954,15 @@
           name: document.getElementById('survey-name').value.trim(),
           phone: document.getElementById('survey-phone').value.trim(),
           address: [document.getElementById('survey-address').value.trim(), (document.getElementById('survey-address-detail')?.value || '').trim()].filter(Boolean).join(' '),
-          pyeong: document.getElementById('survey-pyeong').value.trim(),
+          pyeong: (() => {
+            const rawPy = String(document.getElementById('survey-pyeong').value || '').replace(/[^0-9.]/g, '');
+            const numPy = Number(rawPy);
+            if (numPy >= 10 && numPy <= 120) {
+              data.pyeong = Math.round(numPy);
+              return `${data.pyeong}평`;
+            }
+            return `${data.pyeong || ''}평`;
+          })(),
           rooms: data.rooms,
           baths: data.baths,
           concept: data.customDesignText || data.designConcept,
@@ -7988,10 +8002,15 @@
         } catch (err) {}
 
         let reportUrl = '';
-        if (typeof window.__sendAgentNotification === 'function') {
-          const notifyRes = await window.__sendAgentNotification('survey_request', req);
-          if (notifyRes && notifyRes.reportUrl) reportUrl = notifyRes.reportUrl;
-        }
+        try {
+          if (typeof window.__sendAgentNotification === 'function') {
+            const notifyRes = await Promise.race([
+              window.__sendAgentNotification('survey_request', req),
+              new Promise((resolve) => setTimeout(() => resolve(null), 8500))
+            ]);
+            if (notifyRes && notifyRes.reportUrl) reportUrl = notifyRes.reportUrl;
+          }
+        } catch (_) {}
 
         const includedBrief = req.quoteRows
           .filter(r => !r.excluded && r.turnkeyBase > 0)
@@ -8050,6 +8069,23 @@
         try { window.open(OPEN_KAKAO_URL, '_blank', 'noopener,noreferrer'); } catch (_) {}
       });
 
+      // Live sync editable #survey-pyeong -> data.pyeong & quote snapshot
+      document.getElementById('survey-pyeong')?.addEventListener('change', (ev) => {
+        const numPy = Math.round(Number(String(ev.target.value || '').replace(/[^0-9.]/g, '')));
+        if (numPy >= 10 && numPy <= 120) {
+          data.pyeong = numPy;
+          ev.target.value = String(numPy);
+          if (typeof renderQuote === 'function') renderQuote();
+          const cmp = typeof computeComparison === 'function' ? computeComparison() : null;
+          const snap = document.getElementById('survey-quote-snapshot');
+          if (snap && cmp) {
+            const turnkeyTxt = `${Math.round(cmp.finalTurnkey / 10000).toLocaleString()}만 원`;
+            const selfTxt = `${Math.round(cmp.finalHalfSelf / 10000).toLocaleString()}만 원`;
+            snap.textContent = `확인한 견적 조건: ${data.complexName || data.housingType} ${data.pyeong}평 · 반셀프 ${selfTxt} / 턴키 ${turnkeyTxt}`;
+          }
+        }
+      });
+
       updateSurveyGateBtn();
 
       const floatBtn = document.getElementById('btn-float-ai-chat');
@@ -8075,14 +8111,20 @@
 
   
     window.__sendAgentNotification = async function(type, payload) {
+      const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timer = controller ? setTimeout(() => { try { controller.abort(); } catch (_) {} }, 8000) : null;
       try {
         const res = await fetch('/api/notify', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ type, payload })
+          body: JSON.stringify({ type, payload }),
+          ...(controller ? { signal: controller.signal } : {})
         });
         if (res.ok) return await res.json();
-      } catch (_) {}
+      } catch (_) {
+      } finally {
+        if (timer) clearTimeout(timer);
+      }
       return null;
     };
 
@@ -12588,6 +12630,8 @@
     };
 
     window.openConsultModalV74 = function(mode) {
+      const qcm = document.getElementById('quick-compare-modal');
+      if (qcm) { qcm.classList.add('hidden'); qcm.classList.remove('flex'); }
       window.setSurveyModeV74(mode || 'consult');
       if (typeof openSurveyModalAfterQuote === 'function') {
         openSurveyModalAfterQuote();
