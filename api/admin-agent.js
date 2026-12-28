@@ -392,8 +392,30 @@ ${histText}
 
   try {
     const currentCfg = await loadCfg();
-    const prompt = `당신은 인테리어 견적·실행예산 웹앱(모노플랜 v68)의 관리자 AI 에이전트입니다.
-관리자 수정 지시: "${command}"
+    let recentConsultContext = '';
+    if (supabase) {
+      try {
+        const { data: recentLogs } = await supabase
+          .from('consult_logs')
+          .select('id, customer_name, pyeong, raw_payload, created_at')
+          .order('created_at', { ascending: false })
+          .limit(5);
+        if (Array.isArray(recentLogs) && recentLogs.length) {
+          const lines = recentLogs.map(r => {
+            const p = r.raw_payload && typeof r.raw_payload === 'object' ? r.raw_payload : {};
+            const extraNotes = Array.isArray(p.extraConsultNotes) ? p.extraConsultNotes : [];
+            const notesText = extraNotes.map(n => `[${n.isPublic === false ? '내부·AI' : '고객공개'}] ${n.text}`).join(' / ');
+            const memoText = p.memo ? `중점요청: ${p.memo}` : '';
+            const adminMemoText = p.adminMemo ? `대표메모: ${p.adminMemo}` : '';
+            const extra = [memoText, adminMemoText, notesText ? `오픈챗·통화 추가접수: ${notesText}` : ''].filter(Boolean).join(' | ');
+            return `- #${r.id} ${r.customer_name || p.name || '고객'} (${p.pyeong || (r.pyeong ? r.pyeong + '평' : '')}): ${extra || '추가 메모 없음'}`;
+          });
+          recentConsultContext = `\n[최근 고객 상담 및 오픈챗·통화 추가 접수 내역]\n${lines.join('\n')}\n`;
+        }
+      } catch (_) {}
+    }
+    const prompt = `당신은 인테리어 견적·실행예산 웹앱(모노플랜 v110)의 관리자 AI 에이전트입니다.
+관리자 수정 지시: "${command}"${recentConsultContext}
 
 [직접 실행 가능 범위]
 1. 감리비(supervision_daily_rate), 턴키 이윤율(turnkey_margin_rate)
