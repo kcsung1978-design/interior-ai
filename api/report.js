@@ -22,8 +22,8 @@ function getWorkflowCodeByName(catName = '', fallbackCode = '1600') {
   if (n.includes('철거')) return '100';
   if (n.includes('설비') || n.includes('배관')) return '200';
   if (n.includes('확장')) return '300';
-  if (n.includes('창호') || n.includes('샷시') || n.includes('중문')) return '400';
-  if (n.includes('목공') || n.includes('목문')) return '500';
+  if (n.includes('창호') || n.includes('샷시')) return '400';
+  if (n.includes('목공') || n.includes('목문') || n.includes('중문')) return '500';
   if (n.includes('전기')) return '600';
   if (n.includes('조명')) return '700';
   if (n.includes('타일')) return '800';
@@ -66,7 +66,7 @@ const SUBITEM_TEMPLATES = {
   '400': {
     ratios: [0.68, 0.22, 0.10],
     subs: [
-      { suffix: 1, name: '외부·내부 샷시·중문 창호 자재', kind: 'mat' },
+      { suffix: 1, name: '외부·내부 샷시·터닝도어 창호 자재', kind: 'mat' },
       { suffix: 2, name: '창호 철거·설치·코킹 인건비', kind: 'lab' },
       { suffix: 3, name: '사다리차·양중·운반 경비', kind: 'exp' }
     ]
@@ -361,8 +361,9 @@ export default async function handler(req, res) {
         String(payloadObj?.summary || '')
       ].join(' ');
       const fullBathMatches = summaryAll.match(/올수리/g);
-      const hasBathFull = /욕실[^\n]*올수리|거실욕실\s*:\s*올수리|안방욕실\s*:\s*올수리/.test(summaryAll);
-      const fullBathCnt = hasBathFull ? Math.max(1, Math.min(3, (summaryAll.match(/(?:거실|안방|공용)?욕실\s*:\s*올수리/g) || []).length || 1)) : 0;
+      const hasBathFull = /욕실[^\n·,]*올수리|욕실[^\n·,]*올철거|거실\s*욕실\s*[:\s]*올수리|안방\s*욕실\s*[:\s]*올수리|공용\s*욕실\s*[:\s]*올수리/.test(summaryAll);
+      const bathFullMatches = summaryAll.match(/(?:거실|안방|공용|부부|손님|욕실\s*\d)?\s*욕실\s*[:\s]*(?:올수리|올철거|전체\s*수리)/g) || [];
+      const fullBathCnt = hasBathFull ? Math.max(1, Math.min(4, bathFullMatches.length || 1)) : 0;
 
       // (a) Remap pure 현관 중문 in 창호공사 -> 500 목공사
       list.forEach(it => {
