@@ -1768,7 +1768,7 @@
         else if (unknown.includes('turningDoor')) list.push({ stage: 'mid', text: '확장부 비확장 구간 터닝도어 필요 여부 (현장 확인 요청됨)', done: false });
       }
       if (d && d.gasPipeRemoval) list.push({ stage: 'mid', text: '인덕션 전환 시 도시가스 배관 절단·폐전(도시가스 고객센터 접수 일정)', done: false });
-      if (d && d.dishwasherReform) list.push({ stage: 'mid', text: '식기세척기 600mm 빌트인 하부장 규격 및 급·배수 분기 위치 확인', done: false });
+      if (d && d.dishwasherReform && !d.kitchen) list.push({ stage: 'mid', text: '식기세척기 600mm 빌트인 하부장 규격 및 급·배수 분기 위치 확인', done: false });
       else if (unknown.includes('kitchenAppliance')) list.push({ stage: 'mid', text: '가스배관 정리·식기세척기장 리폼 여부 (현장 확인 요청됨)', done: false });
       if (!list.some(x => x.stage === 'mid')) {
         list.push({ stage: 'mid', text: '철거 후 벽체·바닥·배관 누수 및 단열 상태 점검', done: false });
@@ -2748,7 +2748,7 @@
             label: '가구 선택',
             multi: true,
             options: [
-              { label: '주방 싱크대', isSelected: (d) => d.kitchen, apply: (d) => { d.kitchen = !d.kitchen; } },
+              { label: '주방 싱크대', isSelected: (d) => d.kitchen, apply: (d) => { d.kitchen = !d.kitchen; if (d.kitchen) d.dishwasherReform = false; } },
               { label: '현관 신발장', isSelected: (d) => d.shoeCabinet, apply: (d) => { d.shoeCabinet = !d.shoeCabinet; } }
             ]
           },
@@ -2770,7 +2770,7 @@
             multi: true,
             options: [
               { label: '인덕션 전환 가스배관 정리', isSelected: (d) => !!d.gasPipeRemoval, apply: (d) => { d.gasPipeRemoval = !d.gasPipeRemoval; if (d.gasPipeRemoval && Array.isArray(d.unknownNotes)) d.unknownNotes = d.unknownNotes.filter(x => x !== 'kitchenAppliance'); } },
-              { label: '식기세척기 하부장 리폼 (기존 싱크대 유지 시)', showIf: (d) => !d.kitchen, isSelected: (d) => !d.kitchen && !!d.dishwasherReform, apply: (d) => { if (d.kitchen) { d.dishwasherReform = false; return; } d.dishwasherReform = !d.dishwasherReform; if (d.dishwasherReform && Array.isArray(d.unknownNotes)) d.unknownNotes = d.unknownNotes.filter(x => x !== 'kitchenAppliance'); } },
+              { label: '식기세척기 하부장 리폼 (기존 싱크대 유지 시)', whenOpt: (d) => !d.kitchen, isSelected: (d) => !d.kitchen && !!d.dishwasherReform, apply: (d) => { if (d.kitchen) { d.dishwasherReform = false; return; } d.dishwasherReform = !d.dishwasherReform; if (d.dishwasherReform && Array.isArray(d.unknownNotes)) d.unknownNotes = d.unknownNotes.filter(x => x !== 'kitchenAppliance'); } },
               { label: '잘 모르겠어요 (현장 확인)', isSelected: (d) => Array.isArray(d.unknownNotes) && d.unknownNotes.includes('kitchenAppliance'), apply: (d) => { if (!Array.isArray(d.unknownNotes)) d.unknownNotes = []; if (d.unknownNotes.includes('kitchenAppliance')) d.unknownNotes = d.unknownNotes.filter(x => x !== 'kitchenAppliance'); else { d.unknownNotes.push('kitchenAppliance'); d.gasPipeRemoval = false; d.dishwasherReform = false; } } }
             ]
           }
@@ -2790,10 +2790,11 @@
         },
         parseText: (txt, d) => {
           if (txt.includes('가스')) d.gasPipeRemoval = !txt.includes('제외');
-          if (txt.includes('식기세척기') || txt.includes('식세기')) d.dishwasherReform = !txt.includes('제외');
           if (txt.includes('전체 제외')) { d.kitchen = false; d.shoeCabinet = false; d.wardrobeList = []; d.wardrobeJa = 0; d.gasPipeRemoval = false; d.dishwasherReform = false; }
           else {
             d.kitchen = !txt.includes('싱크대 제외');
+            if ((txt.includes('식기세척기') || txt.includes('식세기')) && !d.kitchen) d.dishwasherReform = !txt.includes('제외');
+            else if (d.kitchen) d.dishwasherReform = false;
             d.shoeCabinet = !txt.includes('신발장 제외');
             const matches = [...txt.matchAll(/(\d+)\s*자/g)].map(m => parseInt(m[1], 10)).filter(n => n > 0);
             if (matches.length > 0) {
@@ -8299,7 +8300,7 @@
         } catch (_) {}
         if (isServerHosted()) {
           try {
-            const passcode = (document.getElementById('admin-passcode-input')?.value || '').trim();
+            const passcode = (document.getElementById('admin-passcode-input')?.value || (typeof sessionStorage !== 'undefined' ? (sessionStorage.getItem('monoplan_admin_verified_pass') || sessionStorage.getItem('monoplan_admin_pw')) : '') || '').trim();
             await fetch('/api/admin-agent', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
@@ -8362,7 +8363,7 @@
         btn.addEventListener('click', async () => {
           const id = btn.dataset.leadDeleteId;
           if (!confirm(`#${id} 상담 기록을 삭제할까요? (복구 불가)`)) return;
-          const passcode = (document.getElementById('admin-passcode-input')?.value || '').trim();
+          const passcode = (document.getElementById('admin-passcode-input')?.value || (typeof sessionStorage !== 'undefined' ? (sessionStorage.getItem('monoplan_admin_verified_pass') || sessionStorage.getItem('monoplan_admin_pw')) : '') || '').trim();
           try {
             const res = await fetch('/api/admin-agent', {
               method: 'POST',
@@ -11228,6 +11229,9 @@
       erpState.activeSurveyId = e.target.value;
       saveErpLocal();
       renderBudgetTab();
+      if (typeof renderSurveyTab === 'function') renderSurveyTab();
+      if (typeof renderPoTab === 'function') renderPoTab();
+      if (typeof renderSettleTab === 'function') renderSettleTab();
     });
     el.querySelectorAll('[data-v68-grade]').forEach(btn => {
       btn.addEventListener('click', () => { sv.grade = btn.dataset.v68Grade; saveErpLocal(); renderBudgetTab(); renderPoTab(); });
@@ -11625,6 +11629,9 @@
       erpState.activeSurveyId = e.target.value;
       saveErpLocal();
       renderPoTab();
+      if (typeof renderSurveyTab === 'function') renderSurveyTab();
+      if (typeof renderBudgetTab === 'function') renderBudgetTab();
+      if (typeof renderSettleTab === 'function') renderSettleTab();
     });
     el.querySelector('#v68-po-hide')?.addEventListener('change', (e) => {
       erpState.poHidePrice = e.target.checked; saveErpLocal(); renderPoTab();
@@ -13613,7 +13620,7 @@
           else if (unknown.includes('turningDoor')) checks.push('확장부 비확장 구간 터닝도어 필요 여부 (현장 확인 요청됨)');
         }
         if (d.gasPipeRemoval) checks.push('인덕션 전환 시 도시가스 배관 절단·폐전(도시가스 고객센터 접수 일정)');
-        if (d.dishwasherReform) checks.push('식기세척기 600mm 빌트인 하부장 규격 및 급·배수 분기 위치 확인');
+        if (d.dishwasherReform && !d.kitchen) checks.push('식기세척기 600mm 빌트인 하부장 규격 및 급·배수 분기 위치 확인');
         if (unknown.includes('kitchenAppliance')) checks.push('가스배관 정리·식기세척기장 리폼 여부 (현장 확인 요청됨)');
 
         // Sync date/mode with chatbot data
