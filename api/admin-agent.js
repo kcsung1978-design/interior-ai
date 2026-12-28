@@ -111,20 +111,59 @@ export default async function handler(req, res) {
   }
 
 
-  // v69: Reset all test consult logs, lead statuses, and old cron proposals (keeps ERP prices/settings intact)
+  // v111: Safe test-only reset (NEVER deletes real customer records)
   if (action === 'reset_test_consults') {
     try {
+      let deletedCount = 0;
+      let keptCount = 0;
       if (supabase) {
-        await supabase.from('consult_logs').delete().gt('id', 0);
+        const { data: allRows } = await supabase
+          .from('consult_logs')
+          .select('id, event_type, customer_name, customer_phone, address, summary');
+        const testRe = /(테스트|test|홍길동|김철수|dummy|sample|010[- ]?0000|0000[- ]?0000|1111[- ]?1111)/i;
+        const testIds = [];
+        (allRows || []).forEach(r => {
+          const hay = `${r.customer_name || ''} ${r.customer_phone || ''} ${r.address || ''}`;
+          const isAnonymousConsult = r.event_type !== 'survey_request' && !String(r.customer_name || '').trim() && !String(r.customer_phone || '').trim();
+          if (testRe.test(hay) || isAnonymousConsult) {
+            testIds.push(r.id);
+          } else {
+            keptCount++;
+          }
+        });
+        if (testIds.length > 0) {
+          await supabase.from('consult_logs').delete().in('id', testIds);
+          deletedCount = testIds.length;
+        }
         const cfg = await loadCfg();
         const rawWood = Array.isArray(cfg.extra_wood_items) ? cfg.extra_wood_items : [];
-        const cleaned = rawWood.filter(x => !(x && (x.__type === 'lead_statuses' || x.__type === 'cron_proposals')));
+        const cleaned = rawWood.filter(x => !(x && x.__type === 'cron_proposals'));
         await saveCfg(cfg, cleaned);
       }
-      return res.status(200).json({ ok: true, summary: '테스트 상담 기록·상태·기존 AI 제안이 모두 0건으로 초기화되었습니다. (단가표·설정은 유지)' });
+      return res.status(200).json({
+        ok: true,
+        deletedCount,
+        keptCount,
+        summary: `테스트 기록 ${deletedCount}건만 정리했습니다. (실고객 ${keptCount}건 안전 보호 · 단가표/설정 유지)`
+      });
     } catch (err) {
       console.error('reset_test_consults error:', err);
-      return res.status(500).json({ error: '상담 기록 초기화 실패', detail: String(err) });
+      return res.status(500).json({ error: '테스트 기록 정리 실패', detail: String(err) });
+    }
+  }
+
+  // v111: Delete a single consult log by ID
+  if (action === 'delete_consult_log') {
+    try {
+      const targetId = Number(req.body?.leadId);
+      if (!targetId) return res.status(400).json({ error: 'leadId is required' });
+      if (supabase) {
+        await supabase.from('consult_logs').delete().eq('id', targetId);
+      }
+      return res.status(200).json({ ok: true, deletedId: targetId, summary: `#${targetId} 상담 기록이 삭제되었습니다.` });
+    } catch (err) {
+      console.error('delete_consult_log error:', err);
+      return res.status(500).json({ error: '개별 상담 기록 삭제 실패', detail: String(err) });
     }
   }
 
@@ -255,7 +294,16 @@ export default async function handler(req, res) {
         const cfg = await loadCfg();
         const rawWood = Array.isArray(cfg.extra_wood_items) ? cfg.extra_wood_items : [];
         const prevEntry = rawWood.find(x => x && x.__type === 'lead_statuses');
-        const nextMap = { ...(prevEntry?.map || {}), [String(leadId)]: { status: leadStatus || '신규', memo: String(leadMemo || '').slice(0, 120), updatedAt: new Date().toISOString() } };
+        const prevItem = (prevEntry?.map || {})[String(leadId)] || {};
+        const nextItem = {
+          ...prevItem,
+          status: leadStatus !== undefined ? (leadStatus || '신규') : (prevItem.status || '신규'),
+          memo: leadMemo !== undefined ? String(leadMemo || '').slice(0, 160) : (prevItem.memo || ''),
+          updatedAt: new Date().toISOString()
+        };
+        if (req.body?.viewedAt) nextItem.viewedAt = String(req.body.viewedAt);
+        if (req.body?.sentAt) nextItem.sentAt = String(req.body.sentAt);
+        const nextMap = { ...(prevEntry?.map || {}), [String(leadId)]: nextItem };
         const others = rawWood.filter(x => x && x.__type !== 'lead_statuses');
         await saveCfg(cfg, [...others, { __type: 'lead_statuses', map: nextMap }]);
       }

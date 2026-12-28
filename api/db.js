@@ -21,10 +21,26 @@ export default async function handler(req, res) {
     try {
       const { data: logs } = await supabase
         .from('consult_logs')
-        .select('id, event_type, customer_name, customer_phone, address, pyeong, summary, created_at')
+        .select('id, event_type, customer_name, customer_phone, address, pyeong, summary, raw_payload, created_at')
         .order('created_at', { ascending: false })
         .limit(50);
-      consultLogs = logs || [];
+      consultLogs = (logs || []).map(l => {
+        const rp = l.raw_payload && typeof l.raw_payload === 'object' ? l.raw_payload : {};
+        return {
+          id: l.id,
+          event_type: l.event_type,
+          customer_name: l.customer_name || rp.name || '',
+          customer_phone: l.customer_phone || rp.phone || '',
+          address: l.address || rp.address || '',
+          pyeong: l.pyeong || rp.pyeong || '',
+          date: rp.date || '',
+          turnkeyText: rp.turnkeyText || '',
+          finalTurnkey: Number(rp.finalTurnkey || 0) || 0,
+          adminUpdatedAt: rp.adminUpdatedAt || '',
+          summary: l.summary || '',
+          created_at: l.created_at
+        };
+      });
     } catch (_) {
       consultLogs = [];
     }
