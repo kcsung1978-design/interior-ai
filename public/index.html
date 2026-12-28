@@ -1084,7 +1084,7 @@
             </div>
           </div>
           <div id="admin-consult-logs" class="chat-scroll max-h-[420px] space-y-2 overflow-y-auto text-[11px] text-slate-700">
-            <div class="text-slate-400">상단 비밀번호 입력 후 [서버 기록 불러오기]를 누르면 고객 실측·상담 내역이 표시됩니다.</div>
+            <div class="text-slate-400">관리자 잠금 해제 시 고객 상담 기록이 자동으로 표시됩니다.</div>
           </div>
         </div>
         <!-- Admin 재·노·경 Estimate Report Editor -->
@@ -2676,7 +2676,7 @@
           }
           if (txt.includes('터닝도어') || txt.includes('터닝')) { d.turningDoorCount = txt.includes('2') || txt.includes('양쪽') ? 2 : (txt.includes('제외') ? 0 : 1); }
           else if (!d.expandZones.length) { d.turningDoorCount = 0; }
-          d.middleDoor = !txt.includes('모두 제외') && !txt.includes('중문 제외');
+          d.middleDoor = !(/모두\s*제외|중문\s*(제외|안함|안해|없음|빼|미시공|x|X)/.test(txt));
           return true;
         },
         cats: ['100', '200']
@@ -2770,7 +2770,7 @@
             multi: true,
             options: [
               { label: '인덕션 전환 가스배관 정리', isSelected: (d) => !!d.gasPipeRemoval, apply: (d) => { d.gasPipeRemoval = !d.gasPipeRemoval; if (d.gasPipeRemoval && Array.isArray(d.unknownNotes)) d.unknownNotes = d.unknownNotes.filter(x => x !== 'kitchenAppliance'); } },
-              { label: '식기세척기 하부장 리폼', isSelected: (d) => !!d.dishwasherReform, apply: (d) => { d.dishwasherReform = !d.dishwasherReform; if (d.dishwasherReform && Array.isArray(d.unknownNotes)) d.unknownNotes = d.unknownNotes.filter(x => x !== 'kitchenAppliance'); } },
+              { label: '식기세척기 하부장 리폼 (기존 싱크대 유지 시)', showIf: (d) => !d.kitchen, isSelected: (d) => !d.kitchen && !!d.dishwasherReform, apply: (d) => { if (d.kitchen) { d.dishwasherReform = false; return; } d.dishwasherReform = !d.dishwasherReform; if (d.dishwasherReform && Array.isArray(d.unknownNotes)) d.unknownNotes = d.unknownNotes.filter(x => x !== 'kitchenAppliance'); } },
               { label: '잘 모르겠어요 (현장 확인)', isSelected: (d) => Array.isArray(d.unknownNotes) && d.unknownNotes.includes('kitchenAppliance'), apply: (d) => { if (!Array.isArray(d.unknownNotes)) d.unknownNotes = []; if (d.unknownNotes.includes('kitchenAppliance')) d.unknownNotes = d.unknownNotes.filter(x => x !== 'kitchenAppliance'); else { d.unknownNotes.push('kitchenAppliance'); d.gasPipeRemoval = false; d.dishwasherReform = false; } } }
             ]
           }
@@ -2784,7 +2784,7 @@
             items.push(`붙박이장 총 ${d.wardrobeJa}자${detail}`);
           }
           if (d.gasPipeRemoval) items.push('가스배관 정리');
-          if (d.dishwasherReform) items.push('식기세척기장 리폼');
+          if (d.dishwasherReform && !d.kitchen) items.push('식기세척기장 리폼');
           if (Array.isArray(d.unknownNotes) && d.unknownNotes.includes('kitchenAppliance')) items.push('주방 가전 연동 현장 확인');
           return items.length ? items.join(' · ') : '가구 전체 제외';
         },
@@ -3185,10 +3185,6 @@
         sashCost += data.sashZones.reduce((acc, z) => acc + Math.round((sashPriceMap[z] || getUP('sashSmall')) * pyScale * gf), 0);
         sashSpecs.push(data.sashZones.length >= 5 ? `전체 샷시(${data.sashZones.length}부위)` : `샷시(${data.sashZones.join('·')})`);
       }
-      if (data.middleDoor) {
-        sashCost += Math.round(getUP('middleDoor') * gf);
-        sashSpecs.push('현관 중문');
-      }
       if (Array.isArray(data.expandZones) && data.expandZones.length > 0 && Number(data.turningDoorCount || 0) > 0) {
         const tdCnt = Number(data.turningDoorCount);
         sashCost += Math.round(tdCnt * getUP('turningDoor'));
@@ -3209,7 +3205,7 @@
       addRow('300', '도기공사', workBathCnt === 0 ? '미진행' : `양변기·세면기 ${workBathCnt}조`, dogiCost);
 
       const sujeonCost = workBathCnt === 0 ? 0 : Math.round((fullBathCnt * getUP('bathSujeonFull') + fixBathCnt * getUP('bathSujeonFix')) * gf);
-      const sujeonLabel = workBathCnt === 0 ? '미진행' : [fullBathCnt ? `올수리 ${fullBathCnt}개` : '', fixBathCnt ? `도기·수전만 ${fixBathCnt}개` : ''].filter(Boolean).join(' + ');
+      const sujeonLabel = workBathCnt === 0 ? '미진행' : [fullBathCnt ? `올수리 ${fullBathCnt}개` : '', fixBathCnt ? `도기·수전·천장(SMC) 교체 ${fixBathCnt}개` : ''].filter(Boolean).join(' + ');
       addRow('400', '수전공사', sujeonLabel, sujeonCost);
 
       let tileCost = fullBathCnt > 0
@@ -3247,7 +3243,7 @@
         gaguCost += Math.round(getUP('islandKitchen') * gf);
         gaguSpecs.push('대면형 아일랜드');
       }
-      if (data.dishwasherReform) {
+      if (data.dishwasherReform && !data.kitchen) {
         gaguCost += getUP('dishwasherReform');
         gaguSpecs.push('식기세척기 하부장 리폼(GG-09)');
       }
@@ -3345,6 +3341,10 @@
       });
       if (data.designTags.includes('무몰딩')) { woodCost += Math.round(getUP('noMolding') * gf); woodSpecs.push('무몰딩·마이너스'); }
       if (data.designTags.includes('히든도어')) { woodCost += Math.round(getUP('hiddenDoor') * gf); woodSpecs.push('히든도어·무문선'); }
+      if (data.middleDoor) {
+        woodCost += Math.round(getUP('middleDoor') * gf);
+        woodSpecs.push('현관 중문');
+      }
       addRow('1200', '목공사', woodSpecs.length ? woodSpecs.join(' + ') : '미진행', woodCost);
 
       let demoCost = Math.round(1200000 + p * 26000);
@@ -3357,6 +3357,14 @@
       if (data.floorSanding && data.age !== '10년 미만') {
         demoCost += Math.round(p * 0.9 * getUP('floorSanding'));
         demoSpecs.push('마루 철거 바닥 샌딩·평탄화(DM-06)');
+      }
+      if (fullBathCnt > 0) {
+        demoSpecs.push(`욕실 기존 타일·도기·천장 올철거(${fullBathCnt}개소)`);
+        demoCost += fullBathCnt * 320000;
+        demoSpecs.push(`욕실 1·2차 방수공사(액체·도막방수·담수 테스트, ${fullBathCnt}개소)`);
+      }
+      if (fixBathCnt > 0) {
+        demoSpecs.push(`욕실 도기·기구 및 기존 천장 철거(${fixBathCnt}개소)`);
       }
       addRow('1300', '철거공사', demoSpecs.join(' + '), demoCost);
 
@@ -3389,8 +3397,8 @@
       const filmCost = data.film ? Math.max(350000, Math.round((650000 + p * 28000 + roomDelta * 150000) * gf)) : 0;
       addRow('1400', '시트공사', data.film ? (data.woodDoors ? '방염 필름(현관·샷시틀)' : '방염 필름(문틀 리폼 포함)') : '미진행', filmCost);
 
-      const etcCost = 1200000 + p * 15000 + fullBathCnt * 320000;
-      addRow('1500', '기타공사', '폐기물·방수·준공청소', etcCost);
+      const etcCost = 1200000 + p * 15000;
+      addRow('1500', '기타공사', '폐기물 반출·현장 보양·준공청소', etcCost);
 
       // v111: Sort rows into exact 16-trade construction workflow order & assign sequential 100~1600 codes
       const wfOrderMap = {
@@ -8203,7 +8211,7 @@
       const box = document.getElementById('admin-consult-logs');
       if (!box) return;
       box.innerHTML = '<div class="text-slate-500">서버 기록을 불러오는 중...</div>';
-      const pass = document.getElementById('admin-passcode-input')?.value?.trim() || '';
+      const pass = (document.getElementById('admin-passcode-input')?.value || (typeof sessionStorage !== 'undefined' ? (sessionStorage.getItem('monoplan_admin_verified_pass') || sessionStorage.getItem('monoplan_admin_pw')) : '') || '').trim();
       let serverLogs = [];
       try {
         const res = await fetch(`/api/db?includeLogs=1&passcode=${encodeURIComponent(pass)}`);
@@ -8252,9 +8260,9 @@
                 ${viewedBadge}${editedBadge}${sentBadge}
               </div>
               <div class="flex flex-wrap items-center gap-1 shrink-0">
-                <button type="button" onclick="window.__monoplanCreateSurveyFromLead && window.__monoplanCreateSurveyFromLead(${JSON.stringify({ id: l.id, summary: l.summary || '' }).replace(/"/g, '&quot;')})" class="rounded border border-indigo-300 bg-indigo-50 px-1.5 py-0.5 text-[10px] font-extrabold text-indigo-800 hover:bg-indigo-100">📐 실측 시작</button>
+                <button type="button" onclick="window.__monoplanCreateSurveyFromLead && window.__monoplanCreateSurveyFromLead(${JSON.stringify({ id: l.id, summary: l.summary || '', address: siteTitle, customer_name: custName, pyeong: l.pyeong || '' }).replace(/"/g, '&quot;')})" class="rounded border border-indigo-300 bg-indigo-50 px-1.5 py-0.5 text-[10px] font-extrabold text-indigo-800 hover:bg-indigo-100">📐 실측 시작</button>
                 <a href="${reportHref}&amp;admin=1" target="_blank" rel="noopener noreferrer" data-lead-view-id="${l.id}" class="btn-open-lead-report rounded border border-slate-300 bg-slate-50 px-2 py-0.5 text-[10px] font-extrabold text-slate-800 hover:bg-slate-100">📄 견적서 보기</a>
-                <button type="button" data-lead-send-id="${l.id}" class="btn-send-lead-link rounded border border-emerald-300 bg-emerald-50 px-1.5 py-0.5 text-[10px] font-extrabold text-emerald-800 hover:bg-emerald-100">📤 고객 발송</button>
+                <button type="button" data-lead-send-id="${l.id}" data-lead-site-title="${escH(siteTitle)}" class="btn-send-lead-link rounded border border-emerald-300 bg-emerald-50 px-1.5 py-0.5 text-[10px] font-extrabold text-emerald-800 hover:bg-emerald-100">📤 고객 발송</button>
                 <button type="button" data-lead-delete-id="${l.id}" class="btn-delete-lead-log rounded border border-rose-200 bg-rose-50 px-1.5 py-0.5 text-[10px] font-bold text-rose-600 hover:bg-rose-100" title="이 상담 기록만 삭제">🗑️</button>
                 <span class="text-[9.5px] text-slate-400 ml-0.5">${dt}</span>
               </div>
@@ -8263,6 +8271,10 @@
               <div class="text-[10.5px] text-slate-600 flex flex-wrap gap-3">
                 <span>👤 ${escH(custName)} (${escH(l.customer_phone || '-')})</span>
                 <span>📅 희망일: ${escH(l.date || '협의')}</span>
+              </div>
+              <div class="flex items-center gap-1">
+                <input type="text" data-lead-site-input="${l.id}" value="${escH(siteTitle)}" placeholder="현장명 입력 (예: 화성 봉담 래미안 24평)" class="flex-1 rounded border border-indigo-200 bg-indigo-50/30 px-2 py-1 text-[10.5px] font-bold text-slate-800 focus:border-indigo-500 focus:outline-none">
+                <button type="button" data-lead-save-site="${l.id}" data-lead-py="${escH(l.pyeong || '')}" class="btn-save-lead-site rounded bg-indigo-600 px-2 py-1 text-[10px] font-bold text-white hover:bg-indigo-700 shrink-0">현장명 저장 (2~5탭 연동)</button>
               </div>
               <div class="flex items-center gap-1">
                 <input type="text" data-lead-memo-id="${l.id}" value="${escH(leadInfo.memo || '')}" placeholder="현장 메모 (예: 화요일 오후 2시 실측 확정)..." class="flex-1 rounded border border-slate-200 px-2 py-1 text-[10.5px] focus:border-emerald-500 focus:outline-none">
@@ -8311,11 +8323,39 @@
       box.querySelectorAll('.btn-send-lead-link').forEach(btn => {
         btn.addEventListener('click', async () => {
           const id = btn.dataset.leadSendId;
+          const sTitle = btn.dataset.leadSiteTitle || `#${id} 현장`;
           const custUrl = `${location.origin}/api/report?id=${encodeURIComponent(id)}`;
-          try { await navigator.clipboard.writeText(custUrl); } catch (_) { prompt('고객용 견적서 링크를 복사해 주세요:', custUrl); }
+          const msg = `안녕하세요, 성현건설 모노플랜입니다.\n요청하신 [${sTitle}] 고객 맞춤 상세 가견적서 보내드립니다.\n아래 링크에서 공종별 상세 내역과 기본 제공 혜택을 확인하실 수 있습니다.\n\n👉 ${custUrl}`;
+          try { await navigator.clipboard.writeText(msg); } catch (_) { prompt('아래 안내문과 링크를 복사해 카톡·문자에 붙여넣어 주세요:', msg); }
           await persistLeadMeta(id, { sentAt: new Date().toLocaleString('ko-KR') });
-          showToast(`#${id} 고객용 견적서 링크 복사 완료 · 발송완료 표시됨`);
+          showToast(`#${id} 인사 멘트 + 고객용 견적서 링크 복사 완료 (카톡·문자에 붙여넣기)`);
           loadAdminConsultLogs();
+        });
+      });
+      box.querySelectorAll('.btn-save-lead-site').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const id = btn.dataset.leadSaveSite;
+          const pyRaw = btn.dataset.leadPy || '';
+          const inp = box.querySelector(`[data-lead-site-input="${id}"]`);
+          const newAddr = String(inp?.value || '').trim();
+          if (!newAddr) { showToast('현장명을 입력해 주세요.'); return; }
+          const passcode = (document.getElementById('admin-passcode-input')?.value || sessionStorage.getItem('monoplan_admin_verified_pass') || sessionStorage.getItem('monoplan_admin_pw') || '').trim();
+          try {
+            const res = await fetch('/api/admin-agent', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ action: 'update_lead_address', passcode, leadId: id, address: newAddr })
+            });
+            const j = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(j.error || '현장명 저장 실패');
+            if (typeof window.__monoplanSyncLeadSiteName === 'function') {
+              window.__monoplanSyncLeadSiteName(id, newAddr, pyRaw);
+            }
+            showToast(`#${id} 현장명 '${newAddr}' 저장 완료 · 2~5번 탭 반영됨`);
+            loadAdminConsultLogs();
+          } catch (e) {
+            showToast('현장명 저장 오류: ' + String(e.message || e));
+          }
         });
       });
       box.querySelectorAll('.btn-delete-lead-log').forEach(btn => {
@@ -8349,6 +8389,7 @@
         });
       });
     }
+    window.loadAdminConsultLogs = loadAdminConsultLogs;
     document.getElementById('btn-load-consult-logs')?.addEventListener('click', loadAdminConsultLogs);
     if (new URLSearchParams(location.search).get('openSurvey') === '1') {
       setTimeout(() => {
@@ -8358,7 +8399,7 @@
     }
     document.getElementById('btn-reset-all-consults')?.addEventListener('click', async () => {
       if (!confirm('이름/연락처에 테스트(test·홍길동·010-0000 등)가 포함된 테스트 기록만 정리할까요?\n(실제 고객 상담 기록과 단가표·설정은 안전하게 보호됩니다.)')) return;
-      const pass = document.getElementById('admin-passcode-input')?.value?.trim() || '';
+      const pass = (document.getElementById('admin-passcode-input')?.value || (typeof sessionStorage !== 'undefined' ? (sessionStorage.getItem('monoplan_admin_verified_pass') || sessionStorage.getItem('monoplan_admin_pw')) : '') || '').trim();
       try {
         const res = await fetch('/api/admin-agent', {
           method: 'POST',
@@ -8640,6 +8681,8 @@
           if (typeof renderAdminLearningQueue === 'function') renderAdminLearningQueue();
           if (typeof renderAdminRecentLogs === 'function') renderAdminRecentLogs();
           if (typeof loadSharedDbFromServer === 'function') loadSharedDbFromServer();
+          if (typeof loadAdminConsultLogs === 'function') loadAdminConsultLogs();
+          else if (typeof window.loadAdminConsultLogs === 'function') window.loadAdminConsultLogs();
           if (typeof window.__monoplanLoadProtectedCatalog === 'function') window.__monoplanLoadProtectedCatalog(passVal);
           document.getElementById('btn-open-register-case')?.classList.remove('hidden');
         } else {
@@ -10255,6 +10298,27 @@
     if (typeof showToast === 'function') showToast(`엑셀 파일(${fname})이 다운로드되었습니다.`);
   }
 
+  window.__monoplanSyncLeadSiteName = function(leadId, newSiteName, pyeongRaw) {
+    if (!leadId || !newSiteName) return;
+    const targetId = 'lead_' + String(leadId);
+    let sv = erpState.surveys.find(s => s.id === targetId);
+    if (!sv) {
+      const pyNum = parseInt(String(pyeongRaw || '').replace(/[^0-9]/g, ''), 10) || 32;
+      sv = JSON.parse(JSON.stringify(DEFAULT_SURVEY));
+      sv.id = targetId;
+      sv.pyeong = pyNum;
+      sv.siteName = newSiteName;
+      sv.address = newSiteName;
+      erpState.surveys.unshift(sv);
+    } else {
+      sv.siteName = newSiteName;
+      sv.address = newSiteName;
+    }
+    saveErpLocal();
+    if (typeof saveErpToServer === 'function') saveErpToServer(`현장명 변경 (${newSiteName})`);
+    if (typeof renderActiveV68Tab === 'function') renderActiveV68Tab();
+  };
+
   window.__monoplanCreateSurveyFromLead = async function(lead) {
     if (!lead) return;
     const txt = String(lead.summary || '');
@@ -10279,8 +10343,10 @@
     if (!existing) {
       existing = JSON.parse(JSON.stringify(DEFAULT_SURVEY));
       existing.id = newId;
-      const custName = rptJson?.customer?.name ? `${rptJson.customer.name} ` : '';
-      existing.siteName = `${custName}상담 #${lead.id || ''} 현장 (${py}평)`;
+      const rawAddr = String(lead.address || rptJson?.customer?.address || '').trim();
+      const custName = String(lead.customer_name || rptJson?.customer?.name || '').trim();
+      existing.siteName = rawAddr && rawAddr !== '현장명 미입력' ? rawAddr : `${custName ? custName + ' ' : ''}상담 #${lead.id || ''} 현장 (${py}평)`;
+      existing.address = rawAddr || existing.siteName;
       existing.pyeong = py;
       existing.grade = grade;
       existing.wallCode = wallCode;
@@ -11012,6 +11078,9 @@
     el.innerHTML = `
       <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3">
         <div class="flex flex-wrap items-center gap-2">
+          <select id="v112-budget-site-select" class="rounded-lg border border-slate-300 bg-white px-2 py-1 text-[11px] font-extrabold text-slate-900 max-w-[220px]">
+            ${erpState.surveys.map(s => `<option value="${esc(s.id)}" ${s.id === sv.id ? 'selected' : ''}>🏗️ ${esc(s.siteName)} (${s.pyeong}평)</option>`).join('')}
+          </select>
           <div class="inline-flex rounded-lg bg-white border border-slate-300 p-0.5 text-[11px] font-bold">
             <button type="button" data-v68-grade="eco" class="px-2.5 py-1 rounded-md ${grade==='eco'?'bg-slate-900 text-white':'text-slate-600'}">실속</button>
             <button type="button" data-v68-grade="std" class="px-2.5 py-1 rounded-md ${grade==='std'?'bg-slate-900 text-white':'text-slate-600'}">표준</button>
@@ -11155,6 +11224,11 @@
       </div>
     `;
 
+    el.querySelector('#v112-budget-site-select')?.addEventListener('change', (e) => {
+      erpState.activeSurveyId = e.target.value;
+      saveErpLocal();
+      renderBudgetTab();
+    });
     el.querySelectorAll('[data-v68-grade]').forEach(btn => {
       btn.addEventListener('click', () => { sv.grade = btn.dataset.v68Grade; saveErpLocal(); renderBudgetTab(); renderPoTab(); });
     });
@@ -11374,7 +11448,10 @@
       <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2.5">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="flex flex-wrap items-center gap-1.5">
-            <span class="text-xs font-extrabold text-slate-900">📦 자재 발주서 (품목별 수량 · 거래처 단가 비교)</span>
+            <span class="text-xs font-extrabold text-slate-900">📦 자재 발주서</span>
+            <select id="v112-po-site-select" class="rounded-lg border border-slate-300 bg-white px-2 py-1 text-[11px] font-extrabold text-slate-900 max-w-[220px]">
+              ${erpState.surveys.map(s => `<option value="${esc(s.id)}" ${s.id === sv.id ? 'selected' : ''}>🏗️ ${esc(s.siteName)} (${s.pyeong}평)</option>`).join('')}
+            </select>
             ${maxSavings > 0 ? `<button type="button" id="v107-po-apply-min" class="rounded-lg bg-emerald-600 hover:bg-emerald-700 px-2.5 py-1 text-[10.5px] font-extrabold text-white shadow-sm">⚡ 최저가 일괄 적용 (-${maxSavings.toLocaleString()}원)</button>` : ''}
           </div>
           <div class="flex flex-wrap items-center gap-1.5">
@@ -11543,6 +11620,11 @@
       saveErpToServer('발주서 최저가 일괄 적용');
       renderPoTab();
       if (typeof showToast === 'function') showToast('전 품목 최저가 단가가 일괄 적용되었습니다.');
+    });
+    el.querySelector('#v112-po-site-select')?.addEventListener('change', (e) => {
+      erpState.activeSurveyId = e.target.value;
+      saveErpLocal();
+      renderPoTab();
     });
     el.querySelector('#v68-po-hide')?.addEventListener('change', (e) => {
       erpState.poHidePrice = e.target.checked; saveErpLocal(); renderPoTab();
