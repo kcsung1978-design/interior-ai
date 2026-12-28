@@ -241,10 +241,13 @@
               </select>
             </div>
             <div class="flex flex-wrap items-center gap-2">
+              ${(sv.sourceReportUrl || sv.sourceReportId) ? `<a href="${esc(sv.sourceReportUrl || ('/api/report?id=' + encodeURIComponent(sv.sourceReportId) + '&admin=1'))}" target="_blank" class="rounded-xl bg-amber-600 hover:bg-amber-700 px-3 py-1.5 text-xs font-extrabold text-white">📄 원본 가견적서·상담내역</a>` : ''}
               <button type="button" id="btn-copy-cust" class="rounded-xl bg-indigo-600 hover:bg-indigo-700 px-3 py-1.5 text-xs font-extrabold text-white">🔗 고객용 노트 링크 복사</button>
               <a href="${esc(custUrl)}" target="_blank" class="rounded-xl border border-slate-300 bg-white hover:bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-700">미리보기</a>
             </div>
           </div>
+          ${sv.customerMemo ? `<div class="rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-950"><strong class="font-extrabold text-amber-900">⭐ 고객 중점 요청사항:</strong> ${esc(sv.customerMemo)}</div>` : ''}
+          ${Array.isArray(sv.extraConsultNotes) && sv.extraConsultNotes.length ? `<div class="rounded-xl border border-emerald-300 bg-emerald-50 px-3.5 py-2.5 text-xs text-emerald-950 space-y-1"><div class="font-extrabold text-emerald-900">📞 오픈챗·통화 추가 접수 내역 (${sv.extraConsultNotes.length}건)</div>${sv.extraConsultNotes.map(n => `<div><span class="inline-block rounded-full px-1.5 py-0.5 text-[10px] font-bold mr-1 ${n.isPublic === false ? 'bg-amber-200 text-amber-900' : 'bg-emerald-200 text-emerald-900'}">${n.isPublic === false ? '내부·AI' : '고객공개'}</span>${esc(n.text || '')}${n.createdAt ? ` <span class="text-[10.5px] text-emerald-700">(${esc(n.createdAt)})</span>` : ''}</div>`).join('')}</div>` : ''}
 
           <!-- 4대 핵심 KPI -->
           <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5">

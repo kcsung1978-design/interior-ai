@@ -1082,7 +1082,7 @@
               <button id="btn-reset-all-consults" type="button" class="rounded-md border border-rose-300 bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-rose-700 hover:bg-rose-100">🧹 테스트 기록 전체 리셋</button>
             </div>
           </div>
-          <div id="admin-consult-logs" class="chat-scroll max-h-36 space-y-1.5 overflow-y-auto text-[11px] text-slate-700">
+          <div id="admin-consult-logs" class="chat-scroll max-h-[420px] space-y-2 overflow-y-auto text-[11px] text-slate-700">
             <div class="text-slate-400">상단 비밀번호 입력 후 [서버 기록 불러오기]를 누르면 고객 실측·상담 내역이 표시됩니다.</div>
           </div>
         </div>
@@ -2357,10 +2357,11 @@
           {
             label: '공급 평형',
             options: [
-              { label: '24평', isSelected: (d) => d.pyeong === 24, apply: (d) => { d.pyeong = 24; } },
-              { label: '32평', isSelected: (d) => d.pyeong === 32, apply: (d) => { d.pyeong = 32; } },
-              { label: '34평', isSelected: (d) => d.pyeong === 34, apply: (d) => { d.pyeong = 34; } },
-              { label: '42평', isSelected: (d) => d.pyeong === 42, apply: (d) => { d.pyeong = 42; } }
+              { label: '18평', isSelected: (d) => d.pyeong === 18, apply: (d) => { d.pyeong = 18; d.pyeongUserSet = true; } },
+              { label: '24평', isSelected: (d) => d.pyeong === 24, apply: (d) => { d.pyeong = 24; d.pyeongUserSet = true; } },
+              { label: '32평', isSelected: (d) => d.pyeong === 32, apply: (d) => { d.pyeong = 32; d.pyeongUserSet = true; } },
+              { label: '34평', isSelected: (d) => d.pyeong === 34, apply: (d) => { d.pyeong = 34; d.pyeongUserSet = true; } },
+              { label: '42평', isSelected: (d) => d.pyeong === 42, apply: (d) => { d.pyeong = 42; d.pyeongUserSet = true; } }
             ]
           }
         ],
@@ -3100,8 +3101,8 @@
       if (!p || p <= 0) {
         const emptyList = [
           ['100','확장공사'],['200','창호공사'],['300','도기공사'],['400','수전공사'],['500','타일공사'],
-          ['600','가구공사'],['700','전기공사'],['800','조명공사'],['900','철거공사'],['1000','바닥공사'],
-          ['1100','도배공사'],['1200','목공사'],['1300','잡자재/보양'],['1400','인테리어필름'],['1500','도장/탄성코트']
+          ['600','가구공사'],['700','전기공사'],['800','조명공사'],['900','도장공사'],['1000','바닥공사'],
+          ['1100','도배공사'],['1200','목공사'],['1300','철거·설비'],['1400','인테리어필름'],['1500','기타공사']
         ];
         return {
           rows: emptyList.map(([code, name]) => ({ code, name, spec: '평형·상담 선택 대기', halfSelf: 0, turnkeyBase: 0, excluded: false })),
@@ -4334,7 +4335,7 @@
                 </button>
               `;
             } else {
-              const pyChips = [24, 32, 34, 42, 48].map(py => `<button type="button" onclick="window.__quickSetFpSpec && window.__quickSetFpSpec('pyeong', ${py})" class="rounded-lg border px-2 py-1 text-[11px] font-bold transition ${data.pyeong === py ? 'border-blue-600 bg-blue-600 text-white' : 'border-slate-200 bg-white text-slate-700 hover:border-blue-400'}">${py}평</button>`).join('');
+              const pyChips = [18, 24, 32, 34, 42, 48].map(py => `<button type="button" onclick="window.__quickSetFpSpec && window.__quickSetFpSpec('pyeong', ${py})" class="rounded-lg border px-2 py-1 text-[11px] font-bold transition ${data.pyeong === py ? 'border-blue-600 bg-blue-600 text-white' : 'border-slate-200 bg-white text-slate-700 hover:border-blue-400'}">${py}평</button>`).join('');
               const roomChips = [2, 3, 4, 5].map(r => `<button type="button" onclick="window.__quickSetFpSpec && window.__quickSetFpSpec('rooms', ${r})" class="rounded-lg border px-2 py-1 text-[11px] font-bold transition ${data.rooms === r ? 'border-emerald-600 bg-emerald-600 text-white' : 'border-slate-200 bg-white text-slate-700 hover:border-emerald-400'}">방 ${r}</button>`).join('');
               const bathChips = [1, 2].map(b => `<button type="button" onclick="window.__quickSetFpSpec && window.__quickSetFpSpec('baths', ${b})" class="rounded-lg border px-2 py-1 text-[11px] font-bold transition ${data.baths === b ? 'border-emerald-600 bg-emerald-600 text-white' : 'border-slate-200 bg-white text-slate-700 hover:border-emerald-400'}">욕실 ${b}</button>`).join('');
               const bayChips = [['3bay','3Bay'],['4bay','4Bay'],['tower','타워형']].map(([k, lbl]) => `<button type="button" onclick="window.__quickSetFpSpec && window.__quickSetFpSpec('bay', '${k}')" class="rounded-lg border px-2 py-1 text-[11px] font-bold transition ${data.bayType === k ? 'border-indigo-600 bg-indigo-600 text-white' : 'border-slate-200 bg-white text-slate-700 hover:border-indigo-400'}">${lbl}</button>`).join('');
@@ -6734,7 +6735,7 @@
           }
           if (res && res.ok && j && !j.error) {
             if (['3bay', '4bay', 'tower'].includes(j.bayType)) data.bayType = j.bayType;
-            if (j.estimatedPyeong) data.pyeong = Number(j.estimatedPyeong) || data.pyeong;
+            if (j.estimatedPyeong && (!data.pyeongUserSet || !data.pyeong)) data.pyeong = Number(j.estimatedPyeong) || data.pyeong;
             if (j.rooms) {
               const rCnt = Math.min(5, Math.max(1, Number(j.rooms)));
               if (typeof setRoomsCount === 'function') setRoomsCount(data, rCnt);
@@ -7948,6 +7949,10 @@
         const chatSummary = (Array.isArray(messages) ? messages : [])
           .filter(m => m.role === 'user' && m.text)
           .map(m => `${m.editStepTitle ? '[' + m.editStepTitle + '] ' : ''}${m.text}`);
+        const fullChatLog = (Array.isArray(messages) ? messages : [])
+          .filter(m => m && m.text && (m.role === 'user' || m.role === 'bot'))
+          .slice(-60)
+          .map(m => ({ role: m.role, text: String(m.text).replace(/<[^>]+>/g, '').slice(0, 500), source: m.source || 'chat' }));
 
         const req = {
           snapshot: document.getElementById('survey-quote-snapshot').textContent,
@@ -7990,8 +7995,9 @@
           finalHalfSelf: comp.finalHalfSelf,
           turnkeyText: typeof fmtWon === 'function' ? fmtWon(comp.finalTurnkey) : `${comp.finalTurnkey}원`,
           halfSelfText: typeof fmtWon === 'function' ? fmtWon(comp.finalHalfSelf) : `${comp.finalHalfSelf}원`,
-          quoteRows: (comp.rows || []).map(r => ({ name: r.name, spec: r.spec, halfSelf: r.halfSelf, turnkeyBase: r.turnkeyBase, excluded: !!r.excluded })),
+          quoteRows: (comp.rows || []).map(r => ({ code: r.code, name: r.name, spec: r.spec, halfSelf: r.halfSelf, turnkeyBase: r.turnkeyBase, excluded: !!r.excluded })),
           chatSummary,
+          fullChatLog,
           createdAt: new Date().toISOString()
         };
 
@@ -8161,7 +8167,7 @@
           : leadInfo.status === '보류' ? 'bg-slate-100 text-slate-500 border-slate-300'
           : 'bg-rose-50 text-rose-700 border-rose-200';
         const opts = ['신규', '통화완료', '실측예정', '계약', '보류'].map(s => `<option value="${s}" ${leadInfo.status === s ? 'selected' : ''}>${s}</option>`).join('');
-        items.push(`<div class="rounded-lg border border-emerald-200 bg-white p-2 space-y-1.5"><div class="flex items-center justify-between gap-1"><div class="flex items-center gap-1.5">${badge}<span class="text-[10px] font-bold text-slate-600">#${l.id}</span><select data-lead-status-id="${l.id}" class="rounded border px-1.5 py-0.5 text-[10px] font-bold ${stColor}">${opts}</select><button type="button" onclick="window.__monoplanCreateSurveyFromLead && window.__monoplanCreateSurveyFromLead(${JSON.stringify({ id: l.id, summary: l.summary || '' }).replace(/"/g, '&quot;')})" class="rounded border border-indigo-300 bg-indigo-50 px-1.5 py-0.5 text-[10px] font-extrabold text-indigo-800 hover:bg-indigo-100">📐 실측 시작</button></div><span class="text-[10px] text-slate-400">${dt}</span></div><div class="whitespace-pre-line text-[11px] text-slate-700">${(l.summary || '').replace(/</g, '&lt;')}</div><div class="flex items-center gap-1 pt-1"><input type="text" data-lead-memo-id="${l.id}" value="${(leadInfo.memo || '').replace(/"/g, '&quot;')}" placeholder="현장 메모 (예: 화요일 오후 2시 실측 확정)..." class="flex-1 rounded border border-slate-200 px-2 py-1 text-[10.5px] focus:border-emerald-500 focus:outline-none"><button type="button" data-lead-save-id="${l.id}" class="btn-save-lead-status rounded bg-emerald-600 px-2 py-1 text-[10px] font-bold text-white hover:bg-emerald-700 shrink-0">저장</button></div><div class="flex flex-wrap gap-1.5 pt-1 border-t border-slate-100"><a href="${reportHref}" target="_blank" rel="noopener noreferrer" class="rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-[10.5px] font-bold text-slate-700 hover:bg-slate-100">📄 재·노·경 견적서 보기</a><button type="button" onclick="window.__openAdminReportEditor && window.__openAdminReportEditor(${Number(l.id)})" class="rounded-md bg-indigo-600 px-2 py-1 text-[10.5px] font-bold text-white hover:bg-indigo-700">✏️ 불러와 수정</button></div></div>`);
+        items.push(`<div class="rounded-lg border border-emerald-200 bg-white p-2 space-y-1.5"><div class="flex items-center justify-between gap-1"><div class="flex items-center gap-1.5">${badge}<span class="text-[10px] font-bold text-slate-600">#${l.id}</span><select data-lead-status-id="${l.id}" class="rounded border px-1.5 py-0.5 text-[10px] font-bold ${stColor}">${opts}</select><button type="button" onclick="window.__monoplanCreateSurveyFromLead && window.__monoplanCreateSurveyFromLead(${JSON.stringify({ id: l.id, summary: l.summary || '' }).replace(/"/g, '&quot;')})" class="rounded border border-indigo-300 bg-indigo-50 px-1.5 py-0.5 text-[10px] font-extrabold text-indigo-800 hover:bg-indigo-100">📐 실측 시작</button><a href="${reportHref}&amp;admin=1" target="_blank" rel="noopener noreferrer" class="rounded border border-amber-300 bg-amber-50 px-1.5 py-0.5 text-[10px] font-extrabold text-amber-900 hover:bg-amber-100">📄 가견적서·수정</a></div><span class="text-[10px] text-slate-400">${dt}</span></div><div class="whitespace-pre-line text-[11px] text-slate-700">${(l.summary || '').replace(/</g, '&lt;')}</div><div class="flex items-center gap-1 pt-1"><input type="text" data-lead-memo-id="${l.id}" value="${(leadInfo.memo || '').replace(/"/g, '&quot;')}" placeholder="현장 메모 (예: 화요일 오후 2시 실측 확정)..." class="flex-1 rounded border border-slate-200 px-2 py-1 text-[10.5px] focus:border-emerald-500 focus:outline-none"><button type="button" data-lead-save-id="${l.id}" class="btn-save-lead-status rounded bg-emerald-600 px-2 py-1 text-[10px] font-bold text-white hover:bg-emerald-700 shrink-0">저장</button></div><div class="flex flex-wrap gap-1.5 pt-1 border-t border-slate-100"><a href="${reportHref}" target="_blank" rel="noopener noreferrer" class="rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-[10.5px] font-bold text-slate-700 hover:bg-slate-100">📄 재·노·경 견적서 보기</a><button type="button" onclick="window.__openAdminReportEditor && window.__openAdminReportEditor(${Number(l.id)})" class="rounded-md bg-indigo-600 px-2 py-1 text-[10.5px] font-bold text-white hover:bg-indigo-700">✏️ 불러와 수정</button></div></div>`);
       });
       if (items.length === 0 && localSurveys.length > 0) {
         localSurveys.slice(0, 10).forEach(r => {
@@ -8340,7 +8346,7 @@
             <tr>
               <td class="p-1"><input data-idx="${idx}" data-field="itemCode" value="${escAttr(it.itemCode)}" class="adm-ed-inp w-full rounded border border-slate-200 px-1 py-0.5 font-mono text-[10.5px]"></td>
               <td class="p-1"><input data-idx="${idx}" data-field="catName" value="${escAttr(it.catName)}" class="adm-ed-inp w-full rounded border border-slate-200 px-1 py-0.5 text-[10.5px] font-semibold"></td>
-              <td class="p-1"><input data-idx="${idx}" data-field="name" value="${escAttr(it.name)}" class="adm-ed-inp w-full rounded border border-slate-200 px-1 py-0.5 text-[11px]"></td>
+              <td class="p-1"><input data-idx="${idx}" data-field="name" value="${escAttr(it.name)}" class="adm-ed-inp w-full rounded border border-slate-200 px-1 py-0.5 text-[11px]">${it.spec && it.spec !== "-" ? `<div class="mt-0.5 text-[10px] font-semibold text-indigo-700">↳ ${escAttr(it.spec)}</div>` : ""}</td>
               <td class="p-1"><input data-idx="${idx}" data-field="material" type="number" step="10000" min="0" value="${Math.round(Number(it.material) || 0)}" class="adm-ed-inp w-full rounded border border-slate-200 px-1 py-0.5 text-right tabular-nums text-[11px]"></td>
               <td class="p-1"><input data-idx="${idx}" data-field="labor" type="number" step="10000" min="0" value="${Math.round(Number(it.labor) || 0)}" class="adm-ed-inp w-full rounded border border-slate-200 px-1 py-0.5 text-right tabular-nums text-[11px]"></td>
               <td class="p-1"><input data-idx="${idx}" data-field="expense" type="number" step="10000" min="0" value="${Math.round(Number(it.expense) || 0)}" class="adm-ed-inp w-full rounded border border-slate-200 px-1 py-0.5 text-right tabular-nums text-[11px]"></td>
@@ -10097,11 +10103,22 @@
     if (typeof showToast === 'function') showToast(`엑셀 파일(${fname})이 다운로드되었습니다.`);
   }
 
-  window.__monoplanCreateSurveyFromLead = function(lead) {
+  window.__monoplanCreateSurveyFromLead = async function(lead) {
     if (!lead) return;
     const txt = String(lead.summary || '');
-    const pyMatch = txt.match(/(\d{2})\s*평/);
-    const py = pyMatch ? parseInt(pyMatch[1], 10) : 32;
+    let pyMatch = txt.match(/(\d{2})\s*평/);
+    let py = pyMatch ? parseInt(pyMatch[1], 10) : 32;
+    let rptJson = null;
+    if (lead.id) {
+      try {
+        const rr = await fetch(`/api/report?id=${encodeURIComponent(lead.id)}&format=json`);
+        if (rr.ok) rptJson = await rr.json();
+      } catch (_) {}
+    }
+    if (rptJson && rptJson.customer && rptJson.customer.pyeong) {
+      const m2 = String(rptJson.customer.pyeong).match(/(\d{2})/);
+      if (m2) py = parseInt(m2[1], 10);
+    }
     const grade = /고급|프리미엄/.test(txt) ? 'pre' : /실속|베이직/.test(txt) ? 'eco' : 'std';
     const floorKey = /포세린/.test(txt) ? 'floor_porcelain' : /원목/.test(txt) ? 'floor_hardwood' : /강화마루/.test(txt) ? 'floor_ganghwa' : /3\.2/.test(txt) ? 'floor_lino32' : /장판/.test(txt) ? 'floor_lino22' : 'floor_gangmaru';
     const wallCode = /디아망/.test(txt) ? 'WP-04' : /합지/.test(txt) ? 'WP-03' : /혼합/.test(txt) ? 'WP-02' : 'WP-01';
@@ -10110,19 +10127,53 @@
     if (!existing) {
       existing = JSON.parse(JSON.stringify(DEFAULT_SURVEY));
       existing.id = newId;
-      existing.siteName = `상담 #${lead.id || ''} 현장 (${py}평)`;
+      const custName = rptJson?.customer?.name ? `${rptJson.customer.name} ` : '';
+      existing.siteName = `${custName}상담 #${lead.id || ''} 현장 (${py}평)`;
       existing.pyeong = py;
       existing.grade = grade;
       existing.wallCode = wallCode;
       existing.rooms.forEach(r => { if (getRoomMaterialMeta(r.kind).group === 'living') r.kind = floorKey; });
+      if (!existing.qtyOverrides) existing.qtyOverrides = {};
+      if (rptJson && Array.isArray(rptJson.quoteRows) && rptJson.quoteRows.length > 0) {
+        const findRow = (kw) => rptJson.quoteRows.find(r => String(r.name || '').includes(kw));
+        const rExp = findRow('확장');
+        if (!rExp || rExp.excluded || Number(rExp.turnkeyBase) <= 0) {
+          existing.qtyOverrides['EX-01'] = 0; existing.qtyOverrides['EX-02'] = 0; existing.qtyOverrides['EX-03'] = 0;
+        }
+        const rSash = findRow('창호');
+        if (!rSash || rSash.excluded || Number(rSash.turnkeyBase) <= 0) {
+          ['SH-01','SH-02','SH-03','SH-04','SH-05'].forEach(c => { existing.qtyOverrides[c] = 0; });
+        } else {
+          const sp = String(rSash.spec || '');
+          if (!sp.includes('샷시')) ['SH-01','SH-02','SH-03','SH-04'].forEach(c => { existing.qtyOverrides[c] = 0; });
+          if (!sp.includes('중문')) existing.qtyOverrides['SH-05'] = 0;
+        }
+        const rFilm = findRow('시트') || findRow('필름');
+        if (!rFilm || rFilm.excluded || Number(rFilm.turnkeyBase) <= 0) existing.qtyOverrides['FM-01'] = 0;
+        const rPaint = findRow('도장');
+        if (!rPaint || rPaint.excluded || Number(rPaint.turnkeyBase) <= 0) existing.qtyOverrides['PT-01'] = 0;
+        const rGagu = findRow('가구');
+        if (rGagu && !String(rGagu.spec || '').includes('붙박이장')) existing.qtyOverrides['GG-01'] = 0;
+      }
+      if (lead.id) {
+        existing.sourceReportId = lead.id;
+        existing.sourceReportUrl = `/api/report?id=${encodeURIComponent(lead.id)}&admin=1`;
+      }
+      if (rptJson?.customer?.memo) existing.customerMemo = rptJson.customer.memo;
+      if (Array.isArray(rptJson?.extraConsultNotes) && rptJson.extraConsultNotes.length) existing.extraConsultNotes = rptJson.extraConsultNotes;
       erpState.surveys.unshift(existing);
+    } else if (lead.id) {
+      existing.sourceReportId = lead.id;
+      existing.sourceReportUrl = `/api/report?id=${encodeURIComponent(lead.id)}&admin=1`;
+      if (rptJson?.customer?.memo) existing.customerMemo = rptJson.customer.memo;
+      if (Array.isArray(rptJson?.extraConsultNotes)) existing.extraConsultNotes = rptJson.extraConsultNotes;
     }
     erpState.activeSurveyId = existing.id;
     erpState.activeTab = 'survey';
     saveErpLocal();
     applyActiveTab();
     renderAllErpTabs();
-    if (typeof showToast === 'function') showToast(`상담 #${lead.id} (${py}평) 정보를 실측 탭으로 불러왔습니다.`);
+    if (typeof showToast === 'function') showToast(`상담 #${lead.id} (${py}평 · 실제 선택 공종 자동 반영) 실측 탭으로 불러왔습니다.`);
   };
 
   let __v69CatalogLoaded = false;
