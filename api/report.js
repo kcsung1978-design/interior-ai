@@ -345,9 +345,143 @@ export default async function handler(req, res) {
 
     const p = row.raw_payload || {};
     const quoteRows = Array.isArray(p.quoteRows) ? p.quoteRows : [];
-    const detailedItems = Array.isArray(p.detailedItems) && p.detailedItems.length > 0
+    const rawDetailedItems = Array.isArray(p.detailedItems) && p.detailedItems.length > 0
       ? p.detailedItems
       : buildDefaultDetailedItems(quoteRows);
+
+    // v112: Normalize legacy items so existing reports (#17 etc.) also reflect:
+    // (1) 철거·설비 split into 100 철거공사 + 200 설비공사
+    // (2) 기타공사 방수 -> 100 철거공사 (욕실 올철거 + 1·2차 방수공사)
+    // (3) 창호공사 현관 중문 -> 500 목공사
+    // (4) Exact 16-trade workflow sort for both view table & edit mode table
+    const normalizeDetailedItems = (items, payloadObj) => {
+      const list = (items || []).map(it => ({ ...it }));
+      const summaryAll = [
+        ...(Array.isArray(payloadObj?.chatSummary) ? payloadObj.chatSummary : []),
+        String(payloadObj?.summary || '')
+      ].join(' ');
+      const fullBathMatches = summaryAll.match(/올수리/g);
+      const hasBathFull = /욕실[^\n]*올수리|거실욕실\s*:\s*올수리|안방욕실\s*:\s*올수리/.test(summaryAll);
+      const fullBathCnt = hasBathFull ? Math.max(1, Math.min(3, (summaryAll.match(/(?:거실|안방|공용)?욕실\s*:\s*올수리/g) || []).length || 1)) : 0;
+
+      // (a) Remap pure 현관 중문 in 창호공사 -> 500 목공사
+      list.forEach(it => {
+        const cn = String(it.catName || '');
+        const sp = String(it.spec || '');
+        if ((cn.includes('창호') || cn.includes('샷시')) && sp.includes('중문') && !sp.includes('샷시') && !sp.includes('터닝')) {
+          it.catCode = '500';
+          it.catName = '목공사';
+          if (String(it.name || '').includes('창호')) {
+            it.name = String(it.name).replace(/외부·내부 샷시·중문 창호 자재/, '현관 중문 제작 자재')
+              .replace(/창호 철거·설치·코킹 인건비/, '현관 중문 설치 인건비')
+              .replace(/사다리차·양중·운반 경비/, '현관 중문 운반·양중 경비');
+          }
+        }
+      });
+
+      // (b) Split legacy combined 철거·설비 into 100 철거공사 + 200 설비공사
+      const combinedDemo = list.filter(it => String(it.catName || '').includes('철거') && String(it.catName || '').includes('설비'));
+      const nonCombined = list.filter(it => !(String(it.catName || '').includes('철거') && String(it.catName || '').includes('설비')));
+      if (combinedDemo.length > 0) {
+        const combTotal = combinedDemo.reduce((s, it) => s + (Number(it.material) || 0) + (Number(it.labor) || 0) + (Number(it.expense) || 0), 0);
+        const origSpec = String(combinedDemo[0].spec || '');
+        const parts = origSpec.split('+').map(s => s.trim()).filter(Boolean);
+        const equipParts = parts.filter(pt => /DM-0[789]|배관|보일러|분배기|질소|가스/.test(pt));
+        const demoParts = parts.filter(pt => !/DM-0[789]|배관|보일러|분배기|질소|가스/.test(pt));
+        if (hasBathFull && !demoParts.some(pt => pt.includes('욕실') && pt.includes('철거'))) {
+          demoParts.push(`욕실 기존 타일·도기·천장 올철거(${fullBathCnt}개소)`);
+        }
+        let equipEst = 0;
+        equipParts.forEach(pt => {
+          if (pt.includes('DM-07') || pt.includes('도시가스')) equipEst += 80000;
+          else if (pt.includes('DM-09') || pt.includes('에어컨')) equipEst += 180000;
+          else if (pt.includes('DM-08') || pt.includes('보일러 교체')) equipEst += 950000;
+          else if (pt.includes('분배기')) equipEst += 350000;
+          else if (pt.includes('난방배관')) equipEst += Math.round(combTotal * 0.45);
+          else if (pt.includes('욕실')) equipEst += 450000;
+          else equipEst += 150000;
+        });
+        if (equipParts.length > 0 && equipEst > 0 && equipEst < combTotal) {
+          const demoAmt = combTotal - equipEst;
+          const dMat = Math.round(demoAmt * 0.10 / 1000) * 1000;
+          const dLab = Math.round(demoAmt * 0.64 / 1000) * 1000;
+          const dExp = demoAmt - dMat - dLab;
+          const dSpec = demoParts.length ? demoParts.join(' + ') : '기본 철거·보양';
+          nonCombined.push(
+            { catCode: '100', catName: '철거공사', itemCode: '101', name: '철거 소모품·보양 자재', spec: dSpec, material: dMat, labor: 0, expense: 0 },
+            { catCode: '100', catName: '철거공사', itemCode: '102', name: '철거 인력·장비 시공 노무비', spec: dSpec, material: 0, labor: dLab, expense: 0 },
+            { catCode: '100', catName: '철거공사', itemCode: '103', name: '폐기물 반출·처리 경비', spec: dSpec, material: 0, labor: 0, expense: dExp }
+          );
+          const eMat = Math.round(equipEst * 0.35 / 1000) * 1000;
+          const eLab = Math.round(equipEst * 0.50 / 1000) * 1000;
+          const eExp = equipEst - eMat - eLab;
+          const eSpec = equipParts.join(' + ');
+          nonCombined.push(
+            { catCode: '200', catName: '설비공사', itemCode: '201', name: '설비 배관·부속·점검 자재', spec: eSpec, material: eMat, labor: 0, expense: 0 },
+            { catCode: '200', catName: '설비공사', itemCode: '202', name: '설비·배관 시공 인건비', spec: eSpec, material: 0, labor: eLab, expense: 0 },
+            { catCode: '200', catName: '설비공사', itemCode: '203', name: '배관 장비·압력 점검 경비', spec: eSpec, material: 0, labor: 0, expense: eExp }
+          );
+        } else {
+          combinedDemo.forEach(it => {
+            it.catCode = '100';
+            it.catName = '철거공사';
+            if (hasBathFull && !String(it.spec || '').includes('욕실')) {
+              it.spec = (it.spec ? it.spec + ' + ' : '') + `욕실 기존 타일·도기·천장 올철거(${fullBathCnt}개소)`;
+            }
+            nonCombined.push(it);
+          });
+        }
+      }
+
+      // (c) Move 방수공사 from 1600 기타공사 -> 100 철거공사 if legacy 기타공사 includes '방수'
+      const etcRows = nonCombined.filter(it => getWorkflowCode(it.catCode, it.catName) === '1600');
+      const etcHasWp = etcRows.some(it => String(it.spec || '').includes('방수'));
+      const demoAlreadyHasWp = nonCombined.some(it => getWorkflowCode(it.catCode, it.catName) === '100' && (String(it.name || '').includes('방수') || String(it.spec || '').includes('방수')));
+      if (etcHasWp && !demoAlreadyHasWp && fullBathCnt > 0) {
+        const etcTotal = etcRows.reduce((s, it) => s + (Number(it.material) || 0) + (Number(it.labor) || 0) + (Number(it.expense) || 0), 0);
+        const wpAmt = fullBathCnt * 320000;
+        if (etcTotal > wpAmt) {
+          const ratio = (etcTotal - wpAmt) / etcTotal;
+          let remaining = etcTotal - wpAmt;
+          etcRows.forEach((it, idx) => {
+            it.spec = '폐기물 반출·현장 보양·준공청소';
+            const oldSum = (Number(it.material) || 0) + (Number(it.labor) || 0) + (Number(it.expense) || 0);
+            const newSum = idx === etcRows.length - 1 ? remaining : Math.round((oldSum * ratio) / 1000) * 1000;
+            remaining -= newSum;
+            if ((Number(it.material) || 0) > 0) { it.material = newSum; it.labor = 0; it.expense = 0; }
+            else if ((Number(it.labor) || 0) > 0) { it.material = 0; it.labor = newSum; it.expense = 0; }
+            else { it.material = 0; it.labor = 0; it.expense = newSum; }
+          });
+          const wpMat = Math.round(wpAmt * 0.35 / 1000) * 1000;
+          const wpLab = wpAmt - wpMat;
+          nonCombined.push({
+            catCode: '100',
+            catName: '철거공사',
+            itemCode: '104',
+            name: `욕실 1·2차 방수공사 (액체·도막방수·담수 테스트, ${fullBathCnt}개소)`,
+            spec: `욕실 올철거 후 1차 액체방수 + 2차 도막방수·담수 테스트 (${fullBathCnt}개소)`,
+            material: wpMat,
+            labor: wpLab,
+            expense: 0
+          });
+        }
+      }
+
+      // (d) Assign canonical workflow catCode + sort in 16-trade construction workflow order + clean itemCode
+      const norm = nonCombined.map(it => {
+        const wfCode = getWorkflowCode(it.catCode, it.catName);
+        return { ...it, catCode: wfCode };
+      });
+      norm.sort((a, b) => Number(a.catCode || 9999) - Number(b.catCode || 9999));
+      const seqCounter = {};
+      return norm.map(it => {
+        const base = Number(it.catCode) || 1600;
+        seqCounter[base] = (seqCounter[base] || 0) + 1;
+        return { ...it, itemCode: String(base + seqCounter[base]) };
+      });
+    };
+
+    const detailedItems = normalizeDetailedItems(rawDetailedItems, p);
 
     const marginRate = p.marginRate !== undefined ? Number(p.marginRate) : 0.07;
     const includeVat = p.includeVat !== undefined ? !!p.includeVat : true;
@@ -501,7 +635,7 @@ export default async function handler(req, res) {
         <div style="font-weight:800;color:#065f46;margin-bottom:5px;">📞 오픈챗·통화 추가 접수 내역 (${extraConsultNotes.length}건)</div>
         <ul style="margin:0;padding-left:18px;line-height:1.6;color:#1e293b;">${extraConsultNotes.map(n => `<li><strong style="color:${n.isPublic === false ? '#92400e' : '#065f46'};">[${n.isPublic === false ? '내부·AI전용' : '고객표시'}]</strong> ${esc(n.text)} <span style="font-size:11px;color:#64748b;">(${esc(n.createdAt || '')})</span></li>`).join('')}</ul>
       </div>` : ''}
-      <details style="background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:9px 12px;margin-bottom:8px;">
+      <details open style="background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:9px 12px;margin-bottom:8px;">
         <summary style="cursor:pointer;font-weight:800;font-size:12.5px;color:#475569;">📋 상담 단계별 선택 이력 펼치기 (${chatSummary.length}건)</summary>
         <ul style="margin:8px 0 0;padding-left:18px;font-size:12.5px;line-height:1.6;color:#292524;">${chatHtml}</ul>
       </details>
@@ -620,8 +754,8 @@ export default async function handler(req, res) {
       ${!isAdminView && publicExtraNotesHtml ? `<div style="margin-top:12px;">${publicExtraNotesHtml}</div>` : ''}
     </div>
 
-    ${adminBriefingHtml}
 
+    ${adminBriefingHtml}
     <div class="sec">
       <h2>2. 공종별 상세 내역서 <span style="font-size:11.5px;font-weight:600;color:#78716c;">(실제 현장 시공 순서 정렬)</span></h2>
       <div style="overflow-x:auto;">
@@ -722,6 +856,10 @@ export default async function handler(req, res) {
         <span style="font-weight:700;color:#475569;">평</span>
         <button type="button" id="btn-rescale-pyeong" class="btn" style="background:#4f46e5;color:#fff;padding:6px 12px;font-size:11.5px;">📐 평수 비율 재계산</button>
       </div>
+      <details open style="background:#fff;border:1px solid #c7d2fe;border-radius:10px;padding:8px 12px;margin-bottom:10px;">
+        <summary style="cursor:pointer;font-weight:800;font-size:12px;color:#3730a3;">📋 상담내용 정리 보면서 수정하기 (${chatSummary.length}건)</summary>
+        <ul style="margin:6px 0 0;padding-left:18px;font-size:11.5px;line-height:1.55;color:#334155;">${chatHtml}</ul>
+      </details>
       <div style="overflow-x:auto;background:#fff;border:1px solid #c7d2fe;border-radius:10px;">
         <table id="ed-table" style="width:100%;font-size:11.5px;">
           <thead>

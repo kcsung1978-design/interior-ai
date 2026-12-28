@@ -152,6 +152,31 @@ export default async function handler(req, res) {
     }
   }
 
+  // v112: Update lead address (현장명) directly from Admin Tab 1 & sync with report
+  if (action === 'update_lead_address') {
+    try {
+      const targetId = Number(req.body?.leadId);
+      const newAddress = String(req.body?.address || '').trim().slice(0, 120);
+      if (!targetId || !newAddress) return res.status(400).json({ error: 'leadId and address are required' });
+      if (supabase) {
+        const { data: row } = await supabase.from('consult_logs').select('id, raw_payload, summary').eq('id', targetId).single();
+        const prevPayload = (row && row.raw_payload && typeof row.raw_payload === 'object') ? row.raw_payload : {};
+        const nextPayload = { ...prevPayload, address: newAddress, adminUpdatedAt: new Date().toISOString() };
+        const nextSummary = row && row.summary
+          ? String(row.summary).replace(/(현장주소\s*:\s*)([^\n]+)/, `$1${newAddress}`)
+          : undefined;
+        const upd = { address: newAddress, raw_payload: nextPayload };
+        if (nextSummary !== undefined) upd.summary = nextSummary;
+        const { error: uErr } = await supabase.from('consult_logs').update(upd).eq('id', targetId);
+        if (uErr) return res.status(500).json({ error: '현장명 저장 실패', detail: uErr.message });
+      }
+      return res.status(200).json({ ok: true, leadId: targetId, address: newAddress });
+    } catch (err) {
+      console.error('update_lead_address error:', err);
+      return res.status(500).json({ error: '현장명 수정 실패', detail: String(err) });
+    }
+  }
+
   // v111: Delete a single consult log by ID
   if (action === 'delete_consult_log') {
     try {
