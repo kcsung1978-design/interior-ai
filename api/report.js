@@ -435,9 +435,9 @@ export default async function handler(req, res) {
       }
 
       // (c) Move 방수공사 from 1600 기타공사 -> 100 철거공사 if legacy 기타공사 includes '방수'
-      const etcRows = nonCombined.filter(it => getWorkflowCode(it.catCode, it.catName) === '1600');
+      const etcRows = nonCombined.filter(it => getWorkflowCodeByName(it.catName, it.catCode) === '1600');
       const etcHasWp = etcRows.some(it => String(it.spec || '').includes('방수'));
-      const demoAlreadyHasWp = nonCombined.some(it => getWorkflowCode(it.catCode, it.catName) === '100' && (String(it.name || '').includes('방수') || String(it.spec || '').includes('방수')));
+      const demoAlreadyHasWp = nonCombined.some(it => getWorkflowCodeByName(it.catName, it.catCode) === '100' && (String(it.name || '').includes('방수') || String(it.spec || '').includes('방수')));
       if (etcHasWp && !demoAlreadyHasWp && fullBathCnt > 0) {
         const etcTotal = etcRows.reduce((s, it) => s + (Number(it.material) || 0) + (Number(it.labor) || 0) + (Number(it.expense) || 0), 0);
         const wpAmt = fullBathCnt * 320000;
@@ -470,7 +470,7 @@ export default async function handler(req, res) {
 
       // (d) Assign canonical workflow catCode + sort in 16-trade construction workflow order + clean itemCode
       const norm = nonCombined.map(it => {
-        const wfCode = getWorkflowCode(it.catCode, it.catName);
+        const wfCode = getWorkflowCodeByName(it.catName, it.catCode);
         return { ...it, catCode: wfCode };
       });
       norm.sort((a, b) => Number(a.catCode || 9999) - Number(b.catCode || 9999));
