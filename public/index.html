@@ -11364,6 +11364,7 @@
           </div>
         </div>
         <div class="flex flex-wrap items-center gap-1.5">
+          <button type="button" id="v119-btn-open-item-picker" class="rounded-lg bg-indigo-600 px-3 py-1.5 text-[11px] font-extrabold text-white hover:bg-indigo-700">📦 + 공종별 항목 추가</button>
           <button type="button" id="v69-btn-print-quote" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-800 hover:bg-slate-100">🖨️ 인쇄·PDF</button>
           <button type="button" id="v68-btn-xlsx" class="rounded-lg bg-emerald-600 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-emerald-700">📥 8시트 엑셀(.xlsx)</button>
           <button type="button" id="v68-btn-goto-po" class="rounded-lg bg-slate-900 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-slate-800">📦 자재 발주서</button>
@@ -11471,7 +11472,9 @@
                     <td class="px-2 py-1 text-center">${esc(it.u)}</td>
                     <td class="px-2 py-1 text-right"><input type="number" step="0.1" min="0" ${customRowKey ? `data-cq-tr="${esc(customTradeCode)}" data-cq-key="${esc(customRowKey)}"` : `data-q-ov="${esc(it.c)}"`} value="${qty}" class="w-16 rounded border ${qty > 0 ? 'border-slate-300 bg-white font-bold text-slate-900' : 'border-slate-200 bg-slate-50 text-slate-400'} px-1.5 py-0.5 text-right text-[11px]"></td>
                     ${mode === 'exec'
-                      ? `<td class="px-2 py-1 text-right">${ma ? ma.toLocaleString() : '<span class="text-slate-300">—</span>'}</td><td class="px-2 py-1 text-right">${la ? la.toLocaleString() : '<span class="text-slate-300">—</span>'}</td><td class="px-2 py-1 text-right ${ea ? 'text-amber-700 font-semibold' : 'text-slate-300'}">${ea ? ea.toLocaleString() : '—'}</td><td class="px-2 py-1 text-right font-bold">${itemTot.toLocaleString()}</td>`
+                      ? (customRowKey
+                        ? `<td class="px-2 py-1 text-right">${ma ? `<input type="number" step="10000" min="0" data-cu-tr="${esc(customTradeCode)}" data-cu-key="${esc(customRowKey)}" value="${p.mat}" class="w-24 rounded border border-slate-300 bg-white px-1.5 py-0.5 text-right text-[11px] font-semibold text-slate-800 tabular-nums" title="단가 수정">` : '<span class="text-slate-300">—</span>'}</td><td class="px-2 py-1 text-right">${la ? `<input type="number" step="10000" min="0" data-cu-tr="${esc(customTradeCode)}" data-cu-key="${esc(customRowKey)}" value="${p.lab}" class="w-24 rounded border border-slate-300 bg-white px-1.5 py-0.5 text-right text-[11px] font-semibold text-slate-800 tabular-nums" title="단가 수정">` : '<span class="text-slate-300">—</span>'}</td><td class="px-2 py-1 text-right">${ea ? `<input type="number" step="10000" min="0" data-cu-tr="${esc(customTradeCode)}" data-cu-key="${esc(customRowKey)}" value="${p.exp}" class="w-24 rounded border border-amber-300 bg-white px-1.5 py-0.5 text-right text-[11px] font-semibold text-amber-800 tabular-nums" title="단가 수정">` : '<span class="text-slate-300">—</span>'}</td><td class="px-2 py-1 text-right font-bold">${itemTot.toLocaleString()}</td>`
+                        : `<td class="px-2 py-1 text-right">${ma ? ma.toLocaleString() : '<span class="text-slate-300">—</span>'}</td><td class="px-2 py-1 text-right">${la ? la.toLocaleString() : '<span class="text-slate-300">—</span>'}</td><td class="px-2 py-1 text-right ${ea ? 'text-amber-700 font-semibold' : 'text-slate-300'}">${ea ? ea.toLocaleString() : '—'}</td><td class="px-2 py-1 text-right font-bold">${itemTot.toLocaleString()}</td>`)
                       : `<td class="px-2 py-1 text-right">${(p.mat + p.lab + (p.exp || 0)).toLocaleString()}</td><td class="px-2 py-1 text-right font-bold">${itemTot.toLocaleString()}</td>`}
                   </tr>
                 `).join('')}
@@ -11557,6 +11560,18 @@
         saveErpLocal(); renderBudgetTab();
       });
     });
+    function recalcCustomSiteTotalsV119() {
+      if (!Array.isArray(sv.customTrades)) return;
+      let directSumAll = 0;
+      sv.customTrades.forEach(tr => {
+        const dSum = (tr.rows || []).reduce((s, r) => s + Math.round((Number(r.execQty) || 0) * (Number(r.execUnit) || 0)), 0);
+        tr.contractAmt = Math.round(dSum * (1 + marginRate));
+        directSumAll += dSum;
+      });
+      if (sv.contract && !sv.contract.isSigned) {
+        sv.contract.contractAmount = Math.round(directSumAll * (1 + marginRate));
+      }
+    }
     el.querySelectorAll('[data-cq-key]').forEach(inp => {
       inp.addEventListener('change', () => {
         const tc = inp.dataset.cqTr, rk = inp.dataset.cqKey;
@@ -11564,12 +11579,33 @@
         const row = tr && (tr.rows || []).find(r => r && r.key === rk);
         if (row) {
           row.execQty = Math.max(0, Number(inp.value) || 0);
+          recalcCustomSiteTotalsV119();
           saveErpLocal();
           renderBudgetTab();
           renderPoTab();
           renderSettlementTab();
         }
       });
+    });
+    el.querySelectorAll('[data-cu-key]').forEach(inp => {
+      inp.addEventListener('change', () => {
+        const tc = inp.dataset.cuTr, rk = inp.dataset.cuKey;
+        const tr = (sv.customTrades || []).find(t => t && t.code === tc);
+        const row = tr && (tr.rows || []).find(r => r && r.key === rk);
+        if (row) {
+          row.execUnit = Math.max(0, Math.round(Number(inp.value) || 0));
+          recalcCustomSiteTotalsV119();
+          saveErpLocal();
+          renderBudgetTab();
+          renderPoTab();
+          renderSettlementTab();
+        }
+      });
+    });
+    el.querySelector('#v119-btn-open-item-picker')?.addEventListener('click', () => {
+      if (typeof window.__openErpTab3ItemPickerV119 === 'function') {
+        window.__openErpTab3ItemPickerV119(sv, marginRate, tradeBlocks, recalcCustomSiteTotalsV119);
+      }
     });
     el.querySelectorAll('[data-q-ov]').forEach(inp => {
       inp.addEventListener('change', () => {
@@ -15352,5 +15388,345 @@
   })();
   </script>
 
+
+<script>
+(function() {
+  const V119_ERP_CATALOG = [
+    { code: '100', name: '철거공사', items: [
+      { name: '기본 아파트 전체 철거', spec: '마루·싱크·가구·문틀·몰딩·욕실', unit: '평', defQty: 24, unitPrice: 92000, rowType: 'item' },
+      { name: '마루 철거 바닥 샌딩·평탄화(DM-06)', spec: '강마루·온돌마루 본드 제거 기계 샌딩·단차 보정', unit: '평', defQty: 24, unitPrice: 30000, rowType: 'item' },
+      { name: '욕실 1·2차 방수공사', spec: '액체방수 + 도막방수 (개소당)', unit: '개소', defQty: 1, unitPrice: 240000, rowType: 'item' },
+      { name: '상가 칸막이·천정 철거', spec: '기존 칸막이·경량천정 철거', unit: '식', defQty: 1, unitPrice: 2500000, rowType: 'item' }
+    ]},
+    { code: '200', name: '설비공사', items: [
+      { name: '욕실 수도·배수 배관 교체', spec: 'PB관 매립 신설·방수 연동', unit: '개소', defQty: 1, unitPrice: 495000, rowType: 'item' },
+      { name: '구축 전체 난방배관 교체', spec: 'XL 배관 + 방통 미장', unit: '평', defQty: 24, unitPrice: 174000, rowType: 'item' },
+      { name: '보일러 분배기 교체', spec: '황동/스텐 분배기 + 에어빼기', unit: '식', defQty: 1, unitPrice: 360000, rowType: 'item' },
+      { name: '노후 콘덴싱 가스보일러 교체', spec: '본체 교체·배관 연결·시운전', unit: '대', defQty: 1, unitPrice: 1150000, rowType: 'mat' },
+      { name: '에어컨 매립배관 질소 브로잉·기밀 점검', spec: '2개소 기준 세척·누설 점검', unit: '식', defQty: 1, unitPrice: 200000, rowType: 'item' },
+      { name: '시스템에어컨 선배관·드레인 배관', spec: '코어타공·응축수 드레인 유도', unit: '식', defQty: 1, unitPrice: 455000, rowType: 'item' },
+      { name: '도시가스 배관 철거·폐전', spec: '인덕션 전환 시 가스배관 정리', unit: '식', defQty: 1, unitPrice: 80000, rowType: 'item' }
+    ]},
+    { code: '300', name: '창호공사', items: [
+      { name: '거실 샷시', spec: 'KCC 뉴프라임/LX 베스트 24T 로이', unit: '식', defQty: 1, unitPrice: 3570000, rowType: 'mat' },
+      { name: '안방 샷시', spec: '이중창 24T 로이·자동핸들', unit: '식', defQty: 1, unitPrice: 2440000, rowType: 'mat' },
+      { name: '작은방 샷시', spec: '이중창 22T 로이복층유리', unit: '식', defQty: 1, unitPrice: 1975000, rowType: 'mat' },
+      { name: '주방·다용도실 샷시', spec: '외창 + 터닝도어(선택)', unit: '식', defQty: 1, unitPrice: 1785000, rowType: 'mat' },
+      { name: '외부 창호 코킹 보수', spec: '외부 방수 실리콘 재시공', unit: 'M', defQty: 20, unitPrice: 11500, rowType: 'item' }
+    ]},
+    { code: '400', name: '확장공사', items: [
+      { name: '거실 확장', spec: '난방배관·아이소핑크 100T 단열·미장', unit: '식', defQty: 1, unitPrice: 3370000, rowType: 'item' },
+      { name: '안방 확장', spec: '난방배관·벽/천장 단열·미장', unit: '식', defQty: 1, unitPrice: 2155000, rowType: 'item' },
+      { name: '작은방 확장', spec: '난방배관·단열 보강·바닥 미장', unit: '식', defQty: 1, unitPrice: 1710000, rowType: 'item' },
+      { name: '결로방지 벽체 단열보강', spec: '이보드 23T·단열몰탈', unit: '㎡', defQty: 10, unitPrice: 63000, rowType: 'item' }
+    ]},
+    { code: '500', name: '목공사', items: [
+      { name: '목문 ABS 도어·문틀', spec: '영림·예림 9mm 문선', unit: '조', defQty: 1, unitPrice: 390000, rowType: 'mat' },
+      { name: '현관 중문', spec: '초슬림 3연동/원슬라이딩·강화유리', unit: '식', defQty: 1, unitPrice: 1260000, rowType: 'mat' },
+      { name: '천정 몰딩 (평몰딩)', spec: '미니 평몰딩 MDF/PS', unit: 'M', defQty: 40, unitPrice: 9000, rowType: 'mat' },
+      { name: '걸레받이', spec: '4~6cm 슬림 MDF/PS', unit: 'M', defQty: 40, unitPrice: 9000, rowType: 'mat' },
+      { name: '에어컨 단내림 목공', spec: '석고 2P + 소송각재 박스', unit: '개소', defQty: 1, unitPrice: 204000, rowType: 'item' },
+      { name: '커튼박스 간접등 목공', spec: '거실·안방 간접등 목공', unit: 'M', defQty: 10, unitPrice: 40000, rowType: 'item' },
+      { name: '아트월 알판 목공', spec: 'MDF 9~12T 분할·메지 시공', unit: '식', defQty: 1, unitPrice: 610000, rowType: 'item' },
+      { name: 'TV 반매립 벽체 목공', spec: '합판 12T 보강·셋톱 매립', unit: '식', defQty: 1, unitPrice: 510000, rowType: 'item' },
+      { name: '무몰딩·마이너스 몰딩 (특화)', spec: '석고 2P 평탄화 + 마이너스 마감', unit: '식', defQty: 1, unitPrice: 855000, rowType: 'item' },
+      { name: '히든도어·무문선 (특화)', spec: '숨김 경첩 + 무문선 프레임', unit: '식', defQty: 1, unitPrice: 1430000, rowType: 'mat' },
+      { name: '우물천장·등박스 목공', spec: '거실 천장 보강·간접등 박스', unit: '식', defQty: 1, unitPrice: 415000, rowType: 'item' }
+    ]},
+    { code: '600', name: '전기공사', items: [
+      { name: '인덕션 전용선 (4sq·30A)', spec: '분전함 직결 + 누전차단기', unit: '식', defQty: 1, unitPrice: 270000, rowType: 'item' },
+      { name: '노후 분전반(두꺼비집) 교체', spec: 'LS/현대 메인+분기 차단기 일괄', unit: '식', defQty: 1, unitPrice: 290000, rowType: 'item' },
+      { name: '간접등 전기 배선·스위치 연동', spec: '신발장·욕실장·커튼박스 간접배선', unit: '개소', defQty: 1, unitPrice: 84000, rowType: 'item' },
+      { name: '우물천장 T5 간접등 배선', spec: '루프 배선 + 전용 스위치 분리', unit: '식', defQty: 1, unitPrice: 189000, rowType: 'item' },
+      { name: '전체 스위치·콘센트 기구 교체', spec: '르그랑·나노 무광 스위치', unit: '평', defQty: 24, unitPrice: 15000, rowType: 'mat' },
+      { name: '콘크리트 벽면 콘센트 까대기', spec: '콘크리트 컷팅·매립박스 증설', unit: '개소', defQty: 1, unitPrice: 120000, rowType: 'item' }
+    ]},
+    { code: '700', name: '조명공사', items: [
+      { name: '기본 전체 LED 조명·다운라이트', spec: '거실·방·주방등 + 3인치 COB 매입', unit: '평', defQty: 24, unitPrice: 39000, rowType: 'mat' },
+      { name: '간접등 기구 T5/LED바·안정기', spec: '고연색 T5/LED바 + SMPS', unit: '개소', defQty: 1, unitPrice: 81000, rowType: 'mat' },
+      { name: '라인조명 (특화)', spec: '매립 알루미늄 프로파일 + LED', unit: '식', defQty: 1, unitPrice: 935000, rowType: 'mat' },
+      { name: '실링팬 설치 (특화)', spec: 'BLDC 저소음 + 천장 보강·스위치', unit: '식', defQty: 1, unitPrice: 440000, rowType: 'mat' }
+    ]},
+    { code: '800', name: '타일공사', items: [
+      { name: '욕실 올수리 타일', spec: '600각 포세린·방수 2회', unit: '개소', defQty: 1, unitPrice: 1890000, rowType: 'item' },
+      { name: '욕실 졸리컷(면치기) 마감', spec: '45도 정밀 면치기 + 에폭시 보강', unit: '개소', defQty: 1, unitPrice: 302000, rowType: 'item' },
+      { name: '포세린 아트월 (특화)', spec: '600×1200 대형 포세린 TV면', unit: '식', defQty: 1, unitPrice: 1260000, rowType: 'mat' },
+      { name: '주방 벽 타일 (미드웨이)', spec: '300×600 도기질/모자이크 타일', unit: '㎡', defQty: 5, unitPrice: 92000, rowType: 'item' },
+      { name: '현관 바닥 타일', spec: '600각 무광 포세린 압착시공', unit: '㎡', defQty: 3, unitPrice: 121000, rowType: 'item' },
+      { name: '발코니 바닥 타일', spec: '300각 논슬립 자기질', unit: '㎡', defQty: 10, unitPrice: 70000, rowType: 'item' },
+      { name: '욕실·현관 폴리우레아 줄눈', spec: '욕실 2 + 현관 + 실리콘 오염방지', unit: '식', defQty: 1, unitPrice: 385000, rowType: 'item' },
+      { name: '욕실·현관 케라폭시 줄눈', spec: '욕실 2 + 현관 에폭시 프리미엄', unit: '식', defQty: 1, unitPrice: 840000, rowType: 'item' },
+      { name: '현관 디딤석 대리석', spec: '인조/천연 대리석 가공·시공', unit: '식', defQty: 1, unitPrice: 245000, rowType: 'mat' }
+    ]},
+    { code: '900', name: '도기공사', items: [
+      { name: '도기 세트 (양변기·세면기)', spec: '대림·아메리칸 치마형 양변기+세면기', unit: '조', defQty: 1, unitPrice: 790000, rowType: 'mat' },
+      { name: '욕실 SMC 돔천정', spec: 'SMC 돔천정 + 450×450 점검구', unit: '개소', defQty: 1, unitPrice: 390000, rowType: 'mat' },
+      { name: '욕실 젠다이 상판 대리석', spec: '하이막스·천연대리석 가공·시공', unit: '개소', defQty: 1, unitPrice: 184000, rowType: 'mat' }
+    ]},
+    { code: '1000', name: '수전공사', items: [
+      { name: '욕실 올수리 수전·악세사리', spec: '무광 니켈 수전·장·힘펠 환풍기', unit: '개소', defQty: 1, unitPrice: 1340000, rowType: 'mat' },
+      { name: '강화유리 샤워파티션', spec: '10T 투명/브론즈 강화유리', unit: '개소', defQty: 1, unitPrice: 440000, rowType: 'mat' },
+      { name: '욕실 복합환풍기 (힘펠 휴젠뜨)', spec: '타공·전동댐퍼·상시전원 배선 포함', unit: '개소', defQty: 1, unitPrice: 579000, rowType: 'mat' }
+    ]},
+    { code: '1100', name: '도장공사', items: [
+      { name: '베란다 바이오세라믹 탄성코트', spec: '밑작업·실리콘 보수·3개소 기준', unit: '식', defQty: 1, unitPrice: 575000, rowType: 'item' },
+      { name: '발코니 일반 수성페인트 도장', spec: '친환경 수성 2회 도장', unit: '식', defQty: 1, unitPrice: 345000, rowType: 'item' }
+    ]},
+    { code: '1200', name: '필름공사', items: [
+      { name: '일반 인테리어 필름', spec: 'LX 베니프·현대 보닥·영림 일반', unit: 'M', defQty: 40, unitPrice: 27500, rowType: 'item' },
+      { name: '방염 인테리어 필름', spec: '방염 인증 필름 (특수·상가)', unit: 'M', defQty: 20, unitPrice: 36000, rowType: 'item' }
+    ]},
+    { code: '1300', name: '도배공사', items: [
+      { name: '전체 실크 도배', spec: 'LX 베스띠·테라피·부직포 초배', unit: '평', defQty: 24, unitPrice: 109000, rowType: 'item' },
+      { name: '공용 실크 + 방 합지', spec: '거실·주방 실크 + 침실 합지', unit: '평', defQty: 24, unitPrice: 79000, rowType: 'item' },
+      { name: '전체 광폭합지', spec: 'LX 휘앙세/신한 아이리스', unit: '평', defQty: 24, unitPrice: 56000, rowType: 'item' },
+      { name: '프리미엄 실크 (디아망)', spec: 'LX 디아망·고급 초배', unit: '평', defQty: 24, unitPrice: 137000, rowType: 'item' }
+    ]},
+    { code: '1400', name: '바닥공사', items: [
+      { name: '친환경 강마루', spec: '동화 나투스진·구정 광폭 125~143mm', unit: '평', defQty: 24, unitPrice: 118000, rowType: 'mat' },
+      { name: '강화마루', spec: '클릭형 무접착·PE 방습매트', unit: '평', defQty: 24, unitPrice: 82000, rowType: 'mat' },
+      { name: '장판 2.2T', spec: 'LX 자연애/KCC 숲·용접마감', unit: '평', defQty: 24, unitPrice: 44000, rowType: 'mat' },
+      { name: '장판 3.2T', spec: 'LX 지아소리잠/KCC 휴가온', unit: '평', defQty: 24, unitPrice: 76000, rowType: 'mat' },
+      { name: '포세린 타일 바닥', spec: '600각 무광 포세린·압착시공', unit: '평', defQty: 24, unitPrice: 220000, rowType: 'mat' },
+      { name: '원목마루', spec: '천연 무늬목 2~3mm 단판', unit: '평', defQty: 24, unitPrice: 279000, rowType: 'mat' }
+    ]},
+    { code: '1500', name: '가구공사', items: [
+      { name: '기본 싱크대 (상·하부장)', spec: 'E0 PET + 하이막스 인조대리석', unit: 'M', defQty: 3.2, unitPrice: 950000, rowType: 'mat' },
+      { name: '붙박이장', spec: '한솔·동화 E0 PET 무광·댐핑 경첩', unit: '자', defQty: 10, unitPrice: 190000, rowType: 'mat' },
+      { name: '냉장고장·키큰장', spec: 'E0 PET 맞춤 수납장', unit: '자', defQty: 4, unitPrice: 202000, rowType: 'mat' },
+      { name: '현관 신발장', spec: '띄움시공·하부 간접등·거울도어', unit: '자', defQty: 5, unitPrice: 177000, rowType: 'mat' },
+      { name: '대면형 아일랜드 주방 (특화)', spec: '인조대리석/스톤·매립콘센트', unit: '식', defQty: 1, unitPrice: 1810000, rowType: 'mat' },
+      { name: '로봇청소기 직배수장 (급·배수 포함)', spec: '하부장 제작·급배수 분기·콘센트', unit: '식', defQty: 1, unitPrice: 360000, rowType: 'mat' },
+      { name: '빌트인 후드 설치', spec: '침니/히든 후드', unit: '대', defQty: 1, unitPrice: 269000, rowType: 'mat' },
+      { name: '인덕션·가스쿡탑 설치', spec: '빌트인 타공·연결', unit: '대', defQty: 1, unitPrice: 259000, rowType: 'mat' },
+      { name: '식기세척기 하부장 리폼(GG-09)', spec: '600mm 빌트인 절단 리폼·급배수 분기', unit: '식', defQty: 1, unitPrice: 180000, rowType: 'mat' }
+    ]},
+    { code: '1600', name: '기타공사', items: [
+      { name: '승강기·공용부·바닥 보양', spec: '플라베니아·합판·바닥 보호', unit: '식', defQty: 1, unitPrice: 365000, rowType: 'exp' },
+      { name: '폐기물 반출·처리비', spec: '2.5톤 반출·상차·처리 일괄', unit: '식', defQty: 1, unitPrice: 860000, rowType: 'exp' },
+      { name: '준공 입주청소', spec: '창틀·배수구·피톤치드 기본', unit: '평', defQty: 24, unitPrice: 15000, rowType: 'exp' }
+    ]}
+  ];
+
+  function escH(s) {
+    return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  window.__openErpTab3ItemPickerV119 = function(sv, marginRate, tradeBlocks, recalcCb) {
+    let modal = document.getElementById('v119-erp-item-picker-modal');
+    if (modal) modal.remove();
+
+    const livePy = Math.max(5, Number(sv?.pyeong) || 24);
+    let activeCode = '100';
+    const picked = new Map();
+
+    modal = document.createElement('div');
+    modal.id = 'v119-erp-item-picker-modal';
+    modal.className = 'fixed inset-0 z-[9999] flex items-center justify-center bg-slate-900/60 p-3';
+    modal.innerHTML = `
+      <div class="w-full max-w-2xl max-h-[86vh] flex flex-col overflow-hidden rounded-2xl bg-white shadow-2xl border border-slate-200">
+        <div class="flex items-center justify-between bg-indigo-950 px-4 py-3 text-white">
+          <div>
+            <div class="text-sm font-black">📦 실견적·실행예산 공종별 보유 항목 추가</div>
+            <div class="text-[11px] text-indigo-200">${escH(sv?.siteName || '현장')} (${livePy}평 기준 자동 연동 · 추가 후 수량·단가 자유 수정)</div>
+          </div>
+          <button type="button" id="v119-pk-close" class="rounded-lg bg-white/15 px-2.5 py-1 text-xs font-bold hover:bg-white/25">닫기 ✕</button>
+        </div>
+        <div id="v119-pk-tabs" class="flex flex-wrap gap-1.5 bg-slate-50 px-3.5 py-2.5 border-b border-slate-200"></div>
+        <div id="v119-pk-list" class="flex-1 overflow-y-auto p-3.5 space-y-2"></div>
+        <div class="border-t border-slate-200 bg-slate-50 px-3.5 py-2.5 flex flex-wrap items-center gap-2">
+          <span class="text-[11px] font-extrabold text-slate-600">직접 입력:</span>
+          <input type="text" id="v119-pk-cname" placeholder="단가표에 없는 항목명 직접 입력" class="flex-1 min-w-[140px] rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs" />
+          <input type="text" id="v119-pk-cunit" value="식" placeholder="단위" class="w-12 rounded-lg border border-slate-300 bg-white px-1.5 py-1 text-center text-xs" />
+          <input type="number" id="v119-pk-cqty" value="1" min="0.5" step="0.5" placeholder="수량" class="w-16 rounded-lg border border-slate-300 bg-white px-2 py-1 text-right text-xs" />
+          <input type="number" id="v119-pk-camt" placeholder="단가(원)" step="10000" min="0" class="w-24 rounded-lg border border-slate-300 bg-white px-2 py-1 text-right text-xs" />
+        </div>
+        <div class="flex items-center justify-between gap-2 border-t border-slate-200 bg-white px-4 py-3">
+          <div id="v119-pk-info" class="text-xs font-extrabold text-indigo-700">추가할 항목을 선택해 주세요</div>
+          <div class="flex items-center gap-2">
+            <button type="button" id="v119-pk-cancel" class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50">취소</button>
+            <button type="button" id="v119-pk-confirm" class="rounded-lg bg-indigo-600 px-4 py-1.5 text-xs font-black text-white hover:bg-indigo-700">선택 항목 추가</button>
+          </div>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(modal);
+
+    function updateInfo() {
+      const cname = (modal.querySelector('#v119-pk-cname')?.value || '').trim();
+      const cqty = Math.max(0.5, Number(modal.querySelector('#v119-pk-cqty')?.value) || 1);
+      const camt = Math.max(0, Math.round(Number(modal.querySelector('#v119-pk-camt')?.value) || 0));
+      let cnt = picked.size + (cname ? 1 : 0);
+      let sum = cname ? Math.round(cqty * camt) : 0;
+      picked.forEach(v => { sum += Math.round((v.item.unitPrice || 0) * (v.qty || 1)); });
+      const infoEl = modal.querySelector('#v119-pk-info');
+      if (infoEl) {
+        infoEl.textContent = cnt > 0
+          ? `선택 ${cnt}건 · 합계 ${sum.toLocaleString('ko-KR')}원 (추가 후 수량·단가 수정 가능)`
+          : '추가할 항목을 선택해 주세요';
+      }
+    }
+
+    function renderModal() {
+      const tabsEl = modal.querySelector('#v119-pk-tabs');
+      const listEl = modal.querySelector('#v119-pk-list');
+      tabsEl.innerHTML = V119_ERP_CATALOG.map(t => {
+        const active = t.code === activeCode;
+        return `<button type="button" data-pt="${t.code}" class="rounded-full border px-2.5 py-1 text-[11px] font-extrabold transition ${active ? 'border-indigo-600 bg-indigo-600 text-white' : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-100'}">${t.code} ${escH(t.name)}</button>`;
+      }).join('');
+      tabsEl.querySelectorAll('[data-pt]').forEach(b => {
+        b.addEventListener('click', () => { activeCode = b.dataset.pt; renderModal(); });
+      });
+
+      const cur = V119_ERP_CATALOG.find(t => t.code === activeCode) || V119_ERP_CATALOG[0];
+      listEl.innerHTML = cur.items.map((it, idx) => {
+        const k = cur.code + '::' + idx;
+        const p = picked.get(k);
+        const defQ = it.unit === '평' ? livePy : (it.defQty || 1);
+        const qty = p ? p.qty : defQ;
+        const sum = Math.round(it.unitPrice * qty);
+        return `
+          <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border p-2.5 ${p ? 'border-indigo-500 bg-indigo-50/70' : 'border-slate-200 bg-white'}">
+            <label class="flex flex-1 min-w-[200px] items-start gap-2 cursor-pointer">
+              <input type="checkbox" class="v119-pk-chk mt-0.5" data-pk="${k}" data-idx="${idx}" ${p ? 'checked' : ''} />
+              <div>
+                <div class="text-xs font-extrabold text-slate-900">${escH(it.name)}</div>
+                <div class="text-[10.5px] text-slate-500">${escH(it.spec)} · 단가 ${it.unitPrice.toLocaleString('ko-KR')}원/${escH(it.unit)}</div>
+              </div>
+            </label>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <input type="number" step="0.5" min="0.5" class="v119-pk-qty w-14 rounded-md border border-slate-300 bg-white px-1.5 py-0.5 text-right text-xs font-bold" data-pk="${k}" data-idx="${idx}" value="${qty}" />
+              <span class="text-[11px] text-slate-500">${escH(it.unit)}</span>
+              <span class="v119-pk-sub min-w-[78px] text-right text-xs font-black text-indigo-900">${sum.toLocaleString('ko-KR')}원</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      listEl.querySelectorAll('.v119-pk-chk').forEach(chk => {
+        chk.addEventListener('change', () => {
+          const k = chk.dataset.pk;
+          const it = cur.items[Number(chk.dataset.idx)];
+          const qInp = listEl.querySelector(`.v119-pk-qty[data-pk="${k}"]`);
+          const qty = Math.max(0.5, Number(qInp?.value) || (it.unit === '평' ? livePy : it.defQty) || 1);
+          if (chk.checked) picked.set(k, { catCode: cur.code, catName: cur.name, item: it, qty });
+          else picked.delete(k);
+          renderModal();
+        });
+      });
+      listEl.querySelectorAll('.v119-pk-qty').forEach(qInp => {
+        qInp.addEventListener('input', () => {
+          const k = qInp.dataset.pk;
+          const it = cur.items[Number(qInp.dataset.idx)];
+          const qty = Math.max(0.5, Number(qInp.value) || 1);
+          picked.set(k, { catCode: cur.code, catName: cur.name, item: it, qty });
+          const subEl = qInp.parentElement?.querySelector('.v119-pk-sub');
+          if (subEl) subEl.textContent = Math.round(it.unitPrice * qty).toLocaleString('ko-KR') + '원';
+          const chk = listEl.querySelector(`.v119-pk-chk[data-pk="${k}"]`);
+          if (chk) chk.checked = true;
+          updateInfo();
+        });
+      });
+      updateInfo();
+    }
+
+    const closeModal = () => modal.remove();
+    modal.querySelector('#v119-pk-close')?.addEventListener('click', closeModal);
+    modal.querySelector('#v119-pk-cancel')?.addEventListener('click', closeModal);
+    modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
+    modal.querySelector('#v119-pk-cname')?.addEventListener('input', updateInfo);
+    modal.querySelector('#v119-pk-cqty')?.addEventListener('input', updateInfo);
+    modal.querySelector('#v119-pk-camt')?.addEventListener('input', updateInfo);
+
+    modal.querySelector('#v119-pk-confirm')?.addEventListener('click', () => {
+      const toAdd = [];
+      picked.forEach(v => {
+        toAdd.push({
+          catCode: v.catCode,
+          catName: v.catName,
+          name: v.item.name + (v.item.spec ? ' (' + v.item.spec + ')' : ''),
+          unit: v.item.unit || '식',
+          qty: v.qty || 1,
+          unitPrice: Math.round(v.item.unitPrice || 0),
+          rowType: v.item.rowType || 'item'
+        });
+      });
+      const cname = (modal.querySelector('#v119-pk-cname')?.value || '').trim();
+      if (cname) {
+        const curT = V119_ERP_CATALOG.find(t => t.code === activeCode) || V119_ERP_CATALOG[0];
+        toAdd.push({
+          catCode: curT.code,
+          catName: curT.name,
+          name: cname,
+          unit: (modal.querySelector('#v119-pk-cunit')?.value || '식').trim() || '식',
+          qty: Math.max(0.5, Number(modal.querySelector('#v119-pk-cqty')?.value) || 1),
+          unitPrice: Math.max(0, Math.round(Number(modal.querySelector('#v119-pk-camt')?.value) || 0)),
+          rowType: curT.code === '1600' ? 'exp' : 'item'
+        });
+      }
+      if (!toAdd.length) { closeModal(); return; }
+
+      // Ensure sv.customTrades exists; if site was standard mode, snapshot current active tradeBlocks first
+      if (!Array.isArray(sv.customTrades) || sv.customTrades.length === 0) {
+        sv.customTrades = (tradeBlocks || []).filter(b => b.stot > 0).map(b => ({
+          code: String(b.tr.code),
+          name: String(b.tr.name),
+          contractAmt: Math.round(b.stot * (1 + marginRate)),
+          days: 2,
+          memo: '실견적 표준 전환',
+          rows: b.rows.filter(r => r.qty > 0).map((r, ri) => ({
+            key: `std_${b.tr.code}_${ri}_${Date.now()}`,
+            rowType: r.ma >= r.la ? 'mat' : 'item',
+            code: r.it.c,
+            name: r.it.n,
+            unit: r.it.u || '식',
+            execQty: r.qty,
+            execUnit: Math.round(r.p.mat + r.p.lab + (r.p.exp || 0)),
+            vendor: b.tr.name
+          }))
+        }));
+      }
+
+      toAdd.forEach((item, idx) => {
+        let tr = sv.customTrades.find(t => String(t.code) === String(item.catCode));
+        if (!tr) {
+          tr = {
+            code: String(item.catCode),
+            name: `${item.catCode} ${item.catName}`,
+            contractAmt: 0,
+            days: 2,
+            memo: '실견적 팝업 추가',
+            rows: []
+          };
+          sv.customTrades.push(tr);
+          sv.customTrades.sort((a, b) => (parseInt(a.code, 10) || 9999) - (parseInt(b.code, 10) || 9999));
+        }
+        tr.rows = tr.rows || [];
+        tr.rows.push({
+          key: `v119_${item.catCode}_${Date.now()}_${idx}`,
+          rowType: item.rowType,
+          code: `${item.catCode}-ADD`,
+          name: item.name,
+          unit: item.unit,
+          execQty: item.qty,
+          execUnit: item.unitPrice,
+          vendor: `${item.catName} (${item.rowType === 'mat' ? '자재' : item.rowType === 'exp' ? '경비' : '시공'})`
+        });
+      });
+
+      if (typeof recalcCb === 'function') recalcCb();
+      // Switch to exec mode so added rows & editable qty/unit price are immediately visible
+      if (typeof erpState === 'object' && erpState) erpState.quoteMode = 'exec';
+      if (typeof saveErpLocal === 'function') saveErpLocal();
+      if (typeof saveErpToServer === 'function') saveErpToServer(`실견적 공종별 항목 ${toAdd.length}건 추가`);
+      if (typeof renderAllErpTabs === 'function') renderAllErpTabs();
+      if (typeof showToast === 'function') showToast(`실견적·실행예산에 ${toAdd.length}개 항목을 추가했습니다.`);
+      closeModal();
+    });
+
+    renderModal();
+  };
+})();
+</script>
 </body>
 </html>
