@@ -904,7 +904,10 @@ export default async function handler(req, res) {
         <div id="ed-live-total" style="font-weight:900;font-size:14px;color:#312e81;"></div>
       </div>
       <div style="margin-top:8px;">
-        <textarea id="ed-admin-memo" rows="2" placeholder="대표님 검토 메모 (고객 견적서 상단에 노란 박스로 표시됨)" style="width:100%;padding:8px 10px;border:1px solid #c7d2fe;border-radius:8px;font-size:12px;"></textarea>
+        <div style="margin-top:10px;border:1px solid #fcd34d;background:#fffbeb;border-radius:10px;padding:10px 12px;">
+        <label for="ed-admin-memo" style="display:block;font-size:12px;font-weight:800;color:#92400e;margin-bottom:6px;">📝 대표님 검토 메모 <span style="font-weight:600;color:#b45309;">(고객 견적서 상단 노란 박스에 표시 · 항목 변경 자동 기록 + 직접 멘트 입력)</span></label>
+        <textarea id="ed-admin-memo" rows="5" placeholder="대표님 검토 멘트를 입력하세요. (항목 추가·제외·평수 재계산 내역도 자동으로 함께 기록됩니다)" style="width:100%;min-height:110px;line-height:1.6;border:1px solid #f59e0b;border-radius:8px;padding:8px 10px;font-size:12.5px;background:#fff;color:#1e293b;resize:vertical;"></textarea>
+      </div>
       </div>
       <div style="margin-top:10px;background:#fff;border:1px solid #a7f3d0;border-radius:10px;padding:10px 12px;">
         <div style="font-weight:800;font-size:12.5px;color:#065f46;margin-bottom:6px;">📞 오픈챗·통화 추가 접수 메모 (AI 에이전트·관리자노트 자동 연동)</div>
@@ -936,7 +939,48 @@ export default async function handler(req, res) {
     </div>
   </div>
 
-  ${isAdminView ? `<script>
+  ${isAdminView ? `
+      <div id="ed-mle-modal" style="display:none;position:fixed;inset:0;z-index:10000;background:rgba(15,23,42,.55);align-items:center;justify-content:center;padding:16px;">
+        <div style="width:100%;max-width:440px;background:#fff;border-radius:14px;box-shadow:0 20px 50px rgba(0,0,0,.28);overflow:hidden;">
+          <div style="display:flex;align-items:center;justify-content:space-between;background:#1e1b4b;color:#fff;padding:12px 16px;">
+            <div>
+              <div style="font-size:13.5px;font-weight:900;">💰 항목 재·노·경 상세 수정</div>
+              <div id="ed-mle-trade-label" style="font-size:11px;color:#c7d2fe;margin-top:2px;"></div>
+            </div>
+            <button type="button" id="btn-ed-mle-close" style="border:0;background:rgba(255,255,255,.15);color:#fff;border-radius:7px;padding:4px 9px;font-size:12px;font-weight:800;cursor:pointer;">닫기 ✕</button>
+          </div>
+          <div style="padding:14px 16px;display:flex;flex-direction:column;gap:10px;">
+            <div>
+              <label style="display:block;font-size:11px;font-weight:800;color:#475569;margin-bottom:4px;">세부 항목명</label>
+              <input type="text" id="ed-mle-label" style="width:100%;padding:7px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:12.5px;font-weight:700;color:#1e293b;" />
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
+              <div>
+                <label style="display:block;font-size:11px;font-weight:800;color:#1d4ed8;margin-bottom:4px;">재료비 (원)</label>
+                <input type="number" id="ed-mle-mat" step="10000" min="0" style="width:100%;padding:7px 8px;border:1px solid #93c5fd;background:#eff6ff;border-radius:8px;text-align:right;font-size:12.5px;font-weight:800;color:#1e3a8a;" />
+              </div>
+              <div>
+                <label style="display:block;font-size:11px;font-weight:800;color:#047857;margin-bottom:4px;">노무비 (원)</label>
+                <input type="number" id="ed-mle-lab" step="10000" min="0" style="width:100%;padding:7px 8px;border:1px solid #6ee7b7;background:#ecfdf5;border-radius:8px;text-align:right;font-size:12.5px;font-weight:800;color:#065f46;" />
+              </div>
+              <div>
+                <label style="display:block;font-size:11px;font-weight:800;color:#b45309;margin-bottom:4px;">경비 (원)</label>
+                <input type="number" id="ed-mle-exp" step="10000" min="0" style="width:100%;padding:7px 8px;border:1px solid #fcd34d;background:#fffbeb;border-radius:8px;text-align:right;font-size:12.5px;font-weight:800;color:#92400e;" />
+              </div>
+            </div>
+            <div style="display:flex;align-items:center;justify-content:space-between;background:#f8fafc;border:1px solid #e2e8f0;border-radius:9px;padding:9px 12px;">
+              <span style="font-size:11.5px;font-weight:800;color:#475569;">항목 합계 (재료+노무+경비)</span>
+              <span id="ed-mle-total" style="font-size:15px;font-weight:900;color:#1e1b4b;">0원</span>
+            </div>
+          </div>
+          <div style="display:flex;justify-content:flex-end;gap:8px;padding:10px 16px 14px;border-top:1px solid #e2e8f0;background:#f8fafc;">
+            <button type="button" id="btn-ed-mle-cancel" style="border:1px solid #cbd5e1;background:#fff;color:#475569;border-radius:8px;padding:6px 14px;font-size:12px;font-weight:700;cursor:pointer;">취소</button>
+            <button type="button" id="btn-ed-mle-apply" style="border:0;background:#4f46e5;color:#fff;border-radius:8px;padding:6px 16px;font-size:12px;font-weight:800;cursor:pointer;">적용</button>
+          </div>
+        </div>
+      </div>
+
+  <script>
   (function() {
     const INIT = ${initEditorJson};
     const state = {
@@ -1043,23 +1087,25 @@ export default async function handler(req, res) {
         const specBuckets = new Map();
         g.rawRows.forEach(r => {
           const sp = String(r.spec || r.name || g.catName).trim();
-          const rowSum = (Number(r.material) || 0) + (Number(r.labor) || 0) + (Number(r.expense) || 0);
-          if (!specBuckets.has(sp)) specBuckets.set(sp, { spec: sp, sum: 0, sampleName: r.name || '' });
-          specBuckets.get(sp).sum += rowSum;
+          const rm = Math.max(0, Math.round(Number(r.material) || 0));
+          const rl = Math.max(0, Math.round(Number(r.labor) || 0));
+          const re = Math.max(0, Math.round(Number(r.expense) || 0));
+          if (!specBuckets.has(sp)) specBuckets.set(sp, { spec: sp, sum: 0, mat: 0, lab: 0, exp: 0, sampleName: r.name || '' });
+          const bk = specBuckets.get(sp);
+          bk.mat += rm; bk.lab += rl; bk.exp += re;
+          bk.sum = bk.mat + bk.lab + bk.exp;
         });
 
         const subItems = [];
         specBuckets.forEach(b => {
-          // Split compound spec by ' + ' (and '·' only for known distinct items like 폐기물 반출·현장 보양·준공청소)
           let parts = b.spec.split(/\\s*\\+\\s*/).map(x => x.trim()).filter(Boolean);
           if (parts.length === 1 && /폐기물.*보양|보양.*청소/.test(parts[0])) {
             parts = parts[0].split(/\\s*·\\s*/).map(x => x.trim()).filter(Boolean);
           }
           if (parts.length <= 1) {
             const lbl = (b.spec && b.spec !== g.catName) ? b.spec : (b.sampleName || g.catName);
-            subItems.push({ label: lbl, amount: Math.round(b.sum) });
+            subItems.push({ label: lbl, mat: b.mat, lab: b.lab, exp: b.exp, amount: b.sum });
           } else {
-            // Split bucket total proportionally using hints, preserving exact bucket sum to the won!
             const weights = parts.map(p => estimateHintAmount(p));
             const knownSum = weights.reduce((a, c) => a + c, 0);
             const unknownCnt = weights.filter(w => w === 0).length;
@@ -1074,10 +1120,22 @@ export default async function handler(req, res) {
               const each = Math.round((b.sum / parts.length) / 1000) * 1000;
               allocs = parts.map(() => each);
             }
-            // Adjust first item so sum equals b.sum to the exact won
             const diff = Math.round(b.sum) - allocs.reduce((a, c) => a + c, 0);
             if (allocs.length > 0) allocs[0] = Math.max(0, allocs[0] + diff);
-            parts.forEach((p, i) => subItems.push({ label: p, amount: allocs[i] }));
+            let remM = b.mat, remL = b.lab, remE = b.exp;
+            parts.forEach((p, i) => {
+              if (i === parts.length - 1) {
+                const sm = Math.max(0, remM), sl = Math.max(0, remL), se = Math.max(0, remE);
+                subItems.push({ label: p, mat: sm, lab: sl, exp: se, amount: sm + sl + se });
+              } else {
+                const frac = b.sum > 0 ? (allocs[i] / b.sum) : (1 / parts.length);
+                const sm = Math.min(remM, Math.round(b.mat * frac));
+                const sl = Math.min(remL, Math.round(b.lab * frac));
+                const se = Math.min(remE, Math.round(b.exp * frac));
+                remM -= sm; remL -= sl; remE -= se;
+                subItems.push({ label: p, mat: sm, lab: sl, exp: se, amount: sm + sl + se });
+              }
+            });
           }
         });
 
@@ -1091,17 +1149,30 @@ export default async function handler(req, res) {
       });
     }
 
+    function splitAmtToMLE(amount, ratios) {
+      const tot = Math.max(0, Math.round(Number(amount) || 0));
+      const [rM, rL] = ratios || [0.5, 0.4, 0.1];
+      const mat = Math.round(tot * rM);
+      const lab = Math.round(tot * rL);
+      const exp = Math.max(0, tot - mat - lab);
+      return { mat, lab, exp };
+    }
+
+    function subTot(s) {
+      return Math.max(0, Math.round(Number(s?.mat) || 0))
+        + Math.max(0, Math.round(Number(s?.lab) || 0))
+        + Math.max(0, Math.round(Number(s?.exp) || 0));
+    }
+
     function syncStateItemsFromModels() {
       const rebuilt = [];
       tradeModels.forEach(m => {
-        const activeSubs = m.subItems.filter(s => s && (s.label.trim() || (Number(s.amount) || 0) > 0));
+        const activeSubs = m.subItems.filter(s => s && (String(s.label || '').trim() || subTot(s) > 0));
         if (activeSubs.length === 0) return;
-        const tot = activeSubs.reduce((a, s) => a + Math.max(0, Math.round(Number(s.amount) || 0)), 0);
-        const specText = activeSubs.map(s => s.label.trim()).filter(Boolean).join(' + ');
-        const [rM, rL, rE] = m.ratios;
-        const mat = Math.round(tot * rM);
-        const lab = Math.round(tot * rL);
-        const exp = Math.max(0, tot - mat - lab);
+        const mat = activeSubs.reduce((a, s) => a + Math.max(0, Math.round(Number(s.mat) || 0)), 0);
+        const lab = activeSubs.reduce((a, s) => a + Math.max(0, Math.round(Number(s.lab) || 0)), 0);
+        const exp = activeSubs.reduce((a, s) => a + Math.max(0, Math.round(Number(s.exp) || 0)), 0);
+        const specText = activeSubs.map(s => String(s.label || '').trim()).filter(Boolean).join(' + ');
         const base = parseInt(m.catCode, 10) || 1600;
         const matName = m.catName === '기타공사' ? '현장 보양재·입주청소·소모 자재' : (m.catName + ' 자재');
         const labName = m.catName === '기타공사' ? '보양·입주청소·마감 정리 노무비' : (m.catName + ' 시공 인건비');
@@ -1121,28 +1192,88 @@ export default async function handler(req, res) {
       state.adminMemo = el.value;
     }
 
+    let mleTarget = null; // { mi, si }
+    function updateMleModalTotal() {
+      const m = Math.max(0, Math.round(Number(document.getElementById('ed-mle-mat')?.value) || 0));
+      const l = Math.max(0, Math.round(Number(document.getElementById('ed-mle-lab')?.value) || 0));
+      const e = Math.max(0, Math.round(Number(document.getElementById('ed-mle-exp')?.value) || 0));
+      const tEl = document.getElementById('ed-mle-total');
+      if (tEl) tEl.textContent = (m + l + e).toLocaleString('ko-KR') + '원';
+    }
+    function openMleModal(mi, si) {
+      const tr = tradeModels[mi];
+      const sub = tr?.subItems?.[si];
+      if (!tr || !sub) return;
+      mleTarget = { mi, si };
+      document.getElementById('ed-mle-trade-label').textContent = tr.catCode + ' ' + tr.catName;
+      document.getElementById('ed-mle-label').value = sub.label || '';
+      document.getElementById('ed-mle-mat').value = Math.max(0, Math.round(Number(sub.mat) || 0));
+      document.getElementById('ed-mle-lab').value = Math.max(0, Math.round(Number(sub.lab) || 0));
+      document.getElementById('ed-mle-exp').value = Math.max(0, Math.round(Number(sub.exp) || 0));
+      updateMleModalTotal();
+      const modal = document.getElementById('ed-mle-modal');
+      if (modal) modal.style.display = 'flex';
+    }
+    function closeMleModal() {
+      const modal = document.getElementById('ed-mle-modal');
+      if (modal) modal.style.display = 'none';
+      mleTarget = null;
+    }
+    document.getElementById('btn-ed-mle-close')?.addEventListener('click', closeMleModal);
+    document.getElementById('btn-ed-mle-cancel')?.addEventListener('click', closeMleModal);
+    ['ed-mle-mat', 'ed-mle-lab', 'ed-mle-exp'].forEach(id => {
+      document.getElementById(id)?.addEventListener('input', updateMleModalTotal);
+    });
+    document.getElementById('btn-ed-mle-apply')?.addEventListener('click', () => {
+      if (!mleTarget) return closeMleModal();
+      const sub = tradeModels[mleTarget.mi]?.subItems?.[mleTarget.si];
+      if (sub) {
+        sub.label = (document.getElementById('ed-mle-label')?.value || '').trim() || sub.label;
+        sub.mat = Math.max(0, Math.round(Number(document.getElementById('ed-mle-mat')?.value) || 0));
+        sub.lab = Math.max(0, Math.round(Number(document.getElementById('ed-mle-lab')?.value) || 0));
+        sub.exp = Math.max(0, Math.round(Number(document.getElementById('ed-mle-exp')?.value) || 0));
+        sub.amount = sub.mat + sub.lab + sub.exp;
+      }
+      closeMleModal();
+      renderRows();
+    });
+
     function renderRows() {
       const acc = document.getElementById('ed-accordion');
       if (!acc) return;
       syncStateItemsFromModels();
 
       acc.innerHTML = tradeModels.map((m, mi) => {
-        const tot = m.subItems.reduce((a, s) => a + Math.max(0, Math.round(Number(s.amount) || 0)), 0);
+        const mSum = m.subItems.reduce((a, s) => a + Math.max(0, Math.round(Number(s.mat) || 0)), 0);
+        const lSum = m.subItems.reduce((a, s) => a + Math.max(0, Math.round(Number(s.lab) || 0)), 0);
+        const eSum = m.subItems.reduce((a, s) => a + Math.max(0, Math.round(Number(s.exp) || 0)), 0);
+        const tot = mSum + lSum + eSum;
         const isOpen = openTrades.has(m.key);
         const summaryTxt = m.subItems.map(s => s.label).filter(Boolean).join(' + ') || '항목 없음';
 
         let bodyHtml = '';
         if (isOpen) {
-          const rowsHtml = m.subItems.map((s, si) => (
-            '<div style="display:flex;align-items:center;gap:8px;padding:6px 8px;border-top:1px solid #f1f5f9;">' +
-              '<input type="text" data-mi="' + mi + '" data-si="' + si + '" data-sk="label" value="' + escA(s.label) + '" style="flex:1;min-width:140px;padding:5px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:12px;font-weight:700;color:#1e293b;" />' +
-              '<div style="display:flex;align-items:center;gap:4px;flex-shrink:0;">' +
-                '<input type="number" step="10000" data-mi="' + mi + '" data-si="' + si + '" data-sk="amount" value="' + Math.round(Number(s.amount) || 0) + '" style="width:110px;padding:5px 8px;border:1px solid #a5b4fc;border-radius:6px;text-align:right;font-size:12px;font-weight:800;color:#1e1b4b;" />' +
-                '<span style="font-size:11.5px;color:#475569;font-weight:700;">원</span>' +
-              '</div>' +
-              '<button type="button" data-del-mi="' + mi + '" data-del-si="' + si + '" title="이 항목 삭제" style="border:0;background:transparent;color:#e11d48;cursor:pointer;font-size:14px;font-weight:900;padding:2px 6px;">✕</button>' +
-            '</div>'
-          )).join('');
+          const rowsHtml = m.subItems.map((s, si) => {
+            const sMat = Math.max(0, Math.round(Number(s.mat) || 0));
+            const sLab = Math.max(0, Math.round(Number(s.lab) || 0));
+            const sExp = Math.max(0, Math.round(Number(s.exp) || 0));
+            const sTot = sMat + sLab + sExp;
+            return (
+              '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:6px 8px;border-top:1px solid #f1f5f9;">' +
+                '<button type="button" data-mle-mi="' + mi + '" data-mle-si="' + si + '" title="클릭하여 재료비·노무비·경비 상세 수정" style="flex:1;min-width:220px;text-align:left;padding:7px 10px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;cursor:pointer;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">' +
+                  '<div style="display:flex;flex-direction:column;gap:2px;min-width:0;">' +
+                    '<span style="font-size:12.5px;font-weight:800;color:#1e293b;">' + escA(s.label) + '</span>' +
+                    '<span style="font-size:10.5px;font-weight:600;color:#64748b;">재료 ' + sMat.toLocaleString('ko-KR') + ' · 노무 ' + sLab.toLocaleString('ko-KR') + ' · 경비 ' + sExp.toLocaleString('ko-KR') + '</span>' +
+                  '</div>' +
+                  '<div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">' +
+                    '<span style="font-size:10.5px;font-weight:800;color:#4f46e5;background:#eef2ff;padding:2px 7px;border-radius:99px;">재·노·경 수정</span>' +
+                    '<span style="font-size:13px;font-weight:900;color:#1e1b4b;min-width:86px;text-align:right;font-variant-numeric:tabular-nums;">' + sTot.toLocaleString('ko-KR') + '원</span>' +
+                  '</div>' +
+                '</button>' +
+                '<button type="button" data-del-mi="' + mi + '" data-del-si="' + si + '" title="이 항목 삭제" style="border:0;background:transparent;color:#e11d48;cursor:pointer;font-size:14px;font-weight:900;padding:4px 6px;">✕</button>' +
+              '</div>'
+            );
+          }).join('');
           bodyHtml =
             '<div style="border-top:1px solid #e0e7ff;background:#fff;padding:4px 8px 8px;">' +
               rowsHtml +
@@ -1158,7 +1289,10 @@ export default async function handler(req, res) {
                 '<span style="font-size:12.5px;font-weight:900;color:#1e1b4b;flex-shrink:0;">' + escA(m.catName) + '</span>' +
                 '<span style="font-size:11.5px;color:#475569;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + escA(summaryTxt) + '</span>' +
               '</div>' +
-              '<div style="font-size:13px;font-weight:900;color:#1e1b4b;flex-shrink:0;">' + tot.toLocaleString('ko-KR') + '원</div>' +
+              '<div class="ed-hdr-nums" style="display:flex;align-items:center;gap:8px;flex-shrink:0;">' +
+                '<span style="font-size:10.5px;color:#64748b;font-weight:700;">재료 ' + mSum.toLocaleString('ko-KR') + ' · 노무 ' + lSum.toLocaleString('ko-KR') + ' · 경비 ' + eSum.toLocaleString('ko-KR') + '</span>' +
+                '<span style="font-size:13px;font-weight:900;color:#1e1b4b;">' + tot.toLocaleString('ko-KR') + '원</span>' +
+              '</div>' +
             '</div>' +
             bodyHtml +
           '</div>'
@@ -1174,18 +1308,34 @@ export default async function handler(req, res) {
         });
       });
 
-      acc.querySelectorAll('input[data-sk]').forEach(inp => {
+      acc.querySelectorAll('button[data-mle-si]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          openMleModal(Number(btn.dataset.mleMi), Number(btn.dataset.mleSi));
+        });
+      });
+
+      acc.querySelectorAll('input[data-sk="amount"]').forEach(inp => {
         inp.addEventListener('input', () => {
           const mi = Number(inp.dataset.mi);
           const si = Number(inp.dataset.si);
-          const sk = inp.dataset.sk;
-          if (!tradeModels[mi] || !tradeModels[mi].subItems[si]) return;
-          tradeModels[mi].subItems[si][sk] = sk === 'amount' ? (Number(inp.value) || 0) : inp.value;
+          const m = tradeModels[mi];
+          const sub = m?.subItems?.[si];
+          if (!m || !sub) return;
+          const newAmt = Math.max(0, Math.round(Number(inp.value) || 0));
+          const oldTot = subTot(sub);
+          const subRatios = oldTot > 0 ? [sub.mat / oldTot, sub.lab / oldTot, sub.exp / oldTot] : m.ratios;
+          const mle = splitAmtToMLE(newAmt, subRatios);
+          sub.mat = mle.mat; sub.lab = mle.lab; sub.exp = mle.exp; sub.amount = newAmt;
           syncStateItemsFromModels();
-          // Update header total live without losing focus
-          const tot = tradeModels[mi].subItems.reduce((a, s) => a + Math.max(0, Math.round(Number(s.amount) || 0)), 0);
-          const hdr = acc.querySelector('.ed-trade-hdr[data-tkey="' + tradeModels[mi].key + '"]');
-          if (hdr && hdr.lastElementChild) hdr.lastElementChild.textContent = tot.toLocaleString('ko-KR') + '원';
+          const mSum = m.subItems.reduce((a, s) => a + Math.max(0, Math.round(Number(s.mat) || 0)), 0);
+          const lSum = m.subItems.reduce((a, s) => a + Math.max(0, Math.round(Number(s.lab) || 0)), 0);
+          const eSum = m.subItems.reduce((a, s) => a + Math.max(0, Math.round(Number(s.exp) || 0)), 0);
+          const hdr = acc.querySelector('.ed-trade-hdr[data-tkey="' + m.key + '"] .ed-hdr-nums');
+          if (hdr) {
+            hdr.innerHTML =
+              '<span style="font-size:10.5px;color:#64748b;font-weight:700;">재료 ' + mSum.toLocaleString('ko-KR') + ' · 노무 ' + lSum.toLocaleString('ko-KR') + ' · 경비 ' + eSum.toLocaleString('ko-KR') + '</span>' +
+              '<span style="font-size:13px;font-weight:900;color:#1e1b4b;">' + (mSum + lSum + eSum).toLocaleString('ko-KR') + '원</span>';
+          }
           calcSummary();
         });
       });
@@ -1196,7 +1346,7 @@ export default async function handler(req, res) {
           const si = Number(btn.dataset.delSi);
           const removed = tradeModels[mi]?.subItems?.[si];
           if (removed) {
-            appendReviewMemo('• [제외] ' + tradeModels[mi].catName + ' - ' + removed.label + ' (-' + Math.round(Number(removed.amount) || 0).toLocaleString('ko-KR') + '원)');
+            appendReviewMemo('• [제외] ' + tradeModels[mi].catName + ' - ' + removed.label + ' (-' + subTot(removed).toLocaleString('ko-KR') + '원)');
             tradeModels[mi].subItems.splice(si, 1);
             if (tradeModels[mi].subItems.length === 0) tradeModels.splice(mi, 1);
           }
@@ -1532,7 +1682,7 @@ export default async function handler(req, res) {
           tradeModels.push(tm);
           tradeModels.sort((x, y) => (parseInt(x.catCode, 10) || 9999) - (parseInt(y.catCode, 10) || 9999));
         }
-        tm.subItems.push({ label: a.label, amount: a.amount });
+        const mle = splitAmtToMLE(a.amount, tm.ratios); tm.subItems.push({ label: a.label, mat: mle.mat, lab: mle.lab, exp: mle.exp, amount: a.amount });
         openTrades.add(key);
         appendReviewMemo('• [추가] ' + a.catName + ' - ' + a.label + (a.amount > 0 ? ' (+' + a.amount.toLocaleString('ko-KR') + '원)' : ''));
       });
@@ -1560,7 +1710,7 @@ export default async function handler(req, res) {
           m.subItems.forEach(s => {
             // Keep fixed bath-only items unchanged; rescale area-linked items (including 철거·샌딩·목공·전기·조명·도장·필름·도배·바닥·기타)
             if (/욕실.*방수|욕실.*올철거/.test(s.label)) return;
-            s.amount = Math.round((Number(s.amount) || 0) * ratio / 10000) * 10000;
+            s.mat = Math.round((Number(s.mat) || 0) * ratio / 1000) * 1000; s.lab = Math.round((Number(s.lab) || 0) * ratio / 1000) * 1000; s.exp = Math.round((Number(s.exp) || 0) * ratio / 1000) * 1000; s.amount = s.mat + s.lab + s.exp;
             updatedCnt++;
           });
         }
