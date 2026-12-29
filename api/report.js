@@ -164,7 +164,7 @@ const SUBITEM_TEMPLATES = {
     subs: [
       { suffix: 1, name: '현장 보양재·입주청소·소모 자재', kind: 'mat' },
       { suffix: 2, name: '보양·입주청소·마감 정리 노무비', kind: 'lab' },
-      { suffix: 3, name: '현장 관리·잡경비', kind: 'exp' }
+      { suffix: 3, name: '폐기물 반출·운반·양중 경비', kind: 'exp' }
     ]
   }
 };
@@ -367,16 +367,18 @@ export default async function handler(req, res) {
 
       // (a) Remap pure 현관 중문 in 창호공사 -> 500 목공사
       list.forEach(it => {
+        if (String(it.name || '').trim() === '현장 관리·잡경비') {
+          it.name = '폐기물 반출·운반·양중 경비';
+        }
         const cn = String(it.catName || '');
         const sp = String(it.spec || '');
         if ((cn.includes('창호') || cn.includes('샷시')) && sp.includes('중문') && !sp.includes('샷시') && !sp.includes('터닝')) {
           it.catCode = '500';
           it.catName = '목공사';
-          if (String(it.name || '').includes('창호')) {
-            it.name = String(it.name).replace(/외부·내부 샷시·중문 창호 자재/, '현관 중문 제작 자재')
-              .replace(/창호 철거·설치·코킹 인건비/, '현관 중문 설치 인건비')
-              .replace(/사다리차·양중·운반 경비/, '현관 중문 운반·양중 경비');
-          }
+          it.name = String(it.name || '')
+            .replace(/외부·내부 샷시·(?:터닝도어|중문) 창호 자재/, '현관 중문 제작 자재')
+            .replace(/창호 철거·설치·코킹 인건비/, '현관 중문 설치 인건비')
+            .replace(/사다리차·양중·운반 경비/, '현관 중문 운반·양중 경비');
         }
       });
 
@@ -459,8 +461,8 @@ export default async function handler(req, res) {
             catCode: '100',
             catName: '철거공사',
             itemCode: '104',
-            name: `욕실 1·2차 방수공사 (액체·도막방수·담수 테스트, ${fullBathCnt}개소)`,
-            spec: `욕실 올철거 후 1차 액체방수 + 2차 도막방수·담수 테스트 (${fullBathCnt}개소)`,
+            name: `욕실 1·2차 방수공사 (액체·도막방수, ${fullBathCnt}개소)`,
+            spec: `욕실 올철거 후 1차 액체방수 + 2차 도막방수 (${fullBathCnt}개소)`,
             material: wpMat,
             labor: wpLab,
             expense: 0
@@ -469,9 +471,10 @@ export default async function handler(req, res) {
       }
 
       // (d) Assign canonical workflow catCode + sort in 16-trade construction workflow order + clean itemCode
+      const stripDamSu = (s) => String(s || '').replace(/\s*[·,+]?\s*담수\s*테스트/g, '').trim();
       const norm = nonCombined.map(it => {
         const wfCode = getWorkflowCodeByName(it.catName, it.catCode);
-        return { ...it, catCode: wfCode };
+        return { ...it, catCode: wfCode, name: stripDamSu(it.name), spec: stripDamSu(it.spec) };
       });
       norm.sort((a, b) => Number(a.catCode || 9999) - Number(b.catCode || 9999));
       const seqCounter = {};
@@ -787,12 +790,12 @@ export default async function handler(req, res) {
               <td colspan="5" style="padding:7px;text-align:right;color:#57534e;">현장 관리비 (시공·일정·A/S 책임 관리)</td>
               <td class="r" style="padding:7px;font-weight:600;">${fmtWon(totals.marginAmt)}</td>
             </tr>
-            <tr style="background:#fff;border-top:1px solid #e7e1d6;">
-              <td colspan="5" style="padding:7px;text-align:right;color:#57534e;">부가세 (VAT ${totals.includeVat ? '10% 포함' : '별도'})</td>
+            ${totals.includeVat ? `<tr style="background:#fff;border-top:1px solid #e7e1d6;">
+              <td colspan="5" style="padding:7px;text-align:right;color:#57534e;">부가세 (VAT 10% 포함)</td>
               <td class="r" style="padding:7px;font-weight:600;">${fmtWon(totals.vatTurnkey)}</td>
-            </tr>
+            </tr>` : ''}
             <tr style="background:#fef3c7;border-top:2px solid #d97706;">
-              <td colspan="5" style="padding:10px 7px;text-align:right;font-weight:800;font-size:13.5px;color:#78350f;">최종 견적 합계</td>
+              <td colspan="5" style="padding:10px 7px;text-align:right;font-weight:800;font-size:13.5px;color:#78350f;">최종 견적 합계 (${totals.includeVat ? 'VAT 포함' : 'VAT 별도'})</td>
               <td class="r" style="padding:10px 7px;font-weight:900;font-size:14.5px;color:#78350f;">${fmtWon(totals.finalTurnkey)}</td>
             </tr>
           </tfoot>
@@ -803,7 +806,7 @@ export default async function handler(req, res) {
         <div class="kpi mat"><div class="k">총 재료비</div><div class="v">${fmtWon(totals.totalMaterial)}</div></div>
         <div class="kpi lab"><div class="k">총 노무비</div><div class="v">${fmtWon(totals.totalLabor)}</div></div>
         <div class="kpi exp"><div class="k">총 경비</div><div class="v">${fmtWon(totals.totalExpense)}</div></div>
-        <div class="kpi tot"><div class="k">최종 견적 합계</div><div class="v">${fmtWon(totals.finalTurnkey)}</div></div>
+        <div class="kpi tot"><div class="k">최종 견적 합계 (${totals.includeVat ? 'VAT 포함' : 'VAT 별도'})</div><div class="v">${fmtWon(totals.finalTurnkey)}</div></div>
       </div>
     </div>
 
