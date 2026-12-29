@@ -899,9 +899,9 @@
     </div>
   </div>
 
-  <!-- Admin AI Agent Modal (Live Modification) -->
-  <div id="modal-admin-agent" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-2 sm:p-4 backdrop-blur-sm no-print">
-    <div class="w-full max-w-6xl max-h-[94vh] flex flex-col rounded-2xl border border-slate-200 bg-white shadow-2xl overflow-hidden">
+  <!-- Admin AI Agent Modal (Full-Screen ERP Workspace) -->
+  <div id="modal-admin-agent" class="fixed inset-0 z-50 hidden items-stretch justify-stretch bg-white p-0 no-print">
+    <div class="w-full h-full max-w-none max-h-none flex flex-col rounded-none border-0 bg-white overflow-hidden">
       <div class="flex items-center justify-between border-b border-amber-100 bg-amber-50 px-4 py-3">
         <div class="flex items-center gap-2">
           <i data-lucide="shield-check" class="h-4 w-4 text-amber-700"></i>
@@ -11307,6 +11307,13 @@
     const items = getAllItems();
     const py = Number(sv.pyeong) || 32;
 
+    if (sv && Array.isArray(sv.customTrades) && sv.customTrades.length > 0 && typeof window.__expandCustomTradesToBomV122 === 'function') {
+      const needsBomDisplay = sv.customTrades.some(t => (t.rows || []).some(r => r && !r.bomTag));
+      if (needsBomDisplay) {
+        window.__expandCustomTradesToBomV122(sv, marginRate, [], null, true);
+        saveErpLocal();
+      }
+    }
     const isCustomSite = !!(sv && Array.isArray(sv.customTrades) && sv.customTrades.length > 0);
     let totalMat = 0, totalLab = 0, totalExp = 0;
     const trExpOv = (sv && sv.tradeExpOverrides && typeof sv.tradeExpOverrides === 'object') ? sv.tradeExpOverrides : {};
@@ -11372,32 +11379,31 @@
     }
 
     el.innerHTML = `
-      <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3">
-        <div class="flex flex-wrap items-center gap-2">
-          <select id="v112-budget-site-select" class="rounded-lg border border-slate-300 bg-white px-2 py-1 text-[11px] font-extrabold text-slate-900 max-w-[220px]">
-            ${erpState.surveys.map(s => `<option value="${esc(s.id)}" ${s.id === sv.id ? 'selected' : ''}>🏗️ ${esc(s.siteName)} (${s.pyeong}평)</option>`).join('')}
-          </select>
-          <div class="inline-flex rounded-lg bg-white border border-slate-300 p-0.5 text-[11px] font-bold">
-            <button type="button" data-v68-grade="eco" class="px-2.5 py-1 rounded-md ${grade==='eco'?'bg-slate-900 text-white':'text-slate-600'}">실속</button>
-            <button type="button" data-v68-grade="std" class="px-2.5 py-1 rounded-md ${grade==='std'?'bg-slate-900 text-white':'text-slate-600'}">표준</button>
-            <button type="button" data-v68-grade="pre" class="px-2.5 py-1 rounded-md ${grade==='pre'?'bg-slate-900 text-white':'text-slate-600'}">고급</button>
-          </div>
-          <div class="inline-flex rounded-lg bg-white border border-slate-300 p-0.5 text-[11px] font-bold">
-            <button type="button" data-v68-qmode="quote" class="px-2.5 py-1 rounded-md ${mode==='quote'?'bg-blue-600 text-white':'text-slate-600'}">고객용 실견적서</button>
-            <button type="button" data-v68-qmode="exec" class="px-2.5 py-1 rounded-md ${mode==='exec'?'bg-blue-600 text-white':'text-slate-600'}">관리자 실행예산서</button>
-          </div>
-          <div class="inline-flex rounded-lg bg-white border border-slate-300 p-0.5 text-[11px] font-bold">
-            <button type="button" data-v69-vat="0" class="px-2 py-1 rounded-md ${!erpState.includeVat?'bg-slate-800 text-white':'text-slate-600'}">VAT 별도</button>
-            <button type="button" data-v69-vat="1" class="px-2 py-1 rounded-md ${erpState.includeVat?'bg-indigo-600 text-white':'text-slate-600'}">VAT 포함</button>
-          </div>
+      <div class="flex flex-wrap xl:flex-nowrap items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2">
+        <select id="v112-budget-site-select" class="rounded-lg border border-slate-300 bg-white px-2 py-1 text-[11px] font-extrabold text-slate-900 max-w-[185px] shrink-0">
+          ${erpState.surveys.map(s => `<option value="${esc(s.id)}" ${s.id === sv.id ? 'selected' : ''}>🏗️ ${esc(s.siteName)} (${s.pyeong}평)</option>`).join('')}
+        </select>
+        <div class="inline-flex rounded-lg bg-white border border-slate-300 p-0.5 text-[11px] font-bold shrink-0">
+          <button type="button" data-v68-grade="eco" class="px-2 py-1 rounded-md ${grade==='eco'?'bg-slate-900 text-white':'text-slate-600'}">실속</button>
+          <button type="button" data-v68-grade="std" class="px-2 py-1 rounded-md ${grade==='std'?'bg-slate-900 text-white':'text-slate-600'}">표준</button>
+          <button type="button" data-v68-grade="pre" class="px-2 py-1 rounded-md ${grade==='pre'?'bg-slate-900 text-white':'text-slate-600'}">고급</button>
         </div>
-        <div class="flex flex-wrap items-center gap-1.5">
-          <button type="button" id="v119-btn-open-item-picker" class="rounded-lg bg-indigo-600 px-3 py-1.5 text-[11px] font-extrabold text-white hover:bg-indigo-700">📦 + 공종별 항목 추가 (22공종)</button>
-          <button type="button" id="v69-btn-print-quote" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-800 hover:bg-slate-100">🖨️ 인쇄·PDF</button>
-          <button type="button" id="v68-btn-xlsx" class="rounded-lg bg-emerald-600 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-emerald-700">📥 8시트 엑셀(.xlsx)</button>
-          <button type="button" id="v68-btn-goto-po" class="rounded-lg bg-slate-900 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-slate-800">📦 자재 발주서</button>
-          <button type="button" id="v87-btn-open-contract" class="rounded-lg bg-amber-500 px-3 py-1.5 text-[11px] font-extrabold text-slate-950 hover:bg-amber-400">📨 계약서 작성·발송</button>
-          <button type="button" id="v69-btn-sign-contract" class="rounded-lg bg-indigo-600 px-3 py-1.5 text-[11px] font-extrabold text-white hover:bg-indigo-700">✍️ 계약 체결·정산 전환</button>
+        <div class="inline-flex rounded-lg bg-white border border-slate-300 p-0.5 text-[11px] font-bold shrink-0">
+          <button type="button" data-v68-qmode="quote" class="px-2 py-1 rounded-md whitespace-nowrap ${mode==='quote'?'bg-blue-600 text-white':'text-slate-600'}">고객용 실견적</button>
+          <button type="button" data-v68-qmode="exec" class="px-2 py-1 rounded-md whitespace-nowrap ${mode==='exec'?'bg-blue-600 text-white':'text-slate-600'}">관리자 실행</button>
+        </div>
+        <div class="inline-flex rounded-lg bg-white border border-slate-300 p-0.5 text-[11px] font-bold shrink-0">
+          <button type="button" data-v69-vat="0" class="px-2 py-1 rounded-md whitespace-nowrap ${!erpState.includeVat?'bg-slate-800 text-white':'text-slate-600'}">VAT 별도</button>
+          <button type="button" data-v69-vat="1" class="px-2 py-1 rounded-md whitespace-nowrap ${erpState.includeVat?'bg-indigo-600 text-white':'text-slate-600'}">VAT 포함</button>
+        </div>
+        <div class="hidden xl:block h-5 w-px bg-slate-300 mx-0.5 shrink-0"></div>
+        <div class="flex flex-wrap xl:flex-nowrap items-center gap-1.5 xl:ml-auto">
+          <button type="button" id="v119-btn-open-item-picker" class="rounded-lg bg-indigo-600 px-2.5 py-1.5 text-[11px] font-extrabold text-white hover:bg-indigo-700 whitespace-nowrap">+ 항목추가(22공종)</button>
+          <button type="button" id="v69-btn-print-quote" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-800 hover:bg-slate-100 whitespace-nowrap">🖨️ 인쇄·PDF</button>
+          <button type="button" id="v68-btn-xlsx" class="rounded-lg bg-emerald-600 px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-emerald-700 whitespace-nowrap">📥 엑셀(.xlsx)</button>
+          <button type="button" id="v68-btn-goto-po" class="rounded-lg bg-slate-900 px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-slate-800 whitespace-nowrap">📦 발주서</button>
+          <button type="button" id="v87-btn-open-contract" class="rounded-lg bg-amber-500 px-2.5 py-1.5 text-[11px] font-extrabold text-slate-950 hover:bg-amber-400 whitespace-nowrap">📨 계약서</button>
+          <button type="button" id="v69-btn-sign-contract" class="rounded-lg bg-indigo-600 px-2.5 py-1.5 text-[11px] font-extrabold text-white hover:bg-indigo-700 whitespace-nowrap">✍️ 계약체결</button>
         </div>
       </div>
 
@@ -11999,6 +12005,14 @@
       });
     }
 
+    if (sv && Array.isArray(sv.customTrades) && sv.customTrades.length > 0 && typeof window.__expandCustomTradesToBomV122 === 'function') {
+      const needsBomDisplayPo = sv.customTrades.some(t => (t.rows || []).some(r => r && !r.bomTag));
+      if (needsBomDisplayPo) {
+        const mRatePo = (typeof adminConfig === 'object' && adminConfig && typeof adminConfig.turnkeyMarginRate === 'number') ? adminConfig.turnkeyMarginRate : 0.07;
+        window.__expandCustomTradesToBomV122(sv, mRatePo, [], null, true);
+        saveErpLocal();
+      }
+    }
     const rawRows = buildPurchaseOrderRows(sv, calc);
     const allRows = rawRows.map(r => {
       const origMatUnit = Math.round(Number(r.matUnit) || 0);
@@ -15908,7 +15922,9 @@
         const newSum = tpl.reduce((s, r) => s + Math.round((Number(r.execQty) || 0) * (Number(r.execUnit) || 0)), 0);
         const diff = origDirect - newSum;
         if (diff !== 0) {
-          const adjRow = tpl.slice().reverse().find(r => Number(r.execQty) === 1) || tpl[tpl.length - 1];
+          const adjRow = tpl.slice().reverse().find(r => Number(r.execQty) === 1 && (Number(r.execUnit) + diff) >= 0)
+            || tpl.slice().sort((a, b) => (Number(b.execQty) * Number(b.execUnit)) - (Number(a.execQty) * Number(a.execUnit))).find(r => Number(r.execQty) === 1)
+            || tpl[tpl.length - 1];
           if (adjRow && Number(adjRow.execQty) > 0) {
             adjRow.execUnit = Math.max(0, Math.round(adjRow.execUnit + (diff / Number(adjRow.execQty))));
           }
