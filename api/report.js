@@ -1051,9 +1051,9 @@ export default async function handler(req, res) {
         const subItems = [];
         specBuckets.forEach(b => {
           // Split compound spec by ' + ' (and '·' only for known distinct items like 폐기물 반출·현장 보양·준공청소)
-          let parts = b.spec.split(/\s*\+\s*/).map(x => x.trim()).filter(Boolean);
+          let parts = b.spec.split(/\\s*\\+\\s*/).map(x => x.trim()).filter(Boolean);
           if (parts.length === 1 && /폐기물.*보양|보양.*청소/.test(parts[0])) {
-            parts = parts[0].split(/\s*·\s*/).map(x => x.trim()).filter(Boolean);
+            parts = parts[0].split(/\\s*·\\s*/).map(x => x.trim()).filter(Boolean);
           }
           if (parts.length <= 1) {
             const lbl = (b.spec && b.spec !== g.catName) ? b.spec : (b.sampleName || g.catName);
@@ -1117,7 +1117,7 @@ export default async function handler(req, res) {
       const el = document.getElementById('ed-admin-memo');
       if (!el || !line) return;
       const cur = (el.value || '').trim();
-      el.value = cur ? (cur + '\n' + line) : line;
+      el.value = cur ? (cur + '\\n' + line) : line;
       state.adminMemo = el.value;
     }
 
