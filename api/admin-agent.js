@@ -2,12 +2,20 @@ import { createClient } from '@supabase/supabase-js';
 import { ERP_TRADES, ERP_MASTER_ITEMS, DEFAULT_BOM_MATERIALS } from './_catalog-data.js';
 
 
-async function callGeminiHeliumJson(apiKey, prompt, thinkingLevel = 'MEDIUM', fallbackTemp = 0.2) {
+async function callGeminiHeliumJson(apiKey, prompt, thinkingLevel = 'MEDIUM', fallbackTemp = 0.2, extraParts = []) {
   const models = ['gemini-helium', 'gemini-2.5-flash', 'gemini-3.5-flash-lite'];
   let lastDetail = 'unknown error';
+  const reqParts = [{ text: prompt }];
+  if (Array.isArray(extraParts)) {
+    extraParts.forEach(ep => {
+      if (ep && ep.mimeType && ep.data) {
+        reqParts.push({ inlineData: { mimeType: String(ep.mimeType), data: String(ep.data) } });
+      }
+    });
+  }
   for (const model of models) {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 22000);
+    const timer = setTimeout(() => controller.abort(), 30000);
     try {
       const genConfig = model === 'gemini-helium'
         ? { responseMimeType: 'application/json', thinkingConfig: { thinkingLevel } }
@@ -19,7 +27,7 @@ async function callGeminiHeliumJson(apiKey, prompt, thinkingLevel = 'MEDIUM', fa
           headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
           signal: controller.signal,
           body: JSON.stringify({
-            contents: [{ parts: [{ text: prompt }] }],
+            contents: [{ parts: reqParts }],
             generationConfig: genConfig
           })
         }
@@ -234,6 +242,208 @@ export default async function handler(req, res) {
   }
 
   // v68: AI parser for on-site measurement text memo
+  if (action === 'create_site_quote_chat') {
+    const {
+      mode = 'chat',
+      siteType = 'apartment',
+      siteName = '',
+      pyeong = '',
+      customerName = '',
+      customerPhone = '',
+      workScope = '',
+      chatHistory = [],
+      floorplanFiles = [],
+      draftQuote = null,
+      marginRate: reqMarginRate = 0.07,
+      includeVat = true
+    } = req.body || {};
+
+    const calcSiteTotals = (items = [], mRate = 0.07, incVat = true) => {
+      let totalMaterial = 0, totalLabor = 0, totalExpense = 0;
+      items.forEach(it => {
+        totalMaterial += Math.max(0, Math.round(Number(it.material) || 0));
+        totalLabor += Math.max(0, Math.round(Number(it.labor) || 0));
+        totalExpense += Math.max(0, Math.round(Number(it.expense) || 0));
+      });
+      const rawTurnkey = totalMaterial + totalLabor + totalExpense;
+      const mr = Number.isFinite(Number(mRate)) ? Number(mRate) : 0.07;
+      const marginAmt = Math.round(rawTurnkey * mr);
+      const vatTurnkey = incVat ? Math.round((rawTurnkey + marginAmt) * 0.1) : 0;
+      const finalTurnkey = Math.floor((rawTurnkey + marginAmt + vatTurnkey) / 1000) * 1000;
+      return { totalMaterial, totalLabor, totalExpense, rawTurnkey, marginRate: mr, marginAmt, includeVat: !!incVat, vatTurnkey, finalTurnkey };
+    };
+
+    if (mode === 'finalize') {
+      const cleanItems = (Array.isArray(draftQuote?.detailedItems) ? draftQuote.detailedItems : []).map((it, idx) => ({
+        catCode: String(it.catCode || '1600').trim(),
+        catName: String(it.catName || '기타공사').trim(),
+        itemCode: String(it.itemCode || `${String(it.catCode || '1600')}-${idx + 1}`).trim(),
+        name: String(it.name || '세부 항목').trim(),
+        spec: String(it.spec || '').trim(),
+        material: Math.max(0, Math.round(Number(it.material) || 0)),
+        labor: Math.max(0, Math.round(Number(it.labor) || 0)),
+        expense: Math.max(0, Math.round(Number(it.expense) || 0))
+      })).filter(it => (it.material + it.labor + it.expense) > 0);
+      if (cleanItems.length === 0) {
+        return res.status(400).json({ error: '저장할 공종별 견적 항목이 없습니다. 먼저 작업 내용을 입력해 견적 초안을 생성해 주세요.' });
+      }
+      const mRate = Number.isFinite(Number(draftQuote?.marginRate)) ? Number(draftQuote.marginRate) : Number(reqMarginRate || 0.07);
+      const incVat = draftQuote?.includeVat !== undefined ? !!draftQuote.includeVat : !!includeVat;
+      const totals = calcSiteTotals(cleanItems, mRate, incVat);
+      const pyNum = Number(String(draftQuote?.pyeong || pyeong || '').replace(/[^0-9]/g, '')) || 30;
+      const finalAddr = String(siteName || draftQuote?.siteName || '').trim() || (siteType === 'commercial' ? `신규 상가 현장 (${pyNum}평)` : `신규 아파트 현장 (${pyNum}평)`);
+      const finalCust = String(customerName || '').trim() || (siteType === 'commercial' ? '상가 고객' : '고객');
+      const finalPhone = String(customerPhone || '').trim();
+      const summaryLines = [
+        `[${siteType === 'commercial' ? '일반상가·오피스' : '아파트·주거'}] ${finalAddr} (${pyNum}평)`,
+        ...(Array.isArray(draftQuote?.chatSummary) ? draftQuote.chatSummary : []),
+        workScope ? `작업 요청: ${String(workScope).slice(0, 300)}` : ''
+      ].filter(Boolean);
+      const nowIso = new Date().toISOString();
+      const payload = {
+        name: finalCust,
+        phone: finalPhone,
+        address: finalAddr,
+        pyeong: `${pyNum}평`,
+        rooms: draftQuote?.rooms || (siteType === 'commercial' ? '상가 구획' : (pyNum <= 25 ? '2개' : '3개')),
+        baths: draftQuote?.baths || (siteType === 'commercial' ? '협의' : (pyNum <= 21 ? '1개' : '2개')),
+        concept: siteType === 'commercial' ? '일반상가·오피스 맞춤 시공' : '표준형',
+        memo: String(draftQuote?.memo || workScope || '').slice(0, 500),
+        siteType,
+        detailedItems: cleanItems,
+        marginRate: totals.marginRate,
+        includeVat: totals.includeVat,
+        finalTurnkey: totals.finalTurnkey,
+        turnkeyText: `${totals.finalTurnkey.toLocaleString('ko-KR')}원`,
+        chatSummary: summaryLines,
+        adminUpdatedAt: nowIso
+      };
+      if (!supabase) return res.status(500).json({ error: 'Supabase가 설정되지 않았습니다.' });
+      const { data: inserted, error: insErr } = await supabase
+        .from('consult_logs')
+        .insert({
+          event_type: 'survey_request',
+          customer_name: finalCust,
+          customer_phone: finalPhone || null,
+          address: finalAddr,
+          pyeong: pyNum,
+          summary: summaryLines.join(' · '),
+          raw_payload: payload
+        })
+        .select('id')
+        .single();
+      if (insErr || !inserted?.id) {
+        return res.status(500).json({ error: insErr?.message || '상담 기록 저장 실패' });
+      }
+      return res.status(200).json({
+        ok: true,
+        leadId: inserted.id,
+        reportUrl: `/api/report?id=${encodeURIComponent(inserted.id)}&admin=1`,
+        customerReportUrl: `/api/report?id=${encodeURIComponent(inserted.id)}`,
+        address: finalAddr,
+        pyeong: pyNum,
+        totals,
+        payload
+      });
+    }
+
+    // mode === 'chat': Analyze floorplan image/PDF + workScope + chatHistory -> AI reply + 16-trade detailedItems draft
+    const apiKey = (process.env.GEMINI_API_KEY || '').trim();
+    if (!apiKey) return res.status(500).json({ error: 'GEMINI_API_KEY not configured' });
+
+    const tradeGuide = ERP_TRADES.map(t => `${t.code} ${t.name}`).join(', ');
+    const histTxt = (Array.isArray(chatHistory) ? chatHistory.slice(-8) : [])
+      .map(m => `${m.role === 'user' ? '대표님' : 'AI'}: ${String(m.text || '').slice(0, 500)}`)
+      .join('\n');
+    const prevDraftTxt = draftQuote && Array.isArray(draftQuote.detailedItems) && draftQuote.detailedItems.length > 0
+      ? JSON.stringify(draftQuote.detailedItems).slice(0, 3500)
+      : '없음';
+
+    const prompt = `당신은 성현건설 모노플랜(MONOPLAN)의 베테랑 아파트·일반상가 인테리어 적산/견적 AI입니다.
+대표님이 새 현장을 등록하기 위해 현장 유형, 평면도(첨부 시), 작업 내용을 올렸습니다.
+첨부된 평면도(이미지/PDF)가 있다면 치수·실 구성·동선·칸막이/도어 수량·면적을 최대한 정확히 판독하고, 작업 내용과 결합해 16개 표준 공종 순서(100 철거공사 → 200 설비공사 → 300 창호공사 → 400 확장공사 → 500 목공사 → 600 금속공사 → 700 전기공사 → 800 공조공사 → 900 타일공사 → 1000 도장공사 → 1100 도배공사 → 1200 바닥공사 → 1300 가구공사 → 1400 욕실공사 → 1500 필름공사 → 1600 기타공사)에 맞춘 현실적인 2026년 수도권 실행원가(자재비/노무비/경비) 기준 견적 초안을 작성하세요.
+
+[현장 정보]
+- 현장 유형: ${siteType === 'commercial' ? '일반상가·오피스 (경량칸막이/알루미늄 통바/강화유리·강화도어/경량천정/상가전기·공조 등 상가 실단가 적용)' : '아파트·주거'}
+- 현장명: ${siteName || '미입력'}
+- 평수: ${pyeong || '미입력 (평면도 또는 내용에서 추정)'}
+- 참고 공종 코드: ${tradeGuide}
+
+[이전 대화]
+${histTxt || '(첫 메시지)'}
+
+[이전 견적 초안]
+${prevDraftTxt}
+
+[대표님 최신 입력]
+${String(workScope || '첨부한 평면도를 분석하고 견적 초안을 잡아주세요.').slice(0, 2000)}
+
+반드시 아래 JSON 형식으로만 응답하세요 (설명 문장 외 마크다운 금지):
+{
+  "reply": "대표님께 드리는 간결한 한국어 답변 (평면도 판독 결과, 반영된 핵심 공종·금액 요약, 추가로 확인하면 좋을 1~2가지 질문 포함)",
+  "siteName": "추정 또는 입력된 현장명",
+  "pyeong": 30,
+  "rooms": "예: 방 3개 또는 호실 5개",
+  "baths": "예: 욕실 2개 또는 상가 화장실",
+  "memo": "핵심 공사 범위 1~2줄 요약",
+  "chatSummary": ["핵심 조건 요약 1", "핵심 조건 요약 2", "핵심 조건 요약 3"],
+  "detailedItems": [
+    {
+      "catCode": "100",
+      "catName": "철거공사",
+      "itemCode": "101",
+      "name": "세부 항목명",
+      "spec": "규격·수량·산출근거 (예: 30평 기준, 10T 강화유리 25㎡ 등)",
+      "material": 500000,
+      "labor": 1500000,
+      "expense": 500000
+    }
+  ]
+}
+규칙:
+- material, labor, expense는 원 단위 정수(0 이상)로만 작성하세요.
+- 요청하지 않거나 제외된 공종은 detailedItems에 넣지 마세요.
+- 이전 견적 초안이 있고 대표님이 일부 수정/추가/제외를 요청했다면 기존 초안을 유지하면서 해당 항목만 정확히 반영하세요.`;
+
+    const validFiles = (Array.isArray(floorplanFiles) ? floorplanFiles : [])
+      .filter(f => f && f.mimeType && f.data)
+      .slice(0, 3);
+    const gOut = await callGeminiHeliumJson(apiKey, prompt, 'MEDIUM', 0.2, validFiles);
+    if (!gOut.ok) return res.status(502).json({ error: 'AI 견적 분석 오류', detail: gOut.detail });
+
+    const parsed = gOut.parsed || {};
+    const cleanItems = (Array.isArray(parsed.detailedItems) ? parsed.detailedItems : []).map((it, idx) => ({
+      catCode: String(it.catCode || '1600').trim(),
+      catName: String(it.catName || '기타공사').trim(),
+      itemCode: String(it.itemCode || `${String(it.catCode || '1600')}-${idx + 1}`).trim(),
+      name: String(it.name || '세부 항목').trim(),
+      spec: String(it.spec || '').trim(),
+      material: Math.max(0, Math.round(Number(it.material) || 0)),
+      labor: Math.max(0, Math.round(Number(it.labor) || 0)),
+      expense: Math.max(0, Math.round(Number(it.expense) || 0))
+    })).filter(it => (it.material + it.labor + it.expense) > 0)
+      .sort((a, b) => (parseInt(a.catCode, 10) || 9999) - (parseInt(b.catCode, 10) || 9999));
+
+    const totals = calcSiteTotals(cleanItems, Number(reqMarginRate || 0.07), !!includeVat);
+    return res.status(200).json({
+      ok: true,
+      reply: String(parsed.reply || '평면도와 작업 내용을 바탕으로 견적 초안을 구성했습니다.'),
+      draftQuote: {
+        siteName: String(siteName || parsed.siteName || '').trim(),
+        pyeong: Number(String(pyeong || parsed.pyeong || '').replace(/[^0-9]/g, '')) || 30,
+        rooms: String(parsed.rooms || ''),
+        baths: String(parsed.baths || ''),
+        memo: String(parsed.memo || ''),
+        chatSummary: Array.isArray(parsed.chatSummary) ? parsed.chatSummary : [],
+        detailedItems: cleanItems,
+        marginRate: totals.marginRate,
+        includeVat: totals.includeVat,
+        totals
+      },
+      model: gOut.model
+    });
+  }
+
   if (action === 'parse_survey_memo') {
     const memo = String(surveyMemo || '').trim();
     if (!memo) return res.status(400).json({ error: '실측 메모를 입력해 주세요.' });
