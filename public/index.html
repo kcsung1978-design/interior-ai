@@ -10557,6 +10557,7 @@
       sv.sourceReportId = lead.id;
       sv.sourceReportUrl = `/api/report?id=${encodeURIComponent(lead.id)}&admin=1`;
       sv.sourceReportUpdatedAt = String(lead.adminUpdatedAt || rptJson?.adminUpdatedAt || '');
+      sv.v128QuoteRestored = true;
     }
     if (rptJson?.customer?.memo) sv.customerMemo = rptJson.customer.memo;
     if (Array.isArray(rptJson?.extraConsultNotes)) sv.extraConsultNotes = rptJson.extraConsultNotes;
@@ -10592,6 +10593,7 @@
         const stamp = String(l.adminUpdatedAt || l.created_at || '');
         let sv = filtered.find(s => s.id === tid);
         const needsSync = !sv
+          || !sv.v128QuoteRestored
           || (!sv.manualMeasurementMode && (!Array.isArray(sv.customTrades) || sv.customTrades.length === 0))
           || (stamp && sv.sourceReportUpdatedAt !== stamp)
           || (siteTitle !== '현장명 미입력' && sv.siteName !== siteTitle);
@@ -11419,11 +11421,6 @@
         <select id="v112-budget-site-select" class="rounded-lg border border-slate-300 bg-white px-2 py-1 text-[11px] font-extrabold text-slate-900 max-w-[185px] shrink-0">
           ${erpState.surveys.map(s => `<option value="${esc(s.id)}" ${s.id === sv.id ? 'selected' : ''}>🏗️ ${esc(s.siteName)} (${s.pyeong}평)</option>`).join('')}
         </select>
-        <div class="inline-flex rounded-lg bg-white border border-slate-300 p-0.5 text-[11px] font-bold shrink-0">
-          <button type="button" data-v68-grade="eco" class="px-2 py-1 rounded-md ${grade==='eco'?'bg-slate-900 text-white':'text-slate-600'}">실속</button>
-          <button type="button" data-v68-grade="std" class="px-2 py-1 rounded-md ${grade==='std'?'bg-slate-900 text-white':'text-slate-600'}">표준</button>
-          <button type="button" data-v68-grade="pre" class="px-2 py-1 rounded-md ${grade==='pre'?'bg-slate-900 text-white':'text-slate-600'}">고급</button>
-        </div>
         <div class="inline-flex rounded-lg bg-white border border-slate-300 p-0.5 text-[11px] font-bold shrink-0">
           <button type="button" data-v68-qmode="quote" class="px-2 py-1 rounded-md whitespace-nowrap ${mode==='quote'?'bg-blue-600 text-white':'text-slate-600'}">고객용 실견적</button>
           <button type="button" data-v68-qmode="exec" class="px-2 py-1 rounded-md whitespace-nowrap ${mode==='exec'?'bg-blue-600 text-white':'text-slate-600'}">관리자 실행</button>
@@ -15812,12 +15809,14 @@
           }
         }
       });
-      if (trChanged) {
+      const lockClientQuote = !!(sv.sourceReportId || (Number(sv.consultFinalTurnkey) > 0));
+      if (trChanged && (!lockClientQuote || !(Number(tr.contractAmt) > 0))) {
         const newDirect = (tr.rows || []).reduce((s, r) => s + Math.round((Number(r.execQty) || 0) * (Number(r.execUnit) || 0)), 0);
         tr.contractAmt = Math.round(newDirect * (1 + (marginRate || 0.07)));
       }
     });
-    if (changed && sv.contract && !sv.contract.isSigned) {
+    const lockAllQuote = !!(sv.sourceReportId || (Number(sv.consultFinalTurnkey) > 0));
+    if (changed && sv.contract && !sv.contract.isSigned && (!lockAllQuote || !(Number(sv.contract.contractAmount) > 0))) {
       const directAll = sv.customTrades.reduce((s, tr) => s + (tr.rows || []).reduce((a, r) => a + Math.round((Number(r.execQty) || 0) * (Number(r.execUnit) || 0)), 0), 0);
       sv.contract.contractAmount = Math.round(directAll * (1 + (marginRate || 0.07)));
     }
@@ -16075,13 +16074,17 @@
       }
       const alreadyV127 = !forceRebuild && (tr.rows || []).length > 0 && (tr.rows || []).every(r => r && r.v127Live && r.v127Grade === grade);
       if (alreadyV127) return;
+      const lockClientQuote = !!(sv.sourceReportId || (Number(sv.consultFinalTurnkey) > 0));
       tr.rows = tpl;
-      const newDirect = tpl.reduce((s, r) => s + Math.round((Number(r.execQty) || 0) * (Number(r.execUnit) || 0)), 0);
-      tr.contractAmt = Math.round(newDirect * (1 + (marginRate || 0.07)));
+      if (!lockClientQuote || !(Number(tr.contractAmt) > 0)) {
+        const newDirect = tpl.reduce((s, r) => s + Math.round((Number(r.execQty) || 0) * (Number(r.execUnit) || 0)), 0);
+        tr.contractAmt = Math.round(newDirect * (1 + (marginRate || 0.07)));
+      }
       expandedCount++;
     });
 
-    if (expandedCount > 0 && sv.contract && !sv.contract.isSigned) {
+    const lockAllQuote = !!(sv.sourceReportId || (Number(sv.consultFinalTurnkey) > 0));
+    if (expandedCount > 0 && sv.contract && !sv.contract.isSigned && (!lockAllQuote || !(Number(sv.contract.contractAmount) > 0))) {
       const directAll = sv.customTrades.reduce((s, tr) => s + (tr.rows || []).reduce((a, r) => a + Math.round((Number(r.execQty) || 0) * (Number(r.execUnit) || 0)), 0), 0);
       sv.contract.contractAmount = Math.round(directAll * (1 + (marginRate || 0.07)));
     }
