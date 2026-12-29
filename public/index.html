@@ -938,6 +938,7 @@
             <button id="btn-toggle-unit-price-panel" type="button" class="rounded-full border border-blue-300 bg-blue-600 px-3 py-1 text-[11px] font-bold text-white shadow-xs hover:bg-blue-700">📊 현재 공정별 단가표 보기 · 수정</button>
             <button id="btn-toggle-questions-panel" type="button" class="rounded-full border border-amber-300 bg-amber-600 px-3 py-1 text-[11px] font-bold text-white shadow-xs hover:bg-amber-700">✏️ 상담 질문 편집</button>
             <button id="btn-copy-admin-sync" type="button" class="rounded-full border border-emerald-300 bg-emerald-600 px-3 py-1 text-[11px] font-bold text-white shadow-xs hover:bg-emerald-700">📋 운영 설정 복사 (Gemini 동기화)</button>
+            <button id="btn-open-new-site-chat" type="button" class="rounded-full border border-indigo-300 bg-indigo-600 px-3 py-1 text-[11px] font-bold text-white shadow-xs hover:bg-indigo-700">➕ 새 현장 추가</button>
           </div>
         </div>
         <!-- Live Editable Unit Price Table Panel (v52) -->
@@ -8214,13 +8215,18 @@
       box.innerHTML = '<div class="text-slate-500">서버 기록을 불러오는 중...</div>';
       const pass = (document.getElementById('admin-passcode-input')?.value || (typeof sessionStorage !== 'undefined' ? (sessionStorage.getItem('monoplan_admin_verified_pass') || sessionStorage.getItem('monoplan_admin_pw')) : '') || '').trim();
       let serverLogs = [];
+      let serverLogsOk = false;
       try {
         const res = await fetch(`/api/db?includeLogs=1&passcode=${encodeURIComponent(pass)}`);
         if (res.ok) {
           const j = await res.json();
-          if (Array.isArray(j.consultLogs)) serverLogs = j.consultLogs;
+          if (Array.isArray(j.consultLogs)) {
+            serverLogs = j.consultLogs;
+            serverLogsOk = true;
+          }
         }
       } catch (_) {}
+      const serverLogsById = {};
       let localSurveys = [];
       try {
         localSurveys = JSON.parse(localStorage.getItem('seonghyeon_survey_requests_v1') || '[]');
@@ -8249,6 +8255,15 @@
         const sentBadge = leadInfo.sentAt
           ? '<span class="rounded bg-emerald-100 px-1.5 py-0.5 text-[9.5px] font-bold text-emerald-800" title="발송 시각: ' + String(leadInfo.sentAt).replace(/"/g, '') + '">📤 발송완료</span>'
           : '';
+        serverLogsById[String(l.id)] = {
+          id: l.id,
+          summary: l.summary || '',
+          address: siteTitle,
+          customer_name: custName,
+          pyeong: l.pyeong || '',
+          finalTurnkey: l.finalTurnkey || 0,
+          adminUpdatedAt: l.adminUpdatedAt || l.created_at || ''
+        };
         const escH = s => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
         items.push(`
           <div class="rounded-lg border border-emerald-200 bg-white px-2.5 py-2">
@@ -8261,7 +8276,7 @@
                 ${viewedBadge}${editedBadge}${sentBadge}
               </div>
               <div class="flex flex-wrap items-center gap-1 shrink-0">
-                <button type="button" onclick="window.__monoplanCreateSurveyFromLead && window.__monoplanCreateSurveyFromLead(${JSON.stringify({ id: l.id, summary: l.summary || '', address: siteTitle, customer_name: custName, pyeong: l.pyeong || '' }).replace(/"/g, '&quot;')})" class="rounded border border-indigo-300 bg-indigo-50 px-1.5 py-0.5 text-[10px] font-extrabold text-indigo-800 hover:bg-indigo-100">📐 실측 시작</button>
+                <button type="button" data-lead-survey-id="${l.id}" class="btn-start-lead-survey rounded border border-indigo-300 bg-indigo-50 px-1.5 py-0.5 text-[10px] font-extrabold text-indigo-800 hover:bg-indigo-100">📐 실측 시작</button>
                 <a href="${reportHref}&amp;admin=1" target="_blank" rel="noopener noreferrer" data-lead-view-id="${l.id}" class="btn-open-lead-report rounded border border-slate-300 bg-slate-50 px-2 py-0.5 text-[10px] font-extrabold text-slate-800 hover:bg-slate-100">📄 견적서 보기</a>
                 <button type="button" data-lead-send-id="${l.id}" data-lead-site-title="${escH(siteTitle)}" class="btn-send-lead-link rounded border border-emerald-300 bg-emerald-50 px-1.5 py-0.5 text-[10px] font-extrabold text-emerald-800 hover:bg-emerald-100">📤 고객 발송</button>
                 <button type="button" data-lead-delete-id="${l.id}" class="btn-delete-lead-log rounded border border-rose-200 bg-rose-50 px-1.5 py-0.5 text-[10px] font-bold text-rose-600 hover:bg-rose-100" title="이 상담 기록만 삭제">🗑️</button>
@@ -8309,6 +8324,18 @@
           } catch (_) {}
         }
       };
+      box.querySelectorAll('.btn-start-lead-survey').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.leadSurveyId;
+          const leadObj = serverLogsById[String(id)];
+          if (leadObj && typeof window.__monoplanCreateSurveyFromLead === 'function') {
+            window.__monoplanCreateSurveyFromLead(leadObj);
+          }
+        });
+      });
+      if (serverLogsOk && typeof window.__monoplanPruneAndSyncLeadSurveys === 'function') {
+        window.__monoplanPruneAndSyncLeadSurveys(serverLogs);
+      }
       box.querySelectorAll('.btn-toggle-lead-detail').forEach(el => {
         el.addEventListener('click', () => {
           const boxDet = box.querySelector(`[data-lead-detail-box="${el.dataset.leadToggle}"]`);
@@ -9235,14 +9262,13 @@
 
   function ensureGeomdanSurvey(list) {
     if (!Array.isArray(list) || list.length === 0) return [JSON.parse(JSON.stringify(GEOMDAN_DEFAULT_SURVEY))];
-    const hasLeadSite = list.some(s => s && String(s.id || '').startsWith('lead_'));
     const hasDcubeLead = list.some(s => s && String(s.id || '').startsWith('lead_') && String(s.siteName || '').includes('디큐브'));
     let cleaned = list.filter(s => {
       if (!s) return false;
       const nm = String(s.siteName || '');
       const id = String(s.id || '');
-      if (id === 'sv_default_32' || nm.includes('샘플 현장')) return false;
-      if (hasLeadSite && nm.startsWith('신규 실측 현장')) return false;
+      if (id === 'sv_default_32' || nm.includes('샘플 현장') || nm.includes('디큐브시트')) return false;
+      if (!s.isUserCreatedNew && nm.startsWith('신규 실측 현장')) return false;
       if (hasDcubeLead && !id.startsWith('lead_') && nm.includes('디큐브')) return false;
       return true;
     });
@@ -10347,16 +10373,17 @@
     const mWard = fullTxt.match(/붙박이장[^\n]*?(\d+)\s*자/);
     sv.counts.wardrobeJa = mWard ? parseInt(mWard[1], 10) : 0;
     if (!fullTxt.includes('단내림')) sv.counts.acDrop = 0;
-    if (!fullTxt.includes('커튼박스')) sv.counts.curtainBox = 0;
-    if (!fullTxt.includes('간접등')) sv.counts.indirectLight = 0;
+    if (!fullTxt.includes('커튼박스')) sv.counts.curtainM = 0;
+    if (!fullTxt.includes('간접등')) sv.counts.indirectCount = 0;
 
-    // Excluded trades -> 0 in qtyOverrides
+    // Excluded trades -> 0 in qtyOverrides + counts flags
     if (!sv.qtyOverrides) sv.qtyOverrides = {};
     const qRows = Array.isArray(rptJson?.quoteRows) ? rptJson.quoteRows : [];
     const findRow = (kw) => qRows.find(r => String(r.name || '').includes(kw));
     const rExp = findRow('확장');
     if (/확장\s*안함|확장\s*제외/.test(fullTxt) || (qRows.length && (!rExp || rExp.excluded || Number(rExp.turnkeyBase) <= 0))) {
       sv.qtyOverrides['EX-01'] = 0; sv.qtyOverrides['EX-02'] = 0; sv.qtyOverrides['EX-03'] = 0;
+      sv.counts.expandLiving = false;
     }
     const rSash = findRow('창호');
     if (/샷시\s*유지|샷시\s*제외/.test(fullTxt) || (qRows.length && (!rSash || rSash.excluded || Number(rSash.turnkeyBase) <= 0))) {
@@ -10368,6 +10395,7 @@
     const rFilm = findRow('시트') || findRow('필름');
     if (/필름\s*제외|시트\s*제외/.test(fullTxt) || (qRows.length && (!rFilm || rFilm.excluded || Number(rFilm.turnkeyBase) <= 0))) {
       sv.qtyOverrides['FM-01'] = 0;
+      sv.counts.filmM = 0;
     }
     const rPaint = findRow('도장');
     if (/도장\s*제외/.test(fullTxt) || (qRows.length && (!rPaint || rPaint.excluded || Number(rPaint.turnkeyBase) <= 0))) {
@@ -10375,14 +10403,183 @@
     }
     if (sv.counts.wardrobeJa === 0) sv.qtyOverrides['GG-01'] = 0;
 
+    // v116: Convert Tab 1 customer consultation detailedItems directly into sv.customTrades so Tabs 3, 4, 5 match the exact quote
+    const dItems = Array.isArray(rptJson?.detailedItems) ? rptJson.detailedItems : [];
+    if (dItems.length > 0) {
+      const mRate = Number.isFinite(Number(rptJson?.totals?.marginRate))
+        ? Number(rptJson.totals.marginRate)
+        : (Number.isFinite(Number(rptJson?.marginRate)) ? Number(rptJson.marginRate) : 0.07);
+      const groupMap = new Map();
+      dItems.forEach((it, idx) => {
+        const mat = Math.max(0, Math.round(Number(it.material) || 0));
+        const lab = Math.max(0, Math.round(Number(it.labor) || 0));
+        const exp = Math.max(0, Math.round(Number(it.expense) || 0));
+        if (mat + lab + exp <= 0) return;
+        const cCode = String(it.catCode || '1600').trim();
+        const cName = String(it.catName || '기타공사').trim();
+        const gKey = `${cCode}::${cName}`;
+        if (!groupMap.has(gKey)) {
+          groupMap.set(gKey, {
+            code: cCode,
+            name: cName.startsWith(cCode) ? cName : `${cCode} ${cName}`,
+            rawName: cName,
+            directSum: 0,
+            days: 2,
+            memo: '고객 상담 견적서 자동 연동',
+            rows: []
+          });
+        }
+        const grp = groupMap.get(gKey);
+        grp.directSum += (mat + lab + exp);
+        const itemCode = String(it.itemCode || `${cCode}-${idx + 1}`);
+        const baseLabel = String(it.name || cName).trim();
+        const specTxt = String(it.spec || '').trim();
+        const fullLabel = specTxt ? `${baseLabel} (${specTxt})` : baseLabel;
+        if (mat > 0) {
+          grp.rows.push({
+            key: `c_${cCode}_${idx}_m`,
+            rowType: 'mat',
+            code: `${itemCode}-M`,
+            name: fullLabel,
+            unit: '식',
+            execQty: 1,
+            execUnit: mat,
+            vendor: `${cName} 자재`
+          });
+        }
+        if (lab > 0) {
+          grp.rows.push({
+            key: `c_${cCode}_${idx}_l`,
+            rowType: 'item',
+            code: `${itemCode}-L`,
+            name: fullLabel,
+            unit: '식',
+            execQty: 1,
+            execUnit: lab,
+            vendor: `${cName} 시공팀`
+          });
+        }
+        if (exp > 0) {
+          grp.rows.push({
+            key: `c_${cCode}_${idx}_e`,
+            rowType: 'exp',
+            code: `${itemCode}-E`,
+            name: fullLabel,
+            unit: '식',
+            execQty: 1,
+            execUnit: exp,
+            vendor: `${cName} 경비`
+          });
+        }
+      });
+      const builtTrades = Array.from(groupMap.values())
+        .sort((a, b) => (parseInt(a.code, 10) || 9999) - (parseInt(b.code, 10) || 9999))
+        .map(g => ({
+          code: g.code,
+          name: g.name,
+          contractAmt: Math.round(g.directSum * (1 + mRate)),
+          days: g.days,
+          memo: g.memo,
+          rows: g.rows
+        }));
+      if (builtTrades.length > 0) {
+        sv.customTrades = builtTrades;
+        sv.manualMeasurementMode = false;
+        const rawTurnkey = Number(rptJson?.totals?.rawTurnkey) || builtTrades.reduce((s, t) => s + t.rows.reduce((rs, r) => rs + Math.round(r.execQty * r.execUnit), 0), 0);
+        const marginAmt = (rptJson?.totals?.marginAmt !== undefined) ? Number(rptJson.totals.marginAmt) : Math.round(rawTurnkey * mRate);
+        const contractExVat = Math.round(rawTurnkey + marginAmt);
+        sv.contract = sv.contract || {};
+        if (!sv.contract.isSigned && contractExVat > 0) {
+          sv.contract.contractAmount = contractExVat;
+        }
+        if (rptJson?.totals?.includeVat !== undefined) {
+          sv.consultIncludeVat = !!rptJson.totals.includeVat;
+        }
+        if (rptJson?.totals?.finalTurnkey) {
+          sv.consultFinalTurnkey = Number(rptJson.totals.finalTurnkey);
+        }
+      }
+    }
+
     if (lead?.id) {
       sv.sourceReportId = lead.id;
       sv.sourceReportUrl = `/api/report?id=${encodeURIComponent(lead.id)}&admin=1`;
+      sv.sourceReportUpdatedAt = String(lead.adminUpdatedAt || rptJson?.adminUpdatedAt || '');
     }
     if (rptJson?.customer?.memo) sv.customerMemo = rptJson.customer.memo;
     if (Array.isArray(rptJson?.extraConsultNotes)) sv.extraConsultNotes = rptJson.extraConsultNotes;
     return sv;
   }
+
+  let __v116PruningInProgress = false;
+  window.__monoplanPruneAndSyncLeadSurveys = async function(serverLogs) {
+    if (__v116PruningInProgress || !Array.isArray(serverLogs)) return;
+    __v116PruningInProgress = true;
+    try {
+      const validLeadIds = new Set(serverLogs.map(l => 'lead_' + String(l.id)));
+      const beforeIds = (erpState.surveys || []).map(s => s && s.id).join(',');
+      let changed = false;
+
+      // 1. Prune sample, duplicate, non-user 신규 실측 현장, and orphaned lead_<id> surveys deleted from Tab 1
+      let filtered = (erpState.surveys || []).filter(s => {
+        if (!s) return false;
+        const id = String(s.id || '');
+        const nm = String(s.siteName || '');
+        if (id === 'sv_default_32' || nm.includes('샘플 현장') || nm.includes('디큐브시트')) return false;
+        if (!s.isUserCreatedNew && nm.startsWith('신규 실측 현장')) return false;
+        if (id.startsWith('lead_') && !validLeadIds.has(id)) return false;
+        return true;
+      });
+      if (filtered.length !== (erpState.surveys || []).length) changed = true;
+
+      // 2. Sync active serverLogs into erpState.surveys (auto-pull consultation quote into customTrades)
+      for (const l of serverLogs.slice(0, 20)) {
+        const tid = 'lead_' + String(l.id);
+        const siteTitle = String(l.address || '').trim() || '현장명 미입력';
+        const custName = String(l.customer_name || '').trim() || '고객';
+        const stamp = String(l.adminUpdatedAt || l.created_at || '');
+        let sv = filtered.find(s => s.id === tid);
+        const needsSync = !sv
+          || (!sv.manualMeasurementMode && (!Array.isArray(sv.customTrades) || sv.customTrades.length === 0))
+          || (stamp && sv.sourceReportUpdatedAt !== stamp)
+          || (siteTitle !== '현장명 미입력' && sv.siteName !== siteTitle);
+        if (needsSync) {
+          let rptJson = null;
+          try {
+            const rr = await fetch(`/api/report?id=${encodeURIComponent(l.id)}&format=json`);
+            if (rr.ok) rptJson = await rr.json();
+          } catch (_) {}
+          if (!sv) {
+            sv = JSON.parse(JSON.stringify(DEFAULT_SURVEY));
+            sv.id = tid;
+            applyConsultReportToSurvey(sv, { id: l.id, summary: l.summary || '', address: siteTitle, customer_name: custName, pyeong: l.pyeong || '', adminUpdatedAt: stamp }, rptJson);
+            filtered.unshift(sv);
+          } else {
+            applyConsultReportToSurvey(sv, { id: l.id, summary: l.summary || '', address: siteTitle, customer_name: custName, pyeong: l.pyeong || '', adminUpdatedAt: stamp }, rptJson);
+          }
+          changed = true;
+        }
+      }
+
+      erpState.surveys = ensureGeomdanSurvey(filtered);
+      const afterIds = erpState.surveys.map(s => s && s.id).join(',');
+      if (beforeIds !== afterIds) changed = true;
+
+      if (!erpState.surveys.some(s => s.id === erpState.activeSurveyId)) {
+        const firstLead = erpState.surveys.find(s => String(s.id || '').startsWith('lead_'));
+        erpState.activeSurveyId = (firstLead || erpState.surveys[0]).id;
+        changed = true;
+      }
+
+      if (changed) {
+        saveErpLocal();
+        if (typeof saveErpToServer === 'function') saveErpToServer('상담 견적서 자동 연동 및 불필요 현장 정리');
+        if (typeof renderAllErpTabs === 'function') renderAllErpTabs();
+      }
+    } finally {
+      __v116PruningInProgress = false;
+    }
+  };
 
   window.__monoplanSyncLeadSiteName = async function(leadId, newSiteName, pyeongRaw) {
     if (!leadId || !newSiteName) return;
@@ -10705,7 +10902,7 @@
             <select id="v68-sv-select" class="rounded-lg border border-slate-300 bg-white px-2 py-1 text-[11px] font-bold text-slate-800">
               ${erpState.surveys.map(s => `<option value="${esc(s.id)}" ${s.id === sv.id ? 'selected' : ''}>${esc(s.siteName)} (${s.pyeong}평)</option>`).join('')}
             </select>
-            <button type="button" id="v68-sv-new" class="rounded-lg border border-slate-300 bg-white px-2 py-1 text-[11px] font-bold text-slate-700 hover:bg-slate-100">+ 새 현장</button>
+
           </div>
           <div class="flex items-center gap-1.5">
             <button type="button" id="v68-sv-save" class="rounded-lg border border-blue-300 bg-blue-50 px-2.5 py-1 text-[11px] font-bold text-blue-800 hover:bg-blue-100">💾 현장 DB 저장</button>
@@ -10978,6 +11175,10 @@
     el.querySelector('#v68-sv-save')?.addEventListener('click', () => { syncBasic(); saveErpToServer(`실측 현장(${sv.siteName}) 저장`); });
     el.querySelector('#v68-sv-apply')?.addEventListener('click', () => {
       syncBasic();
+      if (Array.isArray(sv.customTrades) && sv.customTrades.length > 0 && !sv.isCustomCommercial) {
+        sv.customTrades = [];
+        sv.manualMeasurementMode = true;
+      }
       erpState.qtyOverrides[sv.id] = {};
       erpState.activeTab = 'budget';
       saveErpToServer(`실측 적산(${sv.siteName}) 실견적·실행예산·발주서 반영`);
@@ -14798,6 +14999,322 @@
       document.addEventListener('visibilitychange', () => { if (!document.hidden) pullErpFromServer(false); });
       setInterval(() => pullErpFromServer(false), 25000);
     })();
+  </script>
+
+
+  <!-- v117: 새 현장 추가 (아파트·일반상가 평면도 + 작업내용 챗상담 → 견적서 생성 모달) -->
+  <div id="modal-new-site-chat" class="hidden fixed inset-0 z-[90] items-center justify-center bg-slate-950/60 p-3 backdrop-blur-xs">
+    <div class="flex flex-col w-full max-w-2xl max-h-[90vh] rounded-2xl border border-indigo-200 bg-white shadow-2xl overflow-hidden text-xs">
+      <div class="flex items-center justify-between gap-2 bg-indigo-950 px-4 py-3 text-white">
+        <div class="flex items-center gap-2">
+          <span class="text-sm font-extrabold">🏗️ 새 현장 추가 · AI 챗상담 견적 생성</span>
+          <span class="rounded-full bg-indigo-500/40 px-2 py-0.5 text-[10px] font-bold text-indigo-100">아파트 · 일반상가 · 평면도 분석</span>
+        </div>
+        <button id="btn-close-new-site-chat" type="button" class="rounded-lg bg-white/10 px-2 py-1 text-[11px] font-bold text-white hover:bg-white/20">닫기 ✕</button>
+      </div>
+
+      <div class="border-b border-slate-200 bg-slate-50 px-4 py-2.5 space-y-2">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="text-[11px] font-bold text-slate-600 mr-1">현장 유형:</span>
+          <button type="button" data-ns-type="apartment" class="ns-type-btn rounded-full border border-indigo-500 bg-indigo-600 px-3 py-1 text-[11px] font-extrabold text-white">🏠 아파트·주거</button>
+          <button type="button" data-ns-type="commercial" class="ns-type-btn rounded-full border border-slate-300 bg-white px-3 py-1 text-[11px] font-bold text-slate-700 hover:bg-slate-100">🏢 일반상가·오피스</button>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+          <input id="ns-site-name" type="text" placeholder="현장명 (예: 영통 30평 상가)" class="col-span-2 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-900 focus:border-indigo-500 focus:outline-none">
+          <input id="ns-pyeong" type="text" placeholder="평수 (예: 30평)" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-900 focus:border-indigo-500 focus:outline-none">
+          <input id="ns-cust-name" type="text" placeholder="고객명 (선택)" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-[11px] text-slate-900 focus:border-indigo-500 focus:outline-none">
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <label class="inline-flex items-center gap-1.5 cursor-pointer rounded-lg border border-dashed border-indigo-400 bg-indigo-50/70 px-2.5 py-1 text-[11px] font-bold text-indigo-800 hover:bg-indigo-100">
+            <span>📎 평면도·도면/현장 사진 올리기 (이미지·PDF)</span>
+            <input id="ns-floorplan-input" type="file" accept="image/*,application/pdf" multiple class="hidden">
+          </label>
+          <div id="ns-floorplan-preview" class="flex flex-wrap items-center gap-1.5 text-[10.5px] text-slate-500">첨부된 도면 없음</div>
+        </div>
+      </div>
+
+      <div id="ns-chat-messages" class="flex-1 overflow-y-auto p-3.5 space-y-2.5 bg-slate-50/50 min-h-[200px]">
+        <div class="rounded-xl border border-indigo-100 bg-white p-3 text-[11.5px] text-slate-700 leading-relaxed shadow-2xs">
+          <div class="font-extrabold text-indigo-900 mb-1">🤖 모노플랜 AI 견적 상담사</div>
+          위에서 <strong>아파트/일반상가</strong>를 고르고 <strong>평면도(도면·사진)</strong>와 <strong>작업 내용</strong>을 올려주세요.<br>
+          대화하면서 공종을 다듬은 뒤 아래 <strong>[📄 견적서 생성 · 1~5번 탭 등록]</strong>을 누르면 1번 상담 기록함과 2~5번 실측·견적·정산·발주 탭에 바로 등록됩니다.
+        </div>
+      </div>
+
+      <div id="ns-draft-bar" class="hidden border-t border-emerald-200 bg-emerald-50/80 px-4 py-2 flex flex-wrap items-center justify-between gap-2">
+        <div id="ns-draft-summary" class="text-[11px] font-bold text-emerald-950"></div>
+        <button id="btn-ns-finalize" type="button" class="rounded-lg bg-emerald-600 px-3 py-1.5 text-[11px] font-extrabold text-white shadow-xs hover:bg-emerald-700">📄 견적서 생성 · 1~5번 탭 등록</button>
+      </div>
+
+      <div class="border-t border-slate-200 bg-white p-3 flex items-end gap-2">
+        <textarea id="ns-chat-input" rows="2" placeholder="작업 내용을 입력하세요 (예: 35평 1층 상가, 기존 칸막이 철거, 복도 12m 알루미늄 통바+강화도어 3조, 석고 2P 칸막이, 경량천정, 에폭시 바닥)..." class="flex-1 resize-none rounded-xl border border-slate-300 px-3 py-2 text-[11.5px] text-slate-900 focus:border-indigo-500 focus:outline-none"></textarea>
+        <button id="btn-ns-send" type="button" class="rounded-xl bg-indigo-600 px-4 py-2.5 text-[11.5px] font-extrabold text-white hover:bg-indigo-700 shrink-0">보내기</button>
+      </div>
+    </div>
+  </div>
+  <script>
+  (function() {
+    const modal = document.getElementById('modal-new-site-chat');
+    const openBtn = document.getElementById('btn-open-new-site-chat');
+    const closeBtn = document.getElementById('btn-close-new-site-chat');
+    if (!modal || !openBtn) return;
+
+    let nsState = {
+      siteType: 'apartment',
+      files: [],
+      history: [],
+      draftQuote: null,
+      busy: false
+    };
+
+    const msgBox = document.getElementById('ns-chat-messages');
+    const inputEl = document.getElementById('ns-chat-input');
+    const sendBtn = document.getElementById('btn-ns-send');
+    const fileInput = document.getElementById('ns-floorplan-input');
+    const previewBox = document.getElementById('ns-floorplan-preview');
+    const draftBar = document.getElementById('ns-draft-bar');
+    const draftSummary = document.getElementById('ns-draft-summary');
+    const finalizeBtn = document.getElementById('btn-ns-finalize');
+
+    const escHtml = s => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+    function getAdminPass() {
+      return (document.getElementById('admin-passcode-input')?.value || (typeof sessionStorage !== 'undefined' ? (sessionStorage.getItem('monoplan_admin_verified_pass') || sessionStorage.getItem('monoplan_admin_pw')) : '') || '').trim();
+    }
+
+    function renderFileChips() {
+      if (!nsState.files.length) {
+        previewBox.innerHTML = '첨부된 도면 없음';
+        return;
+      }
+      previewBox.innerHTML = nsState.files.map((f, idx) =>
+        `<span class="inline-flex items-center gap-1 rounded-full bg-indigo-100 px-2 py-0.5 text-[10px] font-bold text-indigo-900">📐 ${escHtml(f.name)} <button type="button" data-ns-rm-file="${idx}" class="text-rose-600 hover:text-rose-800">✕</button></span>`
+      ).join('');
+      previewBox.querySelectorAll('[data-ns-rm-file]').forEach(b => {
+        b.addEventListener('click', () => {
+          nsState.files.splice(Number(b.dataset.nsRmFile), 1);
+          renderFileChips();
+        });
+      });
+    }
+
+    function appendMsg(role, text, draft) {
+      const div = document.createElement('div');
+      if (role === 'user') {
+        div.className = 'ml-auto max-w-[85%] rounded-xl bg-indigo-600 px-3 py-2 text-[11.5px] text-white whitespace-pre-wrap shadow-2xs';
+        div.textContent = text;
+      } else {
+        div.className = 'mr-auto max-w-[92%] rounded-xl border border-slate-200 bg-white p-3 text-[11.5px] text-slate-800 space-y-2 shadow-2xs';
+        let itemsHtml = '';
+        if (draft && Array.isArray(draft.detailedItems) && draft.detailedItems.length > 0) {
+          const rowsHtml = draft.detailedItems.map(it => {
+            const sum = (Number(it.material) || 0) + (Number(it.labor) || 0) + (Number(it.expense) || 0);
+            return `<tr class="border-t border-slate-100"><td class="py-1 pr-2 font-bold text-slate-700">${escHtml(it.catName)}</td><td class="py-1 pr-2 text-slate-700">${escHtml(it.name)}${it.spec ? ` <span class="text-slate-400">(${escHtml(it.spec)})</span>` : ''}</td><td class="py-1 text-right font-extrabold text-slate-900 tabular-nums">${sum.toLocaleString()}원</td></tr>`;
+          }).join('');
+          itemsHtml = `<div class="rounded-lg border border-slate-200 bg-slate-50/70 p-2 overflow-x-auto"><table class="w-full text-[10.5px]"><thead><tr class="text-left text-slate-500"><th>공종</th><th>세부 항목</th><th class="text-right">직접공사비</th></tr></thead><tbody>${rowsHtml}</tbody></table></div>`;
+        }
+        div.innerHTML = `<div class="font-extrabold text-indigo-900 text-[11px]">🤖 모노플랜 AI</div><div class="whitespace-pre-wrap leading-relaxed">${escHtml(text)}</div>${itemsHtml}`;
+      }
+      msgBox.appendChild(div);
+      msgBox.scrollTop = msgBox.scrollHeight;
+    }
+
+    function updateDraftBar() {
+      const d = nsState.draftQuote;
+      if (d && Array.isArray(d.detailedItems) && d.detailedItems.length > 0) {
+        const tot = d.totals?.finalTurnkey || 0;
+        draftSummary.innerHTML = `✅ 견적 초안 준비됨 · <strong>${d.detailedItems.length}개 항목</strong> · 최종 합계(VAT포함) <strong class="text-emerald-800">${tot.toLocaleString()}원</strong>`;
+        draftBar.classList.remove('hidden');
+      } else {
+        draftBar.classList.add('hidden');
+      }
+    }
+
+    async function readFileAsCompressedBase64(file) {
+      if (file.type === 'application/pdf') {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => {
+            const b64 = String(reader.result || '').split(',')[1] || '';
+            resolve({ name: file.name, mimeType: 'application/pdf', data: b64 });
+          };
+          reader.onerror = reject;
+          reader.readAsDataURL(file);
+        });
+      }
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const maxDim = 1400;
+            let w = img.width, h = img.height;
+            if (w > maxDim || h > maxDim) {
+              if (w >= h) { h = Math.round(h * maxDim / w); w = maxDim; }
+              else { w = Math.round(w * maxDim / h); h = maxDim; }
+            }
+            const cv = document.createElement('canvas');
+            cv.width = w; cv.height = h;
+            cv.getContext('2d').drawImage(img, 0, 0, w, h);
+            const dataUrl = cv.toDataURL('image/jpeg', 0.82);
+            resolve({ name: file.name, mimeType: 'image/jpeg', data: dataUrl.split(',')[1] || '' });
+          };
+          img.onerror = reject;
+          img.src = reader.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    modal.querySelectorAll('.ns-type-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        nsState.siteType = btn.dataset.nsType;
+        modal.querySelectorAll('.ns-type-btn').forEach(b => {
+          const active = b.dataset.nsType === nsState.siteType;
+          b.className = active
+            ? 'ns-type-btn rounded-full border border-indigo-500 bg-indigo-600 px-3 py-1 text-[11px] font-extrabold text-white'
+            : 'ns-type-btn rounded-full border border-slate-300 bg-white px-3 py-1 text-[11px] font-bold text-slate-700 hover:bg-slate-100';
+        });
+      });
+    });
+
+    fileInput?.addEventListener('change', async (e) => {
+      const list = Array.from(e.target.files || []).slice(0, 3);
+      for (const f of list) {
+        try {
+          const enc = await readFileAsCompressedBase64(f);
+          nsState.files.push(enc);
+        } catch (_) {}
+      }
+      fileInput.value = '';
+      renderFileChips();
+    });
+
+    openBtn.addEventListener('click', () => {
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      inputEl?.focus();
+    });
+    closeBtn?.addEventListener('click', () => {
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    });
+
+    async function sendChat() {
+      if (nsState.busy) return;
+      const text = (inputEl.value || '').trim();
+      if (!text && nsState.files.length === 0) {
+        if (typeof showToast === 'function') showToast('평면도를 첨부하거나 작업 내용을 입력해 주세요.');
+        return;
+      }
+      nsState.busy = true;
+      sendBtn.disabled = true;
+      sendBtn.textContent = '분석 중...';
+      const displayMsg = text || `(평면도 ${nsState.files.length}건 첨부 — 도면 분석 및 견적 초안 요청)`;
+      appendMsg('user', displayMsg);
+      nsState.history.push({ role: 'user', text: displayMsg });
+      inputEl.value = '';
+
+      try {
+        const res = await fetch('/api/admin-agent', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'create_site_quote_chat',
+            mode: 'chat',
+            passcode: getAdminPass(),
+            siteType: nsState.siteType,
+            siteName: (document.getElementById('ns-site-name')?.value || '').trim(),
+            pyeong: (document.getElementById('ns-pyeong')?.value || '').trim(),
+            customerName: (document.getElementById('ns-cust-name')?.value || '').trim(),
+            workScope: text,
+            chatHistory: nsState.history,
+            floorplanFiles: nsState.files,
+            draftQuote: nsState.draftQuote
+          })
+        });
+        const j = await res.json().catch(() => ({}));
+        if (!res.ok || !j.ok) throw new Error(j.error || j.detail || 'AI 분석 실패');
+        if (j.draftQuote) {
+          nsState.draftQuote = j.draftQuote;
+          const snEl = document.getElementById('ns-site-name');
+          const pyEl = document.getElementById('ns-pyeong');
+          if (snEl && !snEl.value.trim() && j.draftQuote.siteName) snEl.value = j.draftQuote.siteName;
+          if (pyEl && !pyEl.value.trim() && j.draftQuote.pyeong) pyEl.value = `${j.draftQuote.pyeong}평`;
+        }
+        appendMsg('ai', j.reply || '견적 초안이 작성되었습니다.', nsState.draftQuote);
+        nsState.history.push({ role: 'ai', text: j.reply || '' });
+        updateDraftBar();
+      } catch (err) {
+        appendMsg('ai', '오류가 발생했습니다: ' + String(err.message || err));
+      } finally {
+        nsState.busy = false;
+        sendBtn.disabled = false;
+        sendBtn.textContent = '보내기';
+      }
+    }
+
+    sendBtn?.addEventListener('click', sendChat);
+    inputEl?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        sendChat();
+      }
+    });
+
+    finalizeBtn?.addEventListener('click', async () => {
+      if (nsState.busy || !nsState.draftQuote) return;
+      nsState.busy = true;
+      finalizeBtn.disabled = true;
+      finalizeBtn.textContent = '견적서 등록 중...';
+      try {
+        const siteNameVal = (document.getElementById('ns-site-name')?.value || '').trim();
+        const pyVal = (document.getElementById('ns-pyeong')?.value || '').trim();
+        const custVal = (document.getElementById('ns-cust-name')?.value || '').trim();
+        const res = await fetch('/api/admin-agent', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'create_site_quote_chat',
+            mode: 'finalize',
+            passcode: getAdminPass(),
+            siteType: nsState.siteType,
+            siteName: siteNameVal,
+            pyeong: pyVal,
+            customerName: custVal,
+            workScope: nsState.history.filter(m => m.role === 'user').map(m => m.text).join(' / '),
+            draftQuote: nsState.draftQuote
+          })
+        });
+        const j = await res.json().catch(() => ({}));
+        if (!res.ok || !j.ok) throw new Error(j.error || '견적서 저장 실패');
+        if (typeof showToast === 'function') showToast(`#${j.leadId} [${j.address}] 견적서 생성 및 1~5번 탭 반영 완료!`);
+        nsState = { siteType: 'apartment', files: [], history: [], draftQuote: null, busy: false };
+        renderFileChips();
+        updateDraftBar();
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        if (typeof window.loadAdminConsultLogs === 'function') await window.loadAdminConsultLogs();
+        if (typeof window.__monoplanCreateSurveyFromLead === 'function') {
+          await window.__monoplanCreateSurveyFromLead({
+            id: j.leadId,
+            address: j.address,
+            customer_name: custVal || (j.payload?.name || '고객'),
+            pyeong: `${j.pyeong}평`,
+            summary: (j.payload?.chatSummary || []).join(' · '),
+            adminUpdatedAt: j.payload?.adminUpdatedAt || ''
+          });
+        }
+      } catch (err) {
+        if (typeof showToast === 'function') showToast('견적서 생성 오류: ' + String(err.message || err));
+      } finally {
+        nsState.busy = false;
+        finalizeBtn.disabled = false;
+        finalizeBtn.textContent = '📄 견적서 생성 · 1~5번 탭 등록';
+      }
+    });
+  })();
   </script>
 
 </body>
