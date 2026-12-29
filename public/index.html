@@ -939,6 +939,7 @@
             <button id="btn-toggle-questions-panel" type="button" class="rounded-full border border-amber-300 bg-amber-600 px-3 py-1 text-[11px] font-bold text-white shadow-xs hover:bg-amber-700">✏️ 상담 질문 편집</button>
             <button id="btn-copy-admin-sync" type="button" class="rounded-full border border-emerald-300 bg-emerald-600 px-3 py-1 text-[11px] font-bold text-white shadow-xs hover:bg-emerald-700">📋 운영 설정 복사 (Gemini 동기화)</button>
             <button id="btn-open-new-site-chat" type="button" class="rounded-full border border-indigo-300 bg-indigo-600 px-3 py-1 text-[11px] font-bold text-white shadow-xs hover:bg-indigo-700">➕ 새 현장 추가</button>
+            <a id="btn-open-test-chatbot" href="/?test=1" target="_blank" rel="noopener noreferrer" class="rounded-full border border-amber-300 bg-amber-500 px-3 py-1 text-[11px] font-bold text-slate-950 shadow-xs hover:bg-amber-400">🧪 챗봇 테스트</a>
           </div>
         </div>
         <!-- Live Editable Unit Price Table Panel (v52) -->
@@ -3363,7 +3364,7 @@
       if (fullBathCnt > 0) {
         demoSpecs.push(`욕실 기존 타일·도기·천장 올철거(${fullBathCnt}개소)`);
         demoCost += fullBathCnt * 320000;
-        demoSpecs.push(`욕실 1·2차 방수공사(액체·도막방수·담수 테스트, ${fullBathCnt}개소)`);
+        demoSpecs.push(`욕실 1·2차 방수공사(액체·도막방수, ${fullBathCnt}개소)`);
       }
       if (fixBathCnt > 0) {
         demoSpecs.push(`욕실 도기·기구 및 기존 천장 철거(${fixBathCnt}개소)`);
@@ -8191,7 +8192,23 @@
     });
 
   
+    const __isAdminTestMode = (typeof location !== 'undefined') && new URLSearchParams(location.search).get('test') === '1';
+    if (__isAdminTestMode && typeof document !== 'undefined') {
+      window.addEventListener('DOMContentLoaded', () => {
+        if (document.getElementById('v117-test-mode-banner')) return;
+        const bar = document.createElement('div');
+        bar.id = 'v117-test-mode-banner';
+        bar.className = 'fixed top-0 inset-x-0 z-[95] flex items-center justify-center gap-3 bg-amber-400 px-3 py-1.5 text-xs font-extrabold text-slate-950 shadow-md';
+        bar.innerHTML = '<span>🧪 관리자 테스트 모드 — DB 저장 및 텔레그램 알림이 발송되지 않습니다</span><button type="button" onclick="location.reload()" class="rounded-md bg-slate-900 px-2.5 py-0.5 text-[11px] font-bold text-white hover:bg-slate-800">🔄 처음부터 다시</button>';
+        document.body.prepend(bar);
+        document.body.style.paddingTop = '34px';
+      });
+    }
     window.__sendAgentNotification = async function(type, payload) {
+      if (__isAdminTestMode) {
+        if (typeof showToast === 'function') showToast('🧪 테스트 모드: 실제 DB 저장 및 텔레그램 알림은 발송되지 않았습니다.');
+        return { ok: true, testMode: true, dbSaved: false };
+      }
       const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
       const timer = controller ? setTimeout(() => { try { controller.abort(); } catch (_) {} }, 8000) : null;
       try {
@@ -10494,6 +10511,7 @@
         }
         if (rptJson?.totals?.includeVat !== undefined) {
           sv.consultIncludeVat = !!rptJson.totals.includeVat;
+          if (erpState.activeSurveyId === sv.id) erpState.includeVat = sv.consultIncludeVat;
         }
         if (rptJson?.totals?.finalTurnkey) {
           sv.consultFinalTurnkey = Number(rptJson.totals.finalTurnkey);
@@ -10570,6 +10588,11 @@
         erpState.activeSurveyId = (firstLead || erpState.surveys[0]).id;
         changed = true;
       }
+      const __actSvForVat = erpState.surveys.find(s => s.id === erpState.activeSurveyId);
+      if (__actSvForVat && __actSvForVat.consultIncludeVat !== undefined && erpState.includeVat !== !!__actSvForVat.consultIncludeVat) {
+        erpState.includeVat = !!__actSvForVat.consultIncludeVat;
+        changed = true;
+      }
 
       if (changed) {
         saveErpLocal();
@@ -10625,6 +10648,7 @@
     }
     erpState.surveys = ensureGeomdanSurvey(erpState.surveys);
     erpState.activeSurveyId = existing.id;
+    if (existing.consultIncludeVat !== undefined) erpState.includeVat = !!existing.consultIncludeVat;
     erpState.activeTab = 'survey';
     saveErpLocal();
     if (typeof saveErpToServer === 'function') saveErpToServer(`상담 #${lead.id} (${existing.siteName}) 2~5탭 반영`);
@@ -11250,6 +11274,7 @@
     const el = document.getElementById('v68-tab-budget');
     if (!el) return;
     const sv = getActiveSurvey();
+    if (sv && sv.consultIncludeVat !== undefined) erpState.includeVat = !!sv.consultIncludeVat;
     const grade = sv.grade || 'std';
     const mode = erpState.quoteMode || 'exec';
     const marginRate = (typeof adminConfig === 'object' && adminConfig && typeof adminConfig.turnkeyMarginRate === 'number') ? adminConfig.turnkeyMarginRate : 0.07;
@@ -11469,6 +11494,8 @@
 
     el.querySelector('#v112-budget-site-select')?.addEventListener('change', (e) => {
       erpState.activeSurveyId = e.target.value;
+      const selSv = erpState.surveys.find(s => s.id === erpState.activeSurveyId);
+      if (selSv && selSv.consultIncludeVat !== undefined) erpState.includeVat = !!selSv.consultIncludeVat;
       saveErpLocal();
       renderBudgetTab();
       if (typeof renderSurveyTab === 'function') renderSurveyTab();
@@ -11481,7 +11508,14 @@
     el.querySelectorAll('[data-v68-qmode]').forEach(btn => {
       btn.addEventListener('click', () => { erpState.quoteMode = btn.dataset.v68Qmode; saveErpLocal(); renderBudgetTab(); });
     });
-    el.querySelectorAll('[data-v69-vat]').forEach(b => b.addEventListener('click', () => { erpState.includeVat = b.dataset.v69Vat === '1'; saveErpLocal(); renderBudgetTab(); }));
+    el.querySelectorAll('[data-v69-vat]').forEach(b => b.addEventListener('click', () => {
+      const nextVat = b.dataset.v69Vat === '1';
+      erpState.includeVat = nextVat;
+      if (sv) sv.consultIncludeVat = nextVat;
+      saveErpLocal();
+      renderBudgetTab();
+      if (typeof renderSettleTab === 'function') renderSettleTab();
+    }));
     el.querySelector('#v69-btn-print-quote')?.addEventListener('click', () => {
       const vatAmt = erpState.includeVat ? Math.round(grandTot * 0.1) : 0;
       const finalDisp = grandTot + vatAmt;
@@ -12666,7 +12700,8 @@
     const m = buildSettlementModel(sv);
     const ct = m.ct;
     const filter = erpState.settleFilter || 'all';
-    const vatMult = erpState.includeVat ? 1.1 : 1;
+    if (sv && sv.consultIncludeVat !== undefined) erpState.includeVat = !!sv.consultIncludeVat;
+      const vatMult = erpState.includeVat ? 1.1 : 1;
     const execRate = m.execBudget > 0 ? Math.round((m.actualTotal / m.execBudget) * 1000) / 10 : 0;
     const diffVsExec = m.execBudget - m.actualTotal; // +절감, -초과
 
@@ -14010,9 +14045,9 @@
 
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
             <div class="rounded-xl border border-slate-200 bg-white p-2.5">
-              <div class="text-[10px] font-semibold text-slate-500">실 계약금액 (VAT 별도)</div>
-              <div class="text-sm font-extrabold text-slate-900 tabular-nums mt-0.5">${fmtN(m.finalContract)}원</div>
-              <div class="text-[10px] text-slate-400">VAT 포함 ${fmtN(m.finalContract * 1.1)}원</div>
+              <div class="text-[10px] font-semibold text-slate-500">실 계약금액 (${(sv && sv.consultIncludeVat !== undefined ? sv.consultIncludeVat : erpState.includeVat) ? 'VAT 포함' : 'VAT 별도'})</div>
+              <div class="text-sm font-extrabold text-slate-900 tabular-nums mt-0.5">${fmtN((sv && sv.consultIncludeVat !== undefined ? sv.consultIncludeVat : erpState.includeVat) ? Math.round(m.finalContract * 1.1) : m.finalContract)}원</div>
+              <div class="text-[10px] text-slate-400">${(sv && sv.consultIncludeVat !== undefined ? sv.consultIncludeVat : erpState.includeVat) ? `공급가액 ${fmtN(m.finalContract)}원` : `VAT 포함 ${fmtN(Math.round(m.finalContract * 1.1))}원`}</div>
             </div>
             <div class="rounded-xl border border-slate-200 bg-white p-2.5">
               <div class="text-[10px] font-semibold text-slate-500">실행예산 (목표 원가)</div>
