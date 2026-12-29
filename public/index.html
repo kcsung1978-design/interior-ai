@@ -993,6 +993,18 @@
           </div>
         </div>
         <!-- Unified Conversational Admin AI Chat (v55) -->
+        <div class="rounded-xl border border-emerald-200 bg-emerald-50/50 p-3 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] font-extrabold text-emerald-950">📋 고객 상담 기록함 (현장명 · 확인 · 발송 관리)</span>
+            <div class="flex items-center gap-1.5">
+              <button id="btn-load-consult-logs" type="button" class="rounded-md border border-emerald-300 bg-white px-2 py-0.5 text-[10px] font-bold text-emerald-800 hover:bg-emerald-100">🔄 새로고침</button>
+              <button id="btn-reset-all-consults" type="button" class="rounded-md border border-rose-300 bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-rose-700 hover:bg-rose-100">🧹 테스트 기록만 정리</button>
+            </div>
+          </div>
+          <div id="admin-consult-logs" class="chat-scroll max-h-[420px] space-y-2 overflow-y-auto text-[11px] text-slate-700">
+            <div class="text-slate-400">관리자 잠금 해제 시 고객 상담 기록이 자동으로 표시됩니다.</div>
+          </div>
+        </div>
         <div id="admin-approval-advisor-panel" class="rounded-xl border-2 border-violet-200 bg-violet-50/40 p-3 space-y-2">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="min-w-0">
@@ -1073,18 +1085,6 @@
           <div id="adm-preset-summary-bar" class="hidden flex flex-wrap items-center justify-between gap-2 rounded-lg border border-sky-200 bg-white px-2.5 py-2">
             <div id="adm-preset-summary-text" class="text-[11px] font-bold text-sky-950"></div>
             <button id="btn-adm-copy-preset-link" type="button" class="rounded-lg bg-sky-600 px-2.5 py-1 text-[10.5px] font-bold text-white hover:bg-sky-700">📋 카톡 전송용 견적 링크 복사</button>
-          </div>
-        </div>
-        <div class="rounded-xl border border-emerald-200 bg-emerald-50/50 p-3 space-y-2">
-          <div class="flex items-center justify-between gap-2">
-            <span class="text-[11px] font-extrabold text-emerald-950">📋 고객 상담 기록함 (현장명 · 확인 · 발송 관리)</span>
-            <div class="flex items-center gap-1.5">
-              <button id="btn-load-consult-logs" type="button" class="rounded-md border border-emerald-300 bg-white px-2 py-0.5 text-[10px] font-bold text-emerald-800 hover:bg-emerald-100">서버 기록 불러오기</button>
-              <button id="btn-reset-all-consults" type="button" class="rounded-md border border-rose-300 bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-rose-700 hover:bg-rose-100">🧹 테스트 기록만 정리</button>
-            </div>
-          </div>
-          <div id="admin-consult-logs" class="chat-scroll max-h-[420px] space-y-2 overflow-y-auto text-[11px] text-slate-700">
-            <div class="text-slate-400">관리자 잠금 해제 시 고객 상담 기록이 자동으로 표시됩니다.</div>
           </div>
         </div>
         <!-- Admin 재·노·경 Estimate Report Editor -->
@@ -9234,11 +9234,20 @@
   };
 
   function ensureGeomdanSurvey(list) {
-    if (!Array.isArray(list)) return [JSON.parse(JSON.stringify(GEOMDAN_DEFAULT_SURVEY)), JSON.parse(JSON.stringify(DEFAULT_SURVEY))];
-    if (!list.some(s => s && s.id === 'site_geomdan_7f')) {
-      list.unshift(JSON.parse(JSON.stringify(GEOMDAN_DEFAULT_SURVEY)));
-    }
-    return list;
+    if (!Array.isArray(list) || list.length === 0) return [JSON.parse(JSON.stringify(GEOMDAN_DEFAULT_SURVEY))];
+    const hasLeadSite = list.some(s => s && String(s.id || '').startsWith('lead_'));
+    const hasDcubeLead = list.some(s => s && String(s.id || '').startsWith('lead_') && String(s.siteName || '').includes('디큐브'));
+    let cleaned = list.filter(s => {
+      if (!s) return false;
+      const nm = String(s.siteName || '');
+      const id = String(s.id || '');
+      if (id === 'sv_default_32' || nm.includes('샘플 현장')) return false;
+      if (hasLeadSite && nm.startsWith('신규 실측 현장')) return false;
+      if (hasDcubeLead && !id.startsWith('lead_') && nm.includes('디큐브')) return false;
+      return true;
+    });
+    if (cleaned.length === 0) cleaned = [JSON.parse(JSON.stringify(GEOMDAN_DEFAULT_SURVEY))];
+    return cleaned;
   }
 
   function defaultErpState() {
@@ -9252,7 +9261,7 @@
       customTrades: [],
       customCatalogItems: [],
       collapsedTrades: {},
-      surveys: [JSON.parse(JSON.stringify(GEOMDAN_DEFAULT_SURVEY)), JSON.parse(JSON.stringify(DEFAULT_SURVEY))],
+      surveys: [JSON.parse(JSON.stringify(GEOMDAN_DEFAULT_SURVEY))],
       activeSurveyId: 'site_geomdan_7f',
       qtyOverrides: {},
       conditionalQuestions: [
@@ -10299,32 +10308,107 @@
     if (typeof showToast === 'function') showToast(`엑셀 파일(${fname})이 다운로드되었습니다.`);
   }
 
-  window.__monoplanSyncLeadSiteName = function(leadId, newSiteName, pyeongRaw) {
+  function applyConsultReportToSurvey(sv, lead, rptJson) {
+    const summaryArr = Array.isArray(rptJson?.chatSummary) ? rptJson.chatSummary : [];
+    const fullTxt = [String(lead?.summary || ''), ...summaryArr].join('\n');
+    let py = Number(sv.pyeong) || 32;
+    const pyStr = String(rptJson?.customer?.pyeong || lead?.pyeong || fullTxt || '');
+    const mPy = pyStr.match(/(\d{2})/);
+    if (mPy) py = parseInt(mPy[1], 10);
+
+    const grade = /고급|프리미엄/.test(fullTxt) ? 'pre' : /실속|베이직/.test(fullTxt) ? 'eco' : 'std';
+    const floorKey = /포세린/.test(fullTxt) ? 'floor_porcelain' : /원목/.test(fullTxt) ? 'floor_hardwood' : /강화마루/.test(fullTxt) ? 'floor_ganghwa' : /3\.2/.test(fullTxt) ? 'floor_lino32' : /장판/.test(fullTxt) ? 'floor_lino22' : 'floor_gangmaru';
+    const wallCode = /디아망/.test(fullTxt) ? 'WP-04' : /전체\s*실크|실크/.test(fullTxt) ? 'WP-01' : /합지/.test(fullTxt) ? 'WP-03' : /혼합/.test(fullTxt) ? 'WP-02' : 'WP-01';
+
+    const rawAddr = String(lead?.address || rptJson?.customer?.address || '').trim();
+    const custName = String(lead?.customer_name || rptJson?.customer?.name || '').trim();
+    if (rawAddr && rawAddr !== '현장명 미입력') {
+      sv.siteName = rawAddr;
+      sv.address = rawAddr;
+    } else if (!sv.siteName || sv.siteName.includes('샘플')) {
+      sv.siteName = `${custName ? custName + ' ' : ''}상담 #${lead?.id || ''} 현장 (${py}평)`;
+      sv.address = sv.siteName;
+    }
+    sv.pyeong = py;
+    sv.grade = grade;
+    sv.wallCode = wallCode;
+
+    // Room & bath count sync
+    const mRoom = fullTxt.match(/방\s*(\d)\s*개/);
+    const mBath = fullTxt.match(/욕실\s*(\d)\s*개/);
+    const roomCnt = mRoom ? parseInt(mRoom[1], 10) : (py <= 25 ? 2 : 3);
+    const bathCnt = mBath ? parseInt(mBath[1], 10) : (py <= 21 ? 1 : 2);
+    if (Array.isArray(sv.rooms)) {
+      if (roomCnt <= 2) sv.rooms = sv.rooms.filter(r => r && r.name !== '작은방2');
+      sv.rooms.forEach(r => { if (getRoomMaterialMeta(r.kind).group === 'living') r.kind = floorKey; });
+    }
+    if (!sv.counts) sv.counts = JSON.parse(JSON.stringify(DEFAULT_SURVEY.counts));
+    sv.counts.doors = roomCnt + bathCnt;
+    const mWard = fullTxt.match(/붙박이장[^\n]*?(\d+)\s*자/);
+    sv.counts.wardrobeJa = mWard ? parseInt(mWard[1], 10) : 0;
+    if (!fullTxt.includes('단내림')) sv.counts.acDrop = 0;
+    if (!fullTxt.includes('커튼박스')) sv.counts.curtainBox = 0;
+    if (!fullTxt.includes('간접등')) sv.counts.indirectLight = 0;
+
+    // Excluded trades -> 0 in qtyOverrides
+    if (!sv.qtyOverrides) sv.qtyOverrides = {};
+    const qRows = Array.isArray(rptJson?.quoteRows) ? rptJson.quoteRows : [];
+    const findRow = (kw) => qRows.find(r => String(r.name || '').includes(kw));
+    const rExp = findRow('확장');
+    if (/확장\s*안함|확장\s*제외/.test(fullTxt) || (qRows.length && (!rExp || rExp.excluded || Number(rExp.turnkeyBase) <= 0))) {
+      sv.qtyOverrides['EX-01'] = 0; sv.qtyOverrides['EX-02'] = 0; sv.qtyOverrides['EX-03'] = 0;
+    }
+    const rSash = findRow('창호');
+    if (/샷시\s*유지|샷시\s*제외/.test(fullTxt) || (qRows.length && (!rSash || rSash.excluded || Number(rSash.turnkeyBase) <= 0))) {
+      ['SH-01','SH-02','SH-03','SH-04'].forEach(c => { sv.qtyOverrides[c] = 0; });
+    }
+    if (/중문\s*(제외|안함|없음)/.test(fullTxt)) {
+      sv.qtyOverrides['SH-05'] = 0;
+    }
+    const rFilm = findRow('시트') || findRow('필름');
+    if (/필름\s*제외|시트\s*제외/.test(fullTxt) || (qRows.length && (!rFilm || rFilm.excluded || Number(rFilm.turnkeyBase) <= 0))) {
+      sv.qtyOverrides['FM-01'] = 0;
+    }
+    const rPaint = findRow('도장');
+    if (/도장\s*제외/.test(fullTxt) || (qRows.length && (!rPaint || rPaint.excluded || Number(rPaint.turnkeyBase) <= 0))) {
+      sv.qtyOverrides['PT-01'] = 0;
+    }
+    if (sv.counts.wardrobeJa === 0) sv.qtyOverrides['GG-01'] = 0;
+
+    if (lead?.id) {
+      sv.sourceReportId = lead.id;
+      sv.sourceReportUrl = `/api/report?id=${encodeURIComponent(lead.id)}&admin=1`;
+    }
+    if (rptJson?.customer?.memo) sv.customerMemo = rptJson.customer.memo;
+    if (Array.isArray(rptJson?.extraConsultNotes)) sv.extraConsultNotes = rptJson.extraConsultNotes;
+    return sv;
+  }
+
+  window.__monoplanSyncLeadSiteName = async function(leadId, newSiteName, pyeongRaw) {
     if (!leadId || !newSiteName) return;
     const targetId = 'lead_' + String(leadId);
     let sv = erpState.surveys.find(s => s.id === targetId);
+    let rptJson = null;
+    try {
+      const rr = await fetch(`/api/report?id=${encodeURIComponent(leadId)}&format=json`);
+      if (rr.ok) rptJson = await rr.json();
+    } catch (_) {}
     if (!sv) {
-      const pyNum = parseInt(String(pyeongRaw || '').replace(/[^0-9]/g, ''), 10) || 32;
       sv = JSON.parse(JSON.stringify(DEFAULT_SURVEY));
       sv.id = targetId;
-      sv.pyeong = pyNum;
-      sv.siteName = newSiteName;
-      sv.address = newSiteName;
+      applyConsultReportToSurvey(sv, { id: leadId, address: newSiteName, pyeong: pyeongRaw }, rptJson);
       erpState.surveys.unshift(sv);
     } else {
-      sv.siteName = newSiteName;
-      sv.address = newSiteName;
+      applyConsultReportToSurvey(sv, { id: leadId, address: newSiteName, pyeong: pyeongRaw }, rptJson);
     }
+    erpState.surveys = ensureGeomdanSurvey(erpState.surveys);
     saveErpLocal();
-    if (typeof saveErpToServer === 'function') saveErpToServer(`현장명 변경 (${newSiteName})`);
-    if (typeof renderActiveV68Tab === 'function') renderActiveV68Tab();
+    if (typeof saveErpToServer === 'function') saveErpToServer(`현장명·상담내용 동기화 (${newSiteName})`);
+    if (typeof renderAllErpTabs === 'function') renderAllErpTabs();
   };
 
   window.__monoplanCreateSurveyFromLead = async function(lead) {
     if (!lead) return;
-    const txt = String(lead.summary || '');
-    let pyMatch = txt.match(/(\d{2})\s*평/);
-    let py = pyMatch ? parseInt(pyMatch[1], 10) : 32;
     let rptJson = null;
     if (lead.id) {
       try {
@@ -10332,67 +10416,24 @@
         if (rr.ok) rptJson = await rr.json();
       } catch (_) {}
     }
-    if (rptJson && rptJson.customer && rptJson.customer.pyeong) {
-      const m2 = String(rptJson.customer.pyeong).match(/(\d{2})/);
-      if (m2) py = parseInt(m2[1], 10);
-    }
-    const grade = /고급|프리미엄/.test(txt) ? 'pre' : /실속|베이직/.test(txt) ? 'eco' : 'std';
-    const floorKey = /포세린/.test(txt) ? 'floor_porcelain' : /원목/.test(txt) ? 'floor_hardwood' : /강화마루/.test(txt) ? 'floor_ganghwa' : /3\.2/.test(txt) ? 'floor_lino32' : /장판/.test(txt) ? 'floor_lino22' : 'floor_gangmaru';
-    const wallCode = /디아망/.test(txt) ? 'WP-04' : /합지/.test(txt) ? 'WP-03' : /혼합/.test(txt) ? 'WP-02' : 'WP-01';
     const newId = 'lead_' + String(lead.id || Date.now());
     let existing = erpState.surveys.find(s => s.id === newId);
     if (!existing) {
       existing = JSON.parse(JSON.stringify(DEFAULT_SURVEY));
       existing.id = newId;
-      const rawAddr = String(lead.address || rptJson?.customer?.address || '').trim();
-      const custName = String(lead.customer_name || rptJson?.customer?.name || '').trim();
-      existing.siteName = rawAddr && rawAddr !== '현장명 미입력' ? rawAddr : `${custName ? custName + ' ' : ''}상담 #${lead.id || ''} 현장 (${py}평)`;
-      existing.address = rawAddr || existing.siteName;
-      existing.pyeong = py;
-      existing.grade = grade;
-      existing.wallCode = wallCode;
-      existing.rooms.forEach(r => { if (getRoomMaterialMeta(r.kind).group === 'living') r.kind = floorKey; });
-      if (!existing.qtyOverrides) existing.qtyOverrides = {};
-      if (rptJson && Array.isArray(rptJson.quoteRows) && rptJson.quoteRows.length > 0) {
-        const findRow = (kw) => rptJson.quoteRows.find(r => String(r.name || '').includes(kw));
-        const rExp = findRow('확장');
-        if (!rExp || rExp.excluded || Number(rExp.turnkeyBase) <= 0) {
-          existing.qtyOverrides['EX-01'] = 0; existing.qtyOverrides['EX-02'] = 0; existing.qtyOverrides['EX-03'] = 0;
-        }
-        const rSash = findRow('창호');
-        if (!rSash || rSash.excluded || Number(rSash.turnkeyBase) <= 0) {
-          ['SH-01','SH-02','SH-03','SH-04','SH-05'].forEach(c => { existing.qtyOverrides[c] = 0; });
-        } else {
-          const sp = String(rSash.spec || '');
-          if (!sp.includes('샷시')) ['SH-01','SH-02','SH-03','SH-04'].forEach(c => { existing.qtyOverrides[c] = 0; });
-          if (!sp.includes('중문')) existing.qtyOverrides['SH-05'] = 0;
-        }
-        const rFilm = findRow('시트') || findRow('필름');
-        if (!rFilm || rFilm.excluded || Number(rFilm.turnkeyBase) <= 0) existing.qtyOverrides['FM-01'] = 0;
-        const rPaint = findRow('도장');
-        if (!rPaint || rPaint.excluded || Number(rPaint.turnkeyBase) <= 0) existing.qtyOverrides['PT-01'] = 0;
-        const rGagu = findRow('가구');
-        if (rGagu && !String(rGagu.spec || '').includes('붙박이장')) existing.qtyOverrides['GG-01'] = 0;
-      }
-      if (lead.id) {
-        existing.sourceReportId = lead.id;
-        existing.sourceReportUrl = `/api/report?id=${encodeURIComponent(lead.id)}&admin=1`;
-      }
-      if (rptJson?.customer?.memo) existing.customerMemo = rptJson.customer.memo;
-      if (Array.isArray(rptJson?.extraConsultNotes) && rptJson.extraConsultNotes.length) existing.extraConsultNotes = rptJson.extraConsultNotes;
+      applyConsultReportToSurvey(existing, lead, rptJson);
       erpState.surveys.unshift(existing);
-    } else if (lead.id) {
-      existing.sourceReportId = lead.id;
-      existing.sourceReportUrl = `/api/report?id=${encodeURIComponent(lead.id)}&admin=1`;
-      if (rptJson?.customer?.memo) existing.customerMemo = rptJson.customer.memo;
-      if (Array.isArray(rptJson?.extraConsultNotes)) existing.extraConsultNotes = rptJson.extraConsultNotes;
+    } else {
+      applyConsultReportToSurvey(existing, lead, rptJson);
     }
+    erpState.surveys = ensureGeomdanSurvey(erpState.surveys);
     erpState.activeSurveyId = existing.id;
     erpState.activeTab = 'survey';
     saveErpLocal();
+    if (typeof saveErpToServer === 'function') saveErpToServer(`상담 #${lead.id} (${existing.siteName}) 2~5탭 반영`);
     applyActiveTab();
     renderAllErpTabs();
-    if (typeof showToast === 'function') showToast(`상담 #${lead.id} (${py}평 · 실제 선택 공종 자동 반영) 실측 탭으로 불러왔습니다.`);
+    if (typeof showToast === 'function') showToast(`상담 #${lead.id} (${existing.siteName} · ${existing.pyeong}평) 실제 상담 내용 2~5번 탭 반영 완료`);
   };
 
   let __v69CatalogLoaded = false;
