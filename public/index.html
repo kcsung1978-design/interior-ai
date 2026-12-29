@@ -9660,19 +9660,53 @@
 
   function getBomBasePrice(m) {
     if (!m) return 0;
-    const mode = (erpState && erpState.bomPriceMode) || 'dealer';
-    if (m.isBaro && m.sPrice > 0) {
-      return mode === 'baro' ? m.sPrice : Math.round((m.sPrice * 1.1) / 10) * 10;
+    const mode = (erpState && erpState.bomPriceMode) || 'exec';
+    if (m.isBaro && Number(m.sPrice) > 0) {
+      if (mode === 'baro') return Math.round(Number(m.sPrice));
+      if (mode === 'dealer') return Math.round((Number(m.sPrice) * 1.1) / 10) * 10;
+      return Math.round((Number(m.sPrice) * 1.15) / 10) * 10;
     }
-    return m.price || 0;
+    return Math.round(Number(m.execPrice || m.price || 0));
+  }
+
+  function getBomExecPrice(code, fallback) {
+    const ov = erpState && erpState.bomMatOverrides && erpState.bomMatOverrides[code];
+    if (ov !== undefined && ov !== null && ov !== '' && !isNaN(Number(ov))) return Math.max(0, Math.round(Number(ov)));
+    const found = Array.isArray(DEFAULT_BOM_MATERIALS) ? DEFAULT_BOM_MATERIALS.find(m => m && m.code === code) : null;
+    if (found) {
+      if (found.isBaro && Number(found.sPrice) > 0) return Math.round((Number(found.sPrice) * 1.15) / 10) * 10;
+      if (Number(found.execPrice) > 0) return Math.round(Number(found.execPrice));
+      if (Number(found.price) > 0) return Math.round(Number(found.price));
+    }
+    return Math.round(Number(fallback) || 0);
   }
 
   function getBomMatPrice(code, fallback) {
     const ov = erpState && erpState.bomMatOverrides && erpState.bomMatOverrides[code];
     if (ov !== undefined && ov !== null && ov !== '' && !isNaN(Number(ov))) return Math.max(0, Math.round(Number(ov)));
-    const found = DEFAULT_BOM_MATERIALS.find(m => m.code === code);
+    const found = Array.isArray(DEFAULT_BOM_MATERIALS) ? DEFAULT_BOM_MATERIALS.find(m => m && m.code === code) : null;
     return found ? getBomBasePrice(found) : (fallback || 0);
   }
+
+  window.__getBomExecPriceV127 = getBomExecPrice;
+  window.__getCatalogItemV127 = function(code, grade) {
+    try {
+      const items = typeof getAllItems === 'function' ? getAllItems() : [];
+      const it = items.find(x => x && x.c === code);
+      if (!it) return null;
+      const g = (grade === 'eco' || grade === 'pre') ? grade : 'std';
+      const ov = erpState && erpState.catalogOverrides && erpState.catalogOverrides[code];
+      const base = (it[g] || it.std || {});
+      const ovG = (ov && (ov[g] || (g === 'std' ? ov.std : null))) || {};
+      return {
+        code: it.c, name: it.n, unit: it.u,
+        brand: (ov && ov.spec) || ovG.brand || base.brand || it.spec || '',
+        mat: ovG.mat !== undefined ? Number(ovG.mat) : Number(base.mat || 0),
+        lab: ovG.lab !== undefined ? Number(ovG.lab) : Number(base.lab || 0),
+        exp: ovG.exp !== undefined ? Number(ovG.exp) : Number(base.exp || 0)
+      };
+    } catch (_) { return null; }
+  };
 
   const TRADE_EXP_LABELS = {
     '100': '확장·단열 자재 화물 운반·양중비 등',
@@ -11308,10 +11342,12 @@
     const py = Number(sv.pyeong) || 32;
 
     if (sv && Array.isArray(sv.customTrades) && sv.customTrades.length > 0 && typeof window.__expandCustomTradesToBomV122 === 'function') {
-      const needsBomDisplay = sv.customTrades.some(t => (t.rows || []).some(r => r && (!r.bomTag || (!r.v126Unit && String(r.unit || '') === '식'))));
-      if (needsBomDisplay) {
-        window.__expandCustomTradesToBomV122(sv, marginRate, [], null, true);
+      const needsV127 = sv.customTrades.some(t => !(t.rows || []).length || (t.rows || []).some(r => r && (!r.bomTag || !r.v127Live)));
+      if (needsV127) {
+        window.__expandCustomTradesToBomV122(sv, marginRate, [], null, true, false);
         saveErpLocal();
+      } else if (typeof window.__syncCustomTradesLivePricesV127 === 'function') {
+        if (window.__syncCustomTradesLivePricesV127(sv, marginRate)) saveErpLocal();
       }
     }
     const isCustomSite = !!(sv && Array.isArray(sv.customTrades) && sv.customTrades.length > 0);
@@ -11763,7 +11799,16 @@
       if (typeof renderSettleTab === 'function') renderSettleTab();
     });
     el.querySelectorAll('[data-v68-grade]').forEach(btn => {
-      btn.addEventListener('click', () => { sv.grade = btn.dataset.v68Grade; saveErpLocal(); renderBudgetTab(); renderPoTab(); });
+      btn.addEventListener('click', () => {
+        sv.grade = btn.dataset.v68Grade;
+        if (sv && Array.isArray(sv.customTrades) && sv.customTrades.length > 0 && typeof window.__expandCustomTradesToBomV122 === 'function') {
+          window.__expandCustomTradesToBomV122(sv, marginRate, [], null, true, true);
+        }
+        saveErpLocal();
+        renderBudgetTab();
+        renderPoTab();
+        if (typeof renderSettleTab === 'function') renderSettleTab();
+      });
     });
     el.querySelectorAll('[data-v68-qmode]').forEach(btn => {
       btn.addEventListener('click', () => { erpState.quoteMode = btn.dataset.v68Qmode; saveErpLocal(); renderBudgetTab(); });
@@ -11850,7 +11895,7 @@
         const tr = (sv.customTrades || []).find(t => t && t.code === tc);
         const row = tr && (tr.rows || []).find(r => r && r.key === rk);
         if (row) {
-          row.execUnit = Math.max(0, Math.round(Number(inp.value) || 0));
+          row.execUnit = Math.max(0, Math.round(Number(inp.value) || 0)); row.manualUnitOverride = true;
           recalcCustomSiteTotalsV119();
           saveErpLocal();
           renderBudgetTab();
@@ -12389,7 +12434,7 @@
             </thead>
             <tbody class="divide-y divide-slate-100 tabular-nums">
               ${view === 'mat' ? (() => {
-                const mode = erpState.bomPriceMode || 'dealer';
+                const mode = erpState.bomPriceMode || 'exec';
                 const selCat = erpState.bomMatCat || '전체';
                 const vendors = Array.from(new Set(DEFAULT_BOM_MATERIALS.map(m => m.vendor)));
                 const ctrlRow = `
@@ -15748,44 +15793,62 @@
     ]
   };
 
-  window.__expandCustomTradesToBomV122 = function(sv, marginRate, tradeBlocks, onDoneCb, silent) {
-    if (!sv) return;
-    if (!Array.isArray(sv.customTrades) || sv.customTrades.length === 0) {
-      sv.customTrades = (tradeBlocks || []).filter(b => b && b.stot > 0).map(b => ({
-        code: String(b.tr.code),
-        name: String(b.tr.name),
-        contractAmt: Math.round(b.stot * (1 + (marginRate || 0.07))),
-        days: 2,
-        memo: '실측 분개 전환',
-        rows: (b.rows || []).filter(r => r.qty > 0).map((r, ri) => ({
-          key: `std_${b.tr.code}_${ri}_${Date.now()}`,
-          rowType: r.ma >= r.la ? 'mat' : 'item',
-          code: r.it.c,
-          name: r.it.n,
-          unit: r.it.u || 'EA',
-          execQty: r.qty,
-          execUnit: Math.round((r.p.mat || 0) + (r.p.lab || 0) + (r.p.exp || 0)),
-          vendor: b.tr.name
-        }))
-      }));
+  window.__syncCustomTradesLivePricesV127 = function(sv, marginRate) {
+    if (!sv || !Array.isArray(sv.customTrades) || typeof window.__getBomExecPriceV127 !== 'function') return false;
+    let changed = false;
+    sv.customTrades.forEach(tr => {
+      let trChanged = false;
+      (tr.rows || []).forEach(r => {
+        if (!r || !r.matCode || r.manualUnitOverride) return;
+        const base = window.__getBomExecPriceV127(r.matCode, 0);
+        if (base > 0) {
+          const mult = Number(r.matPriceMult) || 1;
+          const div = Number(r.matUnitDivisor) || 1;
+          const nextUnit = Math.max(0, Math.round((base * mult) / div));
+          if (nextUnit > 0 && nextUnit !== Number(r.execUnit)) {
+            r.execUnit = nextUnit;
+            trChanged = true;
+            changed = true;
+          }
+        }
+      });
+      if (trChanged) {
+        const newDirect = (tr.rows || []).reduce((s, r) => s + Math.round((Number(r.execQty) || 0) * (Number(r.execUnit) || 0)), 0);
+        tr.contractAmt = Math.round(newDirect * (1 + (marginRate || 0.07)));
+      }
+    });
+    if (changed && sv.contract && !sv.contract.isSigned) {
+      const directAll = sv.customTrades.reduce((s, tr) => s + (tr.rows || []).reduce((a, r) => a + Math.round((Number(r.execQty) || 0) * (Number(r.execUnit) || 0)), 0), 0);
+      sv.contract.contractAmount = Math.round(directAll * (1 + (marginRate || 0.07)));
     }
-    const py = Math.max(10, Number(sv.pyeong) || 24);
-    const allTextV122 = (sv.customTrades || []).map(t => (t.rows || []).map(r => r && r.name || '').join(' ')).join(' ');
-    const mBathTxt = allTextV122.match(/욕실[^\n]*?(\d)\s*개소|(\d)\s*개소[^\n]*?욕실/);
-    const detectedBath = mBathTxt ? Number(mBathTxt[1] || mBathTxt[2]) : 0;
-    const bathCnt = Math.max(1, Number(sv.bathCount || detectedBath || (py >= 24 ? 2 : 1)));
-    const roomCnt = Math.max(1, Number(sv.roomCount || (py >= 30 ? 3 : 2)));
+    return changed;
+  };
+
+  window.__expandCustomTradesToBomV122 = function(sv, marginRate, tradeBlocks, onDoneCb, silent, forceRebuild) {
+    if (!sv) return;
+    const py = Number(sv.pyeong) || 24;
+    const grade = (sv.grade === 'eco' || sv.grade === 'pre') ? sv.grade : 'std';
+    const isEco = grade === 'eco';
+    const isPre = grade === 'pre';
+    const gPick = (ecoVal, stdVal, preVal) => (isEco ? ecoVal : isPre ? preVal : stdVal);
+    const px = (matCode, fallback) => (typeof window.__getBomExecPriceV127 === 'function')
+      ? window.__getBomExecPriceV127(matCode, fallback)
+      : Math.round(Number(fallback) || 0);
+
+    const bathCnt = py >= 28 ? 2 : 1;
+    const roomCnt = py >= 30 ? 3 : 2;
     const doorCnt = roomCnt + bathCnt;
-    const wallPaperRolls = Math.max(6, Math.ceil(py * 0.55));
-    const maruBoxes = Math.max(10, Math.ceil(py * 0.95));
-    const maruBond = Math.max(3, Math.ceil(maruBoxes / 3.8));
-    const bathFloorM2 = Math.round(bathCnt * 3.8 * 10) / 10;
-    const bathWallM2 = Math.round(bathCnt * 17.0 * 10) / 10;
-    const kitTileM2 = Math.round((py >= 30 ? 5.5 : 4.5) * 10) / 10;
-    const entTileM2 = Math.round((py >= 30 ? 4.0 : 3.2) * 10) / 10;
-    const balTileM2 = Math.round((py >= 30 ? 10.5 : 8.0) * 10) / 10;
+    const floorPy = Math.round(py * 0.85 * 10) / 10;
+    const maruBoxes = Math.ceil(floorPy * 1.1);
+    const maruBond = Math.max(3, Math.ceil(maruBoxes / 4));
+    const wallPaperRolls = Math.max(10, Math.ceil(py * 0.55));
+    const bathFloorM2 = Math.round(bathCnt * 4.2 * 10) / 10;
+    const bathWallM2 = Math.round(bathCnt * 19.5 * 10) / 10;
+    const kitTileM2 = py >= 28 ? 5.5 : 4.2;
+    const entTileM2 = py >= 28 ? 3.2 : 2.5;
+    const balTileM2 = py >= 28 ? 8.5 : 5.5;
     const totFloorTileM2 = Math.round((bathFloorM2 + entTileM2 + balTileM2) * 10) / 10;
-    const totTileM2 = Math.round((bathFloorM2 + bathWallM2 + kitTileM2 + entTileM2 + balTileM2) * 10) / 10;
+    const totTileM2 = Math.round((totFloorTileM2 + bathWallM2 + kitTileM2) * 10) / 10;
     const cementBags = Math.max(6, Math.ceil(totFloorTileM2 * 0.75));
     const sandBags = Math.max(15, Math.ceil(cementBags * 2.5));
     const adhBags = Math.max(8, Math.ceil(totTileM2 / 4));
@@ -15797,13 +15860,73 @@
     const elecPcs = Math.max(18, Math.round(py * 1.2));
     const ledPcs = Math.max(16, Math.round(py * 1.1));
     const t5Pcs = Math.max(4, Math.round(py / 4));
+    const wireRolls = Math.max(1, Math.ceil(py / 15));
     const ts = Date.now();
-    const mk = (code, rowType, bomTag, subGroup, name, spec, unit, execQty, execUnit, bomNote, vendor) => ({
-      key: `v126_${code}_${ts}_${Math.random().toString(36).slice(2,5)}`,
-      code, rowType, bomTag, subGroup, name, spec, unit, execQty, execUnit, bomNote,
-      vendor: vendor || (bomTag + ' · 분개'),
-      v126Unit: true
-    });
+
+    const mk = (code, rowType, bomTag, subGroup, name, spec, unit, execQty, execUnit, bomNote, vendor, matCode, matPriceMult, matUnitDivisor) => {
+      let finalUnit = Math.round(Number(execUnit) || 0);
+      if (matCode) {
+        const liveBase = px(matCode, 0);
+        if (liveBase > 0) {
+          finalUnit = Math.max(0, Math.round((liveBase * (Number(matPriceMult) || 1)) / (Number(matUnitDivisor) || 1)));
+        }
+      }
+      return {
+        key: `v127_${code}_${ts}_${Math.random().toString(36).slice(2,5)}`,
+        code, rowType, bomTag, subGroup, name, spec, unit, execQty,
+        execUnit: finalUnit,
+        bomNote,
+        vendor: vendor || (bomTag + ' · 분개'),
+        matCode: matCode || '',
+        matPriceMult: Number(matPriceMult) || 1,
+        matUnitDivisor: Number(matUnitDivisor) || 1,
+        v126Unit: true,
+        v127Live: true,
+        v127Grade: grade
+      };
+    };
+
+    const swMult = gPick(0.65, 1.0, 2.5);
+    const ledMult = gPick(0.8, 1.0, 1.7);
+    const tileRows = [
+      mk('TL-M01','mat','주자재','800-1) 주자재 — 공간별 타일 (로스 10% 포함)',
+        gPick('자기질 타일 — 욕실 바닥','자기질 타일 — 욕실 바닥','포세린 타일 — 욕실 바닥'),
+        gPick(`300×300 논슬립 기본 (정미 ${bathFloorM2}㎡ × 1.1)`,`300×300 논슬립 자기질 (정미 ${bathFloorM2}㎡ × 1.1)`,`600×600 무광 포세린 (정미 ${bathFloorM2}㎡ × 1.1)`),
+        '㎡',Math.round(bathFloorM2 * 1.1 * 10) / 10,gPick(21000,25000,42000),`발주 ${Math.ceil(bathFloorM2 * 1.1 / 1.44)}박스 (1.44㎡/box)`,'타일자재'),
+      mk('TL-M02','mat','주자재','800-1) 주자재 — 공간별 타일 (로스 10% 포함)',
+        gPick('도기질 타일 — 욕실 벽체','도기질 타일 — 욕실 벽체','포세린 타일 — 욕실 벽체'),
+        gPick(`300×600 도기질 기본 (정미 ${bathWallM2}㎡ × 1.1)`,`300×600 도기질 (정미 ${bathWallM2}㎡ × 1.1)`,`600×600 무광 포세린 (정미 ${bathWallM2}㎡ × 1.1)`),
+        '㎡',Math.round(bathWallM2 * 1.1 * 10) / 10,gPick(20000,24000,42000),`발주 ${Math.ceil(bathWallM2 * 1.1 / 1.44)}박스 (1.44㎡/box)`,'타일자재'),
+      mk('TL-M03','mat','주자재','800-1) 주자재 — 공간별 타일 (로스 10% 포함)',
+        gPick('도기질 타일 — 주방 벽(미드웨이)','자기질 타일 — 주방 벽(미드웨이)','수입 포세린 타일 — 주방 벽(미드웨이)'),
+        gPick(`기본 도기질 (정미 ${kitTileM2}㎡ × 1.1)`,`300×600 모자이크·자기질 (정미 ${kitTileM2}㎡ × 1.1)`,`수입 대형 포세린 (정미 ${kitTileM2}㎡ × 1.1)`),
+        '㎡',Math.round(kitTileM2 * 1.1 * 10) / 10,gPick(24000,30000,45000),`발주 ${Math.ceil(kitTileM2 * 1.1 / 1.44)}박스`,'타일자재'),
+      mk('TL-M04','mat','주자재','800-1) 주자재 — 공간별 타일 (로스 10% 포함)',
+        gPick('자기질 타일 — 현관 바닥','포세린 타일 — 현관 바닥','수입 대형 포세린 — 현관 바닥'),
+        gPick(`300×300 자기질 (정미 ${entTileM2}㎡ × 1.1)`,`600×600 무광 포세린 (정미 ${entTileM2}㎡ × 1.1)`,`수입 600×1200 포세린 (정미 ${entTileM2}㎡ × 1.1)`),
+        '㎡',Math.round(entTileM2 * 1.1 * 10) / 10,gPick(24000,38000,52000),`발주 ${Math.ceil(entTileM2 * 1.1 / 1.44)}박스`,'타일자재'),
+      mk('TL-M05','mat','주자재','800-1) 주자재 — 공간별 타일 (로스 10% 포함)',
+        gPick('자기질 타일 — 발코니·다용도실 바닥','자기질 타일 — 발코니·다용도실 바닥','쪽마루·포세린 — 발코니·다용도실 바닥'),
+        gPick(`보급형 300각 (정미 ${balTileM2}㎡ × 1.1)`,`300×300 논슬립 자기질 (정미 ${balTileM2}㎡ × 1.1)`,`쪽마루·고급 포세린 (정미 ${balTileM2}㎡ × 1.1)`),
+        '㎡',Math.round(balTileM2 * 1.1 * 10) / 10,gPick(19000,24000,34000),`발주 ${Math.ceil(balTileM2 * 1.1 / 1.44)}박스`,'타일자재'),
+      mk('TL-S01','mat','부자재','800-2) 투입 부자재 — 시멘트·모래·압착·본드·줄눈','시멘트 [타일·바닥 사모래용 40kg]',`바닥 ${totFloorTileM2}㎡ 기준`,'포',cementBags,6800,`품셈 0.75포/㎡ → 발주 ${cementBags}포`,'건재상'),
+      mk('TL-S02','mat','부자재','800-2) 투입 부자재 — 시멘트·모래·압착·본드·줄눈','세척 모래 [타일 바닥용 40kg]','바닥 구배 사모래 소포장','포',sandBags,4500,`시멘트1:모래2.5 → 발주 ${sandBags}포`,'건재상'),
+      mk('TL-S03','mat','부자재','800-2) 투입 부자재 — 시멘트·모래·압착·본드·줄눈','타일 압착시멘트·세라픽스 본드 (20kg)',`벽·바닥 ${totTileM2}㎡ 압착용 (6번 연동)`,'포',adhBags,16000,`품셈 4㎡당 1포 → 발주 ${adhBags}포`,'건재상','TL-SUB1'),
+      mk('TL-S05','mat','부자재','800-2) 투입 부자재 — 시멘트·모래·압착·본드·줄눈','백시멘트 / 비둘기 줄눈재 (20kg)','욕실·발코니 줄눈 마감용','포',Math.max(2, bathCnt + 1),18000,`발주 ${Math.max(2, bathCnt + 1)}포`,'건재상'),
+      mk('TL-S06','mat','부자재','800-2) 투입 부자재 — 시멘트·모래·압착·본드·줄눈','PVC 재료분리대 · 코너비드 (2.4M)','코너 마감용','개',bathCnt * 4 + 2,6500,`발주 ${bathCnt * 4 + 2}개`,'건재상')
+    ];
+    if (isPre) {
+      tileRows.push(mk('TL-S07','mat','부자재','800-2) 투입 부자재 — 시멘트·모래·압착·본드·줄눈','포세린 평탄클립 · 웨지 세트','고급 600각 단차 보정용','박스',2,18000,'발주 2박스 (고급)','건재상'));
+    }
+    tileRows.push(
+      mk('TL-L01','item','시공노무','800-3) 시공 노무비 — 바닥·벽 타일 붙이기','타일 붙이기 / 바닥 (욕실·현관·발코니)',gPick('사모래 구배 + 300각 바닥 시공','사모래 구배 + 바닥 타일 시공','사모래 구배 + 600각 포세린 바닥 시공'),'㎡',totFloorTileM2,gPick(34000,38000,48000),'바닥 타일 시공','타일팀'),
+      mk('TL-L02','item','시공노무','800-3) 시공 노무비 — 바닥·벽 타일 붙이기','타일 붙이기 / 벽 (욕실 벽체)',gPick('300×600 도기질 본드·떠붙임','300×600 도기질 벽체 시공','600각 포세린 압착·졸리컷 시공'),'㎡',bathWallM2,gPick(32000,36000,46000),'벽 타일 시공','타일팀'),
+      mk('TL-L03','item','시공노무','800-3) 시공 노무비 — 바닥·벽 타일 붙이기','타일 붙이기 / 벽 (주방 미드웨이)',gPick('도기질 본드 시공 + 타공','자기질 본드 시공 + 콘센트 타공','대형 포세린 압착 + 정밀 타공'),'㎡',kitTileM2,gPick(36000,42000,52000),'주방 타일 시공','타일팀')
+    );
+    if (isPre) {
+      tileRows.push(mk('TL-L04','item','시공노무','800-3) 시공 노무비 — 바닥·벽 타일 붙이기','프리미엄 케라폭시 줄눈 시공 (자재 포함)',`욕실 ${bathCnt}곳 + 현관 바닥 (고급 사양)`,'개소',bathCnt + 1,220000,'줄눈 전문팀 (고급)','줄눈팀'));
+    }
+    tileRows.push(mk('TL-E01','exp','경비','800-4) 운반·양중·공과잡비','타일·부자재 1톤 화물 운반 및 세대 양중','타일 박스 + 시멘트·모래 양중','대',gPick(1,2,2),gPick(190000,190000,210000),'화물+양중','운반·양중'));
 
     const bomTemplates = {
       '100': [
@@ -15830,90 +15953,107 @@
         mk('PL-E01','exp','경비','200-3) 경비','질소탱크·압력계 장비 운반','장비 반입·출장비','대',1,40000,'장비 1대 반입','설비팀')
       ],
       '500': [
-        mk('WD-M01','mat','주자재','500-1) 주자재 — 도어·석고·각재·몰딩','ABS 도어 + 9mm 문틀 + 손잡이 세트',`영림·예림 (방·욕실 ${doorCnt}조)`,'조',doorCnt,245000,`발주 ${doorCnt}조 · 5번 발주서 연동`,'도어자재'),
-        mk('WD-M02','mat','주자재','500-1) 주자재 — 도어·석고·각재·몰딩','일반석고보드 9.5T (900×1800)','천정·가벽 보수용 (1.62㎡/장)','장',gypsPcs,4800,`발주 ${gypsPcs}장 (로스 10%)`,'목재상'),
-        mk('WD-M03','mat','주자재','500-1) 주자재 — 도어·석고·각재·몰딩','미송 각재 30×30×3600 (한치각)','천정틀·문틀 보강 (12개/단)','단',Math.max(3, Math.ceil(py / 5)),32000,`발주 ${Math.max(3, Math.ceil(py / 5))}단`,'목재상'),
-        mk('WD-M04','mat','주자재','500-1) 주자재 — 도어·석고·각재·몰딩','미니 평몰딩 + 슬림 걸레받이 (2.4M/개)','거실·방 전체 둘레 (로스 15%)','개',moldPcs,6800,`발주 ${moldPcs}개`,'몰딩자재'),
-        mk('WD-S01','mat','부자재','500-2) 투입 부자재','문틀 고정용 우레탄폼 (750ml)','도어·문틀 사춤 고정용','개',doorCnt * 2,7500,`도어당 2개 → 발주 ${doorCnt * 2}개`,'철물·부자재'),
-        mk('WD-S02','mat','부자재','500-2) 투입 부자재','친환경 목공 본드·실리콘 접착제','몰딩·걸레받이·알판 부착용','통',Math.max(2, Math.ceil(py / 10)),18000,`발주 ${Math.max(2, Math.ceil(py / 10))}통`,'철물·부자재'),
-        mk('WD-S03','mat','부자재','500-2) 투입 부자재','타카핀(422/F30) · 석고 피스','목공 고정용 철물 소모재','박스',2,16000,'발주 2박스','철물·부자재'),
-        mk('WD-L01','item','시공노무','500-3) 목공 시공 노무비','내장 목수 시공 인건비 (먹메김·문틀·몰딩)',`내장목수 ${Math.max(3, Math.ceil(py / 5))}품 기준`,'품',Math.max(3, Math.ceil(py / 5)),290000,`목수 ${Math.max(3, Math.ceil(py / 5))}품`,'목공팀'),
+        mk('WD-M01','mat','주자재','500-1) 주자재 — 도어·석고·각재·몰딩',
+          gPick('ABS 민자 도어 + 일반 문틀 세트','ABS 도어 + 9mm 문틀 + 손잡이 세트','무문선·도장 도어 + 마그네틱 락 세트'),
+          gPick(`일반 민자·일반 문틀 (방·욕실 ${doorCnt}조)`,`영림·예림 9mm 문선·무광 (방·욕실 ${doorCnt}조)`,`히든도어·무문선·마그네틱 락 (${doorCnt}조)`),
+          '조',doorCnt,gPick(185000,245000,395000),`발주 ${doorCnt}조 · 5번 발주서 연동`,'도어자재'),
+        mk('WD-M02','mat','주자재','500-1) 주자재 — 도어·석고·각재·몰딩','일반석고보드 9.5T (900×1800)','천정·가벽 보수용 (6번 실행단가 연동)','장',gypsPcs,4080,`발주 ${gypsPcs}장 (로스 10%) · 6번 연동`,'목재상','BOM-01'),
+        mk('WD-M03','mat','주자재','500-1) 주자재 — 도어·석고·각재·몰딩','건조 소송다루끼 30×30×3600 (12개/단)','천정틀·문틀 보강 (6번 실행단가 연동)','단',Math.max(3, Math.ceil(py / 5)),31970,`발주 ${Math.max(3, Math.ceil(py / 5))}단 · 6번 연동`,'목재상','BOM-02'),
+        mk('WD-M04','mat','주자재','500-1) 주자재 — 도어·석고·각재·몰딩',
+          gPick('일반 평몰딩 + 기본 걸레받이 (2.4M/개)','미니 평몰딩 + 슬림 걸레받이 (2.4M/개)','마이너스 몰딩 + 무걸레받이 마감재 (2.4M/개)'),
+          '거실·방 전체 둘레 (로스 15%)','개',moldPcs,gPick(4800,6800,11500),`발주 ${moldPcs}개`,'몰딩자재'),
+        mk('WD-S01','mat','부자재','500-2) 투입 부자재','우레탄폼 건용 (750ml)','도어·문틀 사춤 고정용 (6번 실행단가 연동)','EA',doorCnt * 2,5410,`도어당 2EA → 발주 ${doorCnt * 2}EA · 6번 연동`,'철물·부자재','BR-B08'),
+        mk('WD-S02','mat','부자재','500-2) 투입 부자재','목공본드 205/705 (접착제)','몰딩·걸레받이·알판 부착용 (6번 실행단가 연동)','통',Math.max(2, Math.ceil(py / 10)),3220,`발주 ${Math.max(2, Math.ceil(py / 10))}통 · 6번 연동`,'철물·부자재','BR-B07'),
+        mk('WD-S03','mat','부자재','500-2) 투입 부자재','스태플 422 (5000PCS) · 타카핀','목공 고정용 철물 소모재 (6번 실행단가 연동)','박스',2,4600,'발주 2박스 · 6번 연동','철물·부자재','BH-04'),
+        mk('WD-L01','item','시공노무','500-3) 목공 시공 노무비','내장 목수 시공 인건비 (먹메김·문틀·몰딩)',`내장목수 ${Math.max(3, Math.ceil(py / 5))}품 기준`,'품',Math.max(3, Math.ceil(py / 5)),gPick(270000,290000,320000),`목수 ${Math.max(3, Math.ceil(py / 5))}품`,'목공팀'),
         mk('WD-E01','exp','경비','500-4) 운반·양중 경비','목자재·도어 1톤 화물 배송·양중','목재상 직배송 + 세대 양중','대',1,160000,'화물 1대','운반·양중')
       ],
       '600': [
-        mk('EL-M01','mat','주자재','600-1) 전기 자재 (투입량)','르그랑/융 스위치·콘센트 기구',`전 세대 기구 교체 (${py}평 기준)`,'EA',elecPcs,8500,`발주 ${elecPcs}EA · 5번 발주서 연동`,'전기자재'),
-        mk('EL-M02','mat','주자재','600-1) 전기 자재 (투입량)','인덕션 전용선 HIV 4sq 전선','분전함 직결 전용 배선','M',15,3200,'발주 15M · 5번 발주서 연동','전기자재'),
+        mk('EL-M01','mat','주자재','600-1) 전기 자재 (투입량)',
+          gPick('나노 기본 스위치·콘센트 기구','르그랑·나노 무광 스위치·콘센트 기구','융(JUNG)·르그랑 프리미엄 스위치·콘센트'),
+          `전 세대 기구 교체 (${py}평 · 6번 연동)`,'EA',elecPcs,Math.round(11000 * swMult),`발주 ${elecPcs}EA · 6번/5번 연동`,'전기자재','EL-05A',swMult,1),
+        mk('EL-M02','mat','주자재','600-1) 전기 자재 (투입량)','HIV / F-CV 전선 2.5sq (100m/롤)','분전함 배선·인덕션 전용선 (6번 실행단가 연동)','롤',wireRolls,38000,`발주 ${wireRolls}롤 · 6번/5번 연동`,'전기자재','EL-04A'),
         mk('EL-S01','mat','부자재','600-1) 전기 자재 (투입량)','분전함 누전차단기(30A) · 결선 자재','인덕션·주방 전용 차단기','EA',2,18000,'발주 2EA · 5번 발주서 연동','전기자재'),
-        mk('EL-L01','item','시공노무','600-2) 전기 시공 노무','전열·배선 이설·인덕션 전용선·스위치 결선',`전공 ${Math.max(1, Math.ceil(py / 18))}품 기준`,'품',Math.max(1, Math.ceil(py / 18)),350000,`전공 ${Math.max(1, Math.ceil(py / 18))}품`,'전기팀'),
+        mk('EL-L01','item','시공노무','600-2) 전기 시공 노무','전열·배선 이설·인덕션 전용선·스위치 결선',`전공 ${Math.max(1, Math.ceil(py / 18))}품 기준`,'품',Math.max(1, Math.ceil(py / 18)),gPick(320000,350000,380000),`전공 ${Math.max(1, Math.ceil(py / 18))}품`,'전기팀'),
         mk('EL-E01','exp','경비','600-3) 경비','전기자재 배송·현장 경비','자재 운반비','회',1,50000,'배송 1회','전기팀')
       ],
       '700': [
-        mk('LT-M01','mat','주자재','700-1) 조명 기구 (투입량)','LED 3인치 매립등·엣지등 기구',`${py}평 기준 메인·다운라이트`,'EA',ledPcs,16000,`발주 ${ledPcs}EA · 5번 발주서 연동`,'조명자재'),
-        mk('LT-M02','mat','주자재','700-1) 조명 기구 (투입량)','T5 간접등 라인조명 (1200mm)','커튼박스·주방 하부 간접등','EA',t5Pcs,12000,`발주 ${t5Pcs}EA · 5번 발주서 연동`,'조명자재'),
-        mk('LT-L01','item','시공노무','700-2) 조명 설치 노무','천정 타공·매립등·간접등 설치 시공','타공 및 점등 테스트','품',1,260000,'전공 1품','전기팀'),
+        mk('LT-M01','mat','주자재','700-1) 조명 기구 (투입량)',
+          gPick('국산 기본 LED 매입등·방등','3인치 COB 매입 다운라이트·메인등','고연색 매입등·마그네틱 라인조명'),
+          `${py}평 기준 메인·다운라이트 (6번 연동)`,'EA',ledPcs,Math.round(14000 * ledMult),`발주 ${ledPcs}EA · 6번/5번 연동`,'조명자재','LT-03A',ledMult,1),
+        mk('LT-M02','mat','주자재','700-1) 조명 기구 (투입량)','고연색 T5 / LED바 간접등 (1M 기준)','커튼박스·주방 하부 간접등 (6번 연동)','M',t5Pcs * 2,12000,`발주 ${t5Pcs * 2}M · 6번/5번 연동`,'조명자재','LT-04A'),
+        mk('LT-L01','item','시공노무','700-2) 조명 설치 노무','천정 타공·매립등·간접등 설치 시공','타공 및 점등 테스트','품',1,gPick(240000,260000,310000),'전공 1품','전기팀'),
         mk('LT-E01','exp','경비','700-3) 경비','조명 기구 화물·택배 배송','파손방지 배송','회',1,35000,'배송 1회','조명자재')
       ],
-      '800': [
-        mk('TL-M01','mat','주자재','800-1) 주자재 — 공간별 타일 (로스 10% 포함)','포세린 타일 — 욕실 바닥',`600×600 무광 논슬립 (정미 ${bathFloorM2}㎡ × 1.1)`,'㎡',Math.round(bathFloorM2 * 1.1 * 10) / 10,38000,`발주 ${Math.ceil(bathFloorM2 * 1.1 / 1.44)}박스 (1.44㎡/box)`,'타일자재'),
-        mk('TL-M02','mat','주자재','800-1) 주자재 — 공간별 타일 (로스 10% 포함)','포세린 타일 — 욕실 벽체',`600×600 무광 포세린 (정미 ${bathWallM2}㎡ × 1.1)`,'㎡',Math.round(bathWallM2 * 1.1 * 10) / 10,38000,`발주 ${Math.ceil(bathWallM2 * 1.1 / 1.44)}박스 (1.44㎡/box)`,'타일자재'),
-        mk('TL-M03','mat','주자재','800-1) 주자재 — 공간별 타일 (로스 10% 포함)','자기질 타일 — 주방 벽(미드웨이)',`300×600 (정미 ${kitTileM2}㎡ × 1.1)`,'㎡',Math.round(kitTileM2 * 1.1 * 10) / 10,32000,`발주 ${Math.ceil(kitTileM2 * 1.1 / 1.44)}박스`,'타일자재'),
-        mk('TL-M04','mat','주자재','800-1) 주자재 — 공간별 타일 (로스 10% 포함)','포세린 타일 — 현관 바닥',`600×600 포세린 (정미 ${entTileM2}㎡ × 1.1)`,'㎡',Math.round(entTileM2 * 1.1 * 10) / 10,42000,`발주 ${Math.ceil(entTileM2 * 1.1 / 1.44)}박스`,'타일자재'),
-        mk('TL-M05','mat','주자재','800-1) 주자재 — 공간별 타일 (로스 10% 포함)','자기질 타일 — 발코니·다용도실 바닥',`300×300 논슬립 (정미 ${balTileM2}㎡ × 1.1)`,'㎡',Math.round(balTileM2 * 1.1 * 10) / 10,24000,`발주 ${Math.ceil(balTileM2 * 1.1 / 1.44)}박스`,'타일자재'),
-        mk('TL-S01','mat','부자재','800-2) 투입 부자재 — 시멘트·모래·압착·본드·줄눈','시멘트 [타일·바닥 사모래용 40kg]',`바닥 ${totFloorTileM2}㎡ 기준`,'포',cementBags,6800,`품셈 0.75포/㎡ → 발주 ${cementBags}포`,'건재상'),
-        mk('TL-S02','mat','부자재','800-2) 투입 부자재 — 시멘트·모래·압착·본드·줄눈','세척 모래 [타일 바닥용 40kg]','바닥 구배 사모래 소포장','포',sandBags,4500,`시멘트1:모래2.5 → 발주 ${sandBags}포`,'건재상'),
-        mk('TL-S03','mat','부자재','800-2) 투입 부자재 — 시멘트·모래·압착·본드·줄눈','압착 타일시멘트 (드라이픽스 25kg)',`벽·바닥 ${totTileM2}㎡ 압착용`,'포',adhBags,13500,`품셈 4㎡당 1포 → 발주 ${adhBags}포`,'건재상'),
-        mk('TL-S04','mat','부자재','800-2) 투입 부자재 — 시멘트·모래·압착·본드·줄눈','세라픽스 타일 본드 (주방 벽용 20kg)','친환경 아크릴 본드','통',1,36000,'주방 기준 1통','건재상'),
-        mk('TL-S05','mat','부자재','800-2) 투입 부자재 — 시멘트·모래·압착·본드·줄눈','백시멘트 / 아덱스 비둘기 줄눈재 (20kg)','욕실 벽·발코니 줄눈용','포',Math.max(2, bathCnt + 1),18000,`발주 ${Math.max(2, bathCnt + 1)}포`,'건재상'),
-        mk('TL-S06','mat','부자재','800-2) 투입 부자재 — 시멘트·모래·압착·본드·줄눈','PVC 재료분리대 · 코너비드 (2.4M)','코너 마감용','개',bathCnt * 4 + 2,6500,`발주 ${bathCnt * 4 + 2}개`,'건재상'),
-        mk('TL-S07','mat','부자재','800-2) 투입 부자재 — 시멘트·모래·압착·본드·줄눈','포세린 평탄클립 · 웨지 세트','600각 단차 보정용','박스',2,18000,'발주 2박스','건재상'),
-        mk('TL-L01','item','시공노무','800-3) 시공 노무비 — 바닥·벽 타일 붙이기','타일 붙이기 / 바닥 (욕실·현관·발코니)','사모래 구배 + 포세린 바닥 시공','㎡',totFloorTileM2,48000,'바닥 타일 시공','타일팀'),
-        mk('TL-L02','item','시공노무','800-3) 시공 노무비 — 바닥·벽 타일 붙이기','타일 붙이기 / 벽 (욕실 압착·졸리컷)','600각 포세린 벽체 압착 시공','㎡',bathWallM2,46000,'벽 타일 시공','타일팀'),
-        mk('TL-L03','item','시공노무','800-3) 시공 노무비 — 바닥·벽 타일 붙이기','타일 붙이기 / 벽 (주방 미드웨이)','본드 압착 + 콘센트 타공','㎡',kitTileM2,45000,'주방 타일 시공','타일팀'),
-        mk('TL-L04','item','시공노무','800-3) 시공 노무비 — 바닥·벽 타일 붙이기','프리미엄 케라폭시 줄눈 시공 (자재 포함)',`욕실 ${bathCnt}곳 + 현관 바닥`,'개소',bathCnt + 1,220000,'줄눈 전문팀','줄눈팀'),
-        mk('TL-E01','exp','경비','800-4) 운반·양중·공과잡비','타일·부자재 1톤 화물 운반 및 세대 양중','타일 박스 + 시멘트·모래 양중','대',2,210000,'화물+양중 2대분','운반·양중')
-      ],
+      '800': tileRows,
       '900': [
-        mk('SN-M01','mat','주자재','900-1) 위생도기 (투입량)','아메리칸스탠다드/대림 치마형 양변기','소프트 클로징 시트 포함','EA',bathCnt,295000,`발주 ${bathCnt}EA`,'도기자재'),
-        mk('SN-M02','mat','주자재','900-1) 위생도기 (투입량)','반다리/하부장 일체형 세면대','트랩·앵글밸브 포함','EA',bathCnt,240000,`발주 ${bathCnt}EA`,'도기자재'),
-        mk('SN-L01','item','시공노무','900-2) 도기 세팅 노무','양변기·세면대 현장 세팅','수평·백시멘트/실리콘 마감','개소',bathCnt,195000,`욕실 ${bathCnt}개소 세팅`,'도기시공팀'),
+        mk('SN-M01','mat','주자재','900-1) 위생도기 (투입량)',
+          gPick('계림·이누스 투피스 기본 양변기','대림·아메리칸스탠다드 치마형 양변기','아메리칸 플랫·토토(TOTO)·콜러 양변기'),
+          '소프트 클로징 시트 포함','EA',bathCnt,gPick(195000,295000,520000),`발주 ${bathCnt}EA`,'도기자재'),
+        mk('SN-M02','mat','주자재','900-1) 위생도기 (투입량)',
+          gPick('국산 기본 반다리 세면대','대림·아메리칸스탠다드 반다리 세면대','하부장 일체형·탑볼 세면대'),
+          '트랩·앵글밸브 포함','EA',bathCnt,gPick(165000,240000,420000),`발주 ${bathCnt}EA`,'도기자재'),
+        mk('SN-L01','item','시공노무','900-2) 도기 세팅 노무','양변기·세면대 현장 세팅','수평·백시멘트/실리콘 마감','개소',bathCnt,gPick(175000,195000,240000),`욕실 ${bathCnt}개소 세팅`,'도기시공팀'),
         mk('SN-E01','exp','경비','900-3) 경비','위생도기 파손방지 1톤 화물·양중','화물 직배송','대',1,110000,'화물 1대','운반·양중')
       ],
       '1000': [
-        mk('FC-M01','mat','주자재','1000-1) 수전·액세서리 (투입량)','무광 니켈 세면수전',`욕실 ${bathCnt}개소`,'EA',bathCnt,180000,`발주 ${bathCnt}EA · 5번 발주서 연동`,'수전자재'),
-        mk('FC-M02','mat','주자재','1000-1) 수전·액세서리 (투입량)','무광 니켈 해바라기 샤워수전 세트',`욕실 ${bathCnt}개소`,'EA',bathCnt,320000,`발주 ${bathCnt}EA · 5번 발주서 연동`,'수전자재'),
-        mk('FC-M03','mat','주자재','1000-1) 수전·액세서리 (투입량)','주방 거위목 싱크수전','폭포·스프레이 겸용','EA',1,220000,'발주 1EA · 5번 발주서 연동','수전자재'),
-        mk('FC-S01','mat','부자재','1000-1) 수전·액세서리 (투입량)','욕실 액세서리 4종 + 힘펠 환풍기 + 유가','수건걸이·휴지걸이·선반·환풍기','SET',bathCnt,155000,`발주 ${bathCnt}SET · 5번 발주서 연동`,'수전자재'),
-        mk('FC-L01','item','시공노무','1000-2) 수전 설치 노무','욕실·주방 수전 및 환풍기 설치 시공','누수 테스트 포함','개소',bathCnt + 1,180000,`욕실${bathCnt}+주방1 설치`,'설비팀'),
+        mk('FC-M01','mat','주자재','1000-1) 수전·액세서리 (투입량)',
+          gPick('국산 기본 크롬 세면수전','무광 니켈 세면수전','매립/더죤·그로헤 세면수전'),
+          `욕실 ${bathCnt}개소`,'EA',bathCnt,gPick(75000,145000,290000),`발주 ${bathCnt}EA · 5번 발주서 연동`,'수전자재'),
+        mk('FC-M02','mat','주자재','1000-1) 수전·액세서리 (투입량)',
+          gPick('국산 기본 크롬 샤워수전 세트','무광 니켈 해바라기 샤워수전 세트','매립/프리미엄 레인 샤워수전 세트'),
+          `욕실 ${bathCnt}개소`,'EA',bathCnt,gPick(115000,240000,480000),`발주 ${bathCnt}EA · 5번 발주서 연동`,'수전자재'),
+        mk('FC-M03','mat','주자재','1000-1) 수전·액세서리 (투입량)',
+          gPick('국산 기본 주방 싱크수전','무광 거위목 주방 싱크수전','수입 프리미엄 거위목 싱크수전'),
+          '스프레이 겸용','EA',1,gPick(85000,165000,320000),'발주 1EA · 5번 발주서 연동','수전자재'),
+        mk('FC-S01','mat','부자재','1000-1) 수전·액세서리 (투입량)',
+          gPick('욕실 기본 액세서리 4종 + 환풍기 + 유가','무광 액세서리 4종 + 힘펠 환풍기 + 유가','프리미엄 액세서리 + 힘펠 휴젠뜨 + 라인유가'),
+          '수건걸이·휴지걸이·선반·환풍기','SET',bathCnt,gPick(95000,145000,340000),`발주 ${bathCnt}SET · 5번 발주서 연동`,'수전자재'),
+        mk('FC-L01','item','시공노무','1000-2) 수전 설치 노무','욕실·주방 수전 및 환풍기 설치 시공','누수 테스트 포함','개소',bathCnt + 1,gPick(150000,180000,240000),`욕실${bathCnt}+주방1 설치`,'설비팀'),
         mk('FC-E01','exp','경비','1000-3) 경비','수전·액세서리 배송 경비','택배·화물','회',1,60000,'배송 1회','수전자재')
       ],
       '1100': [
-        mk('PT-M01','mat','주자재','1100-1) 도장 자재 (투입량)','바이오 세라믹 탄성코트 / 수성페인트 18L','발코니·다용도실 2회 도장용','통',2,65000,'발주 2통 · 5번 발주서 연동','도장자재'),
-        mk('PT-L01','item','시공노무','1100-2) 도장 시공 노무','발코니 밑작업·보양·탄성코트 뿜칠 시공','결로·곰팡이 방지 마감','㎡',Math.max(12, Math.round(py * 0.8)),16000,`발코니 ${Math.max(12, Math.round(py * 0.8))}㎡ 시공`,'도장팀'),
+        mk('PT-M01','mat','주자재','1100-1) 도장 자재 (투입량)',
+          gPick('친환경 수성페인트 18L','바이오 세라믹 탄성코트 18L','프리미엄 결로방지 세라믹 탄성코트 18L'),
+          '발코니·다용도실 2회 도장용','통',2,gPick(38000,65000,95000),'발주 2통 · 5번 발주서 연동','도장자재'),
+        mk('PT-L01','item','시공노무','1100-2) 도장 시공 노무','발코니 밑작업·보양·도장 시공','결로·곰팡이 방지 마감','㎡',Math.max(12, Math.round(py * 0.8)),gPick(13000,16000,21000),`발코니 ${Math.max(12, Math.round(py * 0.8))}㎡ 시공`,'도장팀'),
         mk('PT-E01','exp','경비','1100-3) 경비','에어리스 장비·보양재 경비','장비·마스킹','회',1,36000,'장비 1회','도장팀')
       ],
       '1300': [
-        mk('WP-M01','mat','주자재','1300-1) 주자재 — 실크벽지 (롤 단위)','LX 베스띠/신한 스케치 실크벽지',`폭 106cm×15.6M (${py}평 기준)`,'롤',wallPaperRolls,42000,`발주 ${wallPaperRolls}롤 · 5번 발주서 연동`,'도배자재'),
-        mk('WP-S01','mat','부자재','1300-2) 투입 부자재','초배용 부직포 (폭 106cm)','벽면 초배 시공용','롤',Math.max(2, Math.ceil(py / 10)),32000,`발주 ${Math.max(2, Math.ceil(py / 10))}롤`,'도배자재'),
-        mk('WP-S02','mat','부자재','1300-2) 투입 부자재','친환경 도배풀 · 본드 · 바인더','오공풀 + 항균 바인더','통',Math.max(3, Math.ceil(py / 6)),18000,`발주 ${Math.max(3, Math.ceil(py / 6))}통`,'도배자재'),
-        mk('WP-L01','item','시공노무','1300-3) 도배 시공 노무비','실크 도배 전문 시공 (밑작업·초배·정배)',`${py}평 벽·천정 전체 시공`,'품',Math.max(3, Math.ceil(py / 6)),275000,`도배사 ${Math.max(3, Math.ceil(py / 6))}품`,'도배팀'),
+        mk('WP-M01','mat','주자재','1300-1) 주자재 — 벽지 (롤 단위)',
+          gPick('LX 베스띠·신한 기본 실크벽지','LX 베스띠·테라피 고급 실크벽지','LX 디아망·프리미엄 수입급 실크벽지'),
+          `폭 106cm×15.6M (${py}평 기준)`,'롤',wallPaperRolls,gPick(28000,42000,68000),`발주 ${wallPaperRolls}롤 · 5번 발주서 연동`,'도배자재'),
+        mk('WP-S01','mat','부자재','1300-2) 투입 부자재','부직포·운용지 초배지 (100m/롤)','벽면 초배 시공용 (6번 실행단가 연동)','롤',Math.max(2, Math.ceil(py / 10)),22000,`발주 ${Math.max(2, Math.ceil(py / 10))}롤 · 6번 연동`,'도배자재','WP-BASE'),
+        mk('WP-S02','mat','부자재','1300-2) 투입 부자재','친환경 도배풀 + 오공본드 (18kg/말)','항균 바인더 포함 (6번 실행단가 연동)','말',Math.max(2, Math.ceil(py / 9)),28000,`발주 ${Math.max(2, Math.ceil(py / 9))}말 · 6번 연동`,'도배자재','WP-PASTE'),
+        mk('WP-L01','item','시공노무','1300-3) 도배 시공 노무비',gPick('실크 도배 시공 (기본 밑작업)','실크 도배 전문 시공 (부직포 초배·정배)','프리미엄 실크 도배 (올퍼티·정밀 초배)'),`${py}평 벽·천정 전체 시공`,'품',Math.max(3, Math.ceil(py / 6)),gPick(250000,275000,310000),`도배사 ${Math.max(3, Math.ceil(py / 6))}품`,'도배팀'),
         mk('WP-E01','exp','경비','1300-4) 경비','벽지 배송·현장 경비','자재 배송비','회',1,85000,'배송 1회','도배팀')
       ],
       '1400': [
-        mk('FL-M01','mat','주자재','1400-1) 주자재 — 강마루 (박스 단위)','동화 나투스진 / 구정 광폭 강마루','정미 면적 + 로스 10% (1평/박스)','박스',maruBoxes,54000,`발주 ${maruBoxes}박스 · 5번 발주서 연동`,'마루자재'),
-        mk('FL-S01','mat','부자재','1400-2) 투입 부자재','친환경 황토/수성 마루 전용 본드 (10kg)','3.5~4평당 1통 소요','통',maruBond,22000,`발주 ${maruBond}통 · 5번 발주서 연동`,'마루자재'),
-        mk('FL-L01','item','시공노무','1400-3) 마루 시공 노무비','강마루 전문 시공 인건비','접착식 시공 + 문틀 하부 컷팅','평',py,32000,`${py}평 마루 시공`,'마루팀'),
+        mk('FL-M01','mat','주자재','1400-1) 주자재 — 강마루 (박스 단위)',
+          gPick('동화·구정 일반폭(95mm) 강마루','동화 나투스진·광폭(125~143mm) 강마루','텍스처·원목급 초광폭 강마루'),
+          '정미 면적 + 로스 10% (1평/박스)','박스',maruBoxes,gPick(44000,54000,78000),`발주 ${maruBoxes}박스 · 5번 발주서 연동`,'마루자재'),
+        mk('FL-S01','mat','부자재','1400-2) 투입 부자재','친환경 황토/수성 마루 전용 본드 (10kg)','3.5~4평당 1통 (6번 실행단가 연동)','통',maruBond,35000,`발주 ${maruBond}통 · 6번/5번 연동`,'마루자재','FL-BOND'),
+        mk('FL-L01','item','시공노무','1400-3) 마루 시공 노무비','강마루 전문 시공 인건비','접착식 시공 + 문틀 하부 컷팅','평',py,gPick(28000,32000,38000),`${py}평 마루 시공`,'마루팀'),
         mk('FL-E01','exp','경비','1400-4) 경비','마루 1톤 화물 배송·양중비',`${maruBoxes}박스 + 본드 ${maruBond}통 양중`,'대',1,120000,'화물 1대','운반·양중')
       ],
       '1500': [
-        mk('GG-M01','mat','주자재','1500-1) 주방가구·상판 분리','주방 싱크대 상·하부장 (몸통·도어)',`E0 PET 무광 · 댐핑 경첩·레일 (${kitM}M)`,'M',kitM,480000,`주방 ${kitM}M 제작 발주`,'가구공장'),
-        mk('GG-M02','mat','주자재','1500-1) 주방가구·상판 분리','주방 인조대리석 상판 + 뒷턱',`LX 하이막스 12T (${kitM}M)`,'M',kitM,230000,`상판 ${kitM}M 가공 발주`,'인조대리석'),
-        mk('GG-M03','mat','주자재','1500-2) 현관·욕실 가구','현관 신발장 (하부 띄움시공)',`E0 PET 무광 (${shoeJa}자)`,'자',shoeJa,145000,`신발장 ${shoeJa}자 발주`,'가구공장'),
-        mk('GG-M04','mat','주자재','1500-2) 현관·욕실 가구','욕실 거울일체형 슬라이드장',`1200×800 댐핑 (${bathCnt}개소)`,'SET',bathCnt,210000,`욕실장 ${bathCnt}SET 발주`,'욕실가구'),
-        mk('GG-L01','item','시공노무','1500-3) 가구 설치 시공비','주방·신발장·욕실장 현장 시공 설치','수평 레벨링·타공·실리콘 마감','품',Math.max(2, Math.ceil(py / 10)),320000,`가구시공공 ${Math.max(2, Math.ceil(py / 10))}품`,'가구시공팀'),
+        mk('GG-M01','mat','주자재','1500-1) 주방가구·상판 분리',
+          gPick('주방 싱크대 상·하부장 (LPM 보급형)','주방 싱크대 상·하부장 (E0 PET 무광·댐핑)','주방 싱크대 상·하부장 (우레탄 도장·블룸)'),
+          `주방 ${kitM}M 제작`,'M',kitM,gPick(360000,480000,720000),`주방 ${kitM}M 제작 발주`,'가구공장'),
+        mk('GG-M02','mat','주자재','1500-1) 주방가구·상판 분리',
+          gPick('주방 보급형 인조대리석 상판','주방 LX 하이막스 12T 인조대리석 상판','주방 수입 세라믹·엔지니어드 스톤 상판'),
+          `상판 ${kitM}M 가공`,'M',kitM,gPick(165000,230000,440000),`상판 ${kitM}M 가공 발주`,'인조대리석'),
+        mk('GG-M03','mat','주자재','1500-2) 현관·욕실 가구',
+          gPick('현관 신발장 (LPM 기본)','현관 신발장 (E0 PET 무광·하부 띄움)','현관 신발장 (우레탄 도장·벤치/간접등)'),
+          `신발장 ${shoeJa}자`,'자',shoeJa,gPick(115000,145000,210000),`신발장 ${shoeJa}자 발주`,'가구공장'),
+        mk('GG-M04','mat','주자재','1500-2) 현관·욕실 가구',
+          gPick('욕실 기본 거울 슬라이드장','욕실 거울일체형 슬라이드장 (댐핑)','욕실 간접조명 플랩장·하부장 세트'),
+          `욕실 ${bathCnt}개소`,'SET',bathCnt,gPick(155000,210000,360000),`욕실장 ${bathCnt}SET 발주`,'욕실가구'),
+        mk('GG-L01','item','시공노무','1500-3) 가구 설치 시공비','주방·신발장·욕실장 현장 시공 설치','수평 레벨링·타공·실리콘 마감','품',Math.max(2, Math.ceil(py / 10)),gPick(290000,320000,370000),`가구시공공 ${Math.max(2, Math.ceil(py / 10))}품`,'가구시공팀'),
         mk('GG-E01','exp','경비','1500-4) 운반·양중 경비','맞춤가구 1톤 화물 배송·양중','공장 직배송 + 양중','대',1,220000,'화물 1대','운반·양중')
       ],
       '1600': [
-        mk('ET-M01','mat','부자재','1600-1) 현장 보양 자재','승강기·복도·현장 보양 플라베니아','관리소 기준 바닥·벽 보양','장',Math.max(10, Math.ceil(py * 0.6)),8500,`발주 ${Math.max(10, Math.ceil(py * 0.6))}장`,'건재상'),
+        mk('ET-M01','mat','부자재','1600-1) 현장 보양 자재','플라베니아 2.5T 보양판 (900×1800)','관리소 기준 바닥·벽 보양 (6번 단가÷20장 연동)','장',Math.max(10, Math.ceil(py * 0.6)),2415,`발주 ${Math.max(10, Math.ceil(py * 0.6))}장 · 6번 연동`,'건재상','BR-B03',1,20),
         mk('ET-M02','mat','부자재','1600-1) 현장 보양 자재','보양 테이프 · 비닐 커버링','보양 고정 소모재','롤',Math.max(6, Math.ceil(py / 3)),4500,`발주 ${Math.max(6, Math.ceil(py / 3))}롤`,'건재상'),
         mk('ET-L01','item','시공노무','1600-2) 준공·입주 청소','전 세대 준공·입주 청소 + 보양 해체',`${py}평 기준 분진·창틀·바닥 마감`,'평',py,28000,`${py}평 입주청소`,'청소팀'),
         mk('ET-E01','exp','경비','1600-3) 잔여 폐기물·경비','마감 잔재 1톤 반출 및 현장 경비','마감 정리 반출','대',1,180000,'1톤 반출 1대','현장관리')
@@ -15929,12 +16069,12 @@
       if (!tpl) {
         (tr.rows || []).forEach(r => {
           if (r && !r.bomTag) r.bomTag = (r.rowType === 'mat' ? '주자재' : r.rowType === 'exp' ? '경비' : '시공노무');
-          if (r) r.v126Unit = true;
+          if (r) { r.v126Unit = true; r.v127Live = true; }
         });
         return;
       }
-      const alreadyV126 = (tr.rows || []).length > 0 && (tr.rows || []).every(r => r && r.v126Unit);
-      if (alreadyV126) return;
+      const alreadyV127 = !forceRebuild && (tr.rows || []).length > 0 && (tr.rows || []).every(r => r && r.v127Live && r.v127Grade === grade);
+      if (alreadyV127) return;
       tr.rows = tpl;
       const newDirect = tpl.reduce((s, r) => s + Math.round((Number(r.execQty) || 0) * (Number(r.execUnit) || 0)), 0);
       tr.contractAmt = Math.round(newDirect * (1 + (marginRate || 0.07)));
@@ -15949,13 +16089,14 @@
     sv.customTrades.sort((a, b) => (parseInt(a.code, 10) || 9999) - (parseInt(b.code, 10) || 9999));
     sv.manualMeasurementMode = true;
 
+    const gradeName = isEco ? '실속형' : isPre ? '고급형' : '표준형';
     if (typeof onDoneCb === 'function') {
-      onDoneCb(`v126 전 공종 실단위 분개 (${expandedCount}개 공종)`);
+      onDoneCb(`v127 ${gradeName} 전 공종 6번 실행단가 연동 (${expandedCount}개 공종)`);
     }
     if (!silent && typeof showToast === 'function') {
       showToast(expandedCount > 0
-        ? `✅ ${expandedCount}개 공종을 실투입 단위(주자재·부자재·시공노무·경비)로 분개했습니다! 5번 자재 발주서에도 반영되었습니다.`
-        : '모든 공종이 이미 실단위로 분개되어 있습니다.');
+        ? `✅ ${gradeName} 기준으로 ${expandedCount}개 공종을 6번 실행단가(+15%)에 실시간 연동했습니다!`
+        : '모든 공종이 이미 6번 실행단가와 연동되어 있습니다.');
     }
   };
 })();
