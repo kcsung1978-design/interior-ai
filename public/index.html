@@ -11304,10 +11304,14 @@
           return {
             it: { c: r.code || r.key, n: r.name, u: r.unit || '식' },
             qty,
-            p: { mat: r.rowType === 'mat' ? unitP : 0, lab: r.rowType === 'item' ? unitP : 0, exp: r.rowType === 'exp' ? unitP : 0, brand: mode === 'exec' ? (r.vendor || (r.rowType === 'mat' ? '자재' : r.rowType === 'exp' ? '경비' : '노무')) : (r.rowType === 'mat' ? '자재' : r.rowType === 'exp' ? '현장경비' : '시공'), spec: '' },
+            p: { mat: r.rowType === 'mat' ? unitP : 0, lab: r.rowType === 'item' ? unitP : 0, exp: r.rowType === 'exp' ? unitP : 0, brand: mode === 'exec' ? (r.vendor || (r.rowType === 'mat' ? '자재' : r.rowType === 'exp' ? '경비' : '노무')) : (r.rowType === 'mat' ? '자재' : r.rowType === 'exp' ? '현장경비' : '시공'), spec: r.spec || '' },
             ma, la, ea, itemTot: amt,
             customTradeCode: tr.code,
-            customRowKey: r.key
+            customRowKey: r.key,
+            subGroup: r.subGroup || '',
+            bomTag: r.bomTag || (r.rowType === 'mat' ? '주자재' : r.rowType === 'exp' ? '경비' : '시공노무'),
+            bomNote: r.bomNote || '',
+            rowType: r.rowType || 'item'
           };
         });
         totalMat += sm; totalLab += sl; totalExp += se;
@@ -11364,7 +11368,8 @@
           </div>
         </div>
         <div class="flex flex-wrap items-center gap-1.5">
-          <button type="button" id="v119-btn-open-item-picker" class="rounded-lg bg-indigo-600 px-3 py-1.5 text-[11px] font-extrabold text-white hover:bg-indigo-700">📦 + 공종별 항목 추가</button>
+          <button type="button" id="v122-btn-expand-bom" class="rounded-lg bg-teal-600 px-3 py-1.5 text-[11px] font-extrabold text-white hover:bg-teal-700" title="현재 현장 실측·평형 기준으로 주자재·부자재(발주량)·시공노무·경비로 엑셀(B.아파트)형 분개">📐 자재·노무 분개 펼치기</button>
+          <button type="button" id="v119-btn-open-item-picker" class="rounded-lg bg-indigo-600 px-3 py-1.5 text-[11px] font-extrabold text-white hover:bg-indigo-700">📦 + 공종별 항목 추가 (22공종)</button>
           <button type="button" id="v69-btn-print-quote" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-800 hover:bg-slate-100">🖨️ 인쇄·PDF</button>
           <button type="button" id="v68-btn-xlsx" class="rounded-lg bg-emerald-600 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-emerald-700">📥 8시트 엑셀(.xlsx)</button>
           <button type="button" id="v68-btn-goto-po" class="rounded-lg bg-slate-900 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-slate-800">📦 자재 발주서</button>
@@ -11396,9 +11401,14 @@
         </div>
       </div>
 
-      ${mode === 'exec' ? `
+      ${(() => {
+        const vatAmtSum = erpState.includeVat ? Math.round(grandTot * 0.1) : 0;
+        const finalSumDisp = grandTot + vatAmtSum;
+        const activeSumBlocks = tradeBlocks.filter(b => b.stot > 0 || (b.isCustom && b.contractAmt > 0));
+        if (mode === 'exec') {
+          return `
       <div class="rounded-xl border border-slate-200 bg-white overflow-hidden">
-        <div class="bg-slate-100 px-3 py-2 text-[11px] font-extrabold text-slate-800">📊 실행예산 총괄표 (${isCustomSite ? `${tradeBlocks.length}개 맞춤 공종` : '14개 표준 공종'}별 재료비·노무비·경비·보할%)</div>
+        <div class="bg-slate-100 px-3 py-2 text-[11px] font-extrabold text-slate-800">📊 실행예산 총괄표 (${activeSumBlocks.length}개 공종별 재료비·노무비·경비·보할%)</div>
         <div class="overflow-x-auto">
           <table class="w-full text-[11px]">
             <thead class="bg-slate-50 text-slate-600 border-b border-slate-200">
@@ -11413,11 +11423,11 @@
               </tr>
             </thead>
             <tbody class="divide-y divide-slate-100 tabular-nums">
-              ${tradeBlocks.filter(b => b.stot > 0).map(b => `
+              ${activeSumBlocks.map(b => `
                 <tr>
                   <td class="px-2.5 py-1 font-bold text-slate-800">${esc(b.tr.name)}</td>
-                  <td class="px-2.5 py-1 text-right text-slate-600">${b.sm.toLocaleString()}</td>
-                  <td class="px-2.5 py-1 text-right text-slate-600">${b.sl.toLocaleString()}</td>
+                  <td class="px-2.5 py-1 text-right text-blue-700">${b.sm.toLocaleString()}</td>
+                  <td class="px-2.5 py-1 text-right text-emerald-700">${b.sl.toLocaleString()}</td>
                   <td class="px-2.5 py-1 text-right text-amber-700 font-semibold">${b.se.toLocaleString()}</td>
                   <td class="px-2.5 py-1 text-right font-bold text-slate-900">${b.stot.toLocaleString()}</td>
                   <td class="px-2.5 py-1 text-right text-slate-500">${Math.round(b.stot / py).toLocaleString()}</td>
@@ -11425,9 +11435,102 @@
                 </tr>
               `).join('')}
             </tbody>
+            <tfoot class="tabular-nums border-t-2 border-slate-300">
+              <tr class="bg-slate-100 font-extrabold text-slate-900">
+                <td class="px-2.5 py-1.5">직접공사비 합계 (순공사원가)</td>
+                <td class="px-2.5 py-1.5 text-right text-blue-800">${totalMat.toLocaleString()}</td>
+                <td class="px-2.5 py-1.5 text-right text-emerald-800">${totalLab.toLocaleString()}</td>
+                <td class="px-2.5 py-1.5 text-right text-amber-800">${totalExp.toLocaleString()}</td>
+                <td class="px-2.5 py-1.5 text-right">${directTot.toLocaleString()}원</td>
+                <td class="px-2.5 py-1.5 text-right text-slate-600">${Math.round(directTot / py).toLocaleString()}</td>
+                <td class="px-2.5 py-1.5 text-right text-blue-800">100.0%</td>
+              </tr>
+              <tr class="bg-white text-slate-700 font-semibold border-t border-slate-200">
+                <td colspan="4" class="px-2.5 py-1">현장 관리비 · 감리 · 기업이윤 (${Math.round(effMarginRate * 1000) / 10}%)</td>
+                <td class="px-2.5 py-1 text-right">${profit.toLocaleString()}원</td>
+                <td class="px-2.5 py-1 text-right text-slate-500">${Math.round(profit / py).toLocaleString()}</td>
+                <td class="px-2.5 py-1 text-right text-slate-400">-</td>
+              </tr>
+              ${erpState.includeVat ? `<tr class="bg-white text-slate-700 font-semibold border-t border-slate-100">
+                <td colspan="4" class="px-2.5 py-1">부가가치세 (VAT 10%)</td>
+                <td class="px-2.5 py-1 text-right">${vatAmtSum.toLocaleString()}원</td>
+                <td class="px-2.5 py-1 text-right text-slate-500">${Math.round(vatAmtSum / py).toLocaleString()}</td>
+                <td class="px-2.5 py-1 text-right text-slate-400">-</td>
+              </tr>` : ''}
+              <tr class="bg-amber-50 font-black text-amber-950 border-t-2 border-amber-400 text-[12px]">
+                <td colspan="4" class="px-2.5 py-2">최종 견적 합계 (${erpState.includeVat ? 'VAT 포함' : 'VAT 별도'})</td>
+                <td class="px-2.5 py-2 text-right">${finalSumDisp.toLocaleString()}원</td>
+                <td class="px-2.5 py-2 text-right">${Math.round(finalSumDisp / py).toLocaleString()}원/평</td>
+                <td class="px-2.5 py-2 text-right">-</td>
+              </tr>
+            </tfoot>
           </table>
         </div>
-      </div>` : ''}
+      </div>`;
+        } else {
+          return `
+      <div class="rounded-xl border border-slate-200 bg-white overflow-hidden">
+        <div class="bg-slate-100 px-3 py-2 text-[11px] font-extrabold text-slate-800">📊 고객용 실견적 총괄표 (${activeSumBlocks.length}개 공종별 금액·평단가)</div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-[11px]">
+            <thead class="bg-slate-50 text-slate-600 border-b border-slate-200">
+              <tr>
+                <th class="px-2.5 py-1.5 text-left">공종</th>
+                <th class="px-2.5 py-1.5 text-right">공종 금액</th>
+                <th class="px-2.5 py-1.5 text-right">평단가</th>
+                <th class="px-2.5 py-1.5 text-right">비중(%)</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 tabular-nums">
+              ${activeSumBlocks.map(b => {
+                const amt = b.isCustom ? (b.contractAmt || b.stot) : b.stot;
+                const baseTot = b.isCustom ? grandTot : directTot;
+                return `<tr>
+                  <td class="px-2.5 py-1 font-bold text-slate-800">${esc(b.tr.name)}</td>
+                  <td class="px-2.5 py-1 text-right font-bold text-slate-900">${amt.toLocaleString()}원</td>
+                  <td class="px-2.5 py-1 text-right text-slate-500">${Math.round(amt / py).toLocaleString()}원</td>
+                  <td class="px-2.5 py-1 text-right font-semibold text-blue-700">${baseTot > 0 ? ((amt / baseTot) * 100).toFixed(1) : '0.0'}%</td>
+                </tr>`;
+              }).join('')}
+            </tbody>
+            <tfoot class="tabular-nums border-t-2 border-slate-300">
+              ${isCustomSite ? `
+              <tr class="bg-slate-100 font-extrabold text-slate-900">
+                <td class="px-2.5 py-1.5">공급가액 합계 (순공사비 + 관리비)</td>
+                <td class="px-2.5 py-1.5 text-right">${grandTot.toLocaleString()}원</td>
+                <td class="px-2.5 py-1.5 text-right text-slate-600">${Math.round(grandTot / py).toLocaleString()}원</td>
+                <td class="px-2.5 py-1.5 text-right text-blue-800">100.0%</td>
+              </tr>` : `
+              <tr class="bg-slate-100 font-extrabold text-slate-900">
+                <td class="px-2.5 py-1.5">순공사비 소계</td>
+                <td class="px-2.5 py-1.5 text-right">${directTot.toLocaleString()}원</td>
+                <td class="px-2.5 py-1.5 text-right text-slate-600">${Math.round(directTot / py).toLocaleString()}원</td>
+                <td class="px-2.5 py-1.5 text-right text-blue-800">100.0%</td>
+              </tr>
+              <tr class="bg-white text-slate-700 font-semibold border-t border-slate-200">
+                <td class="px-2.5 py-1">현장 관리비 (시공·일정·A/S 책임관리 ${Math.round(effMarginRate * 1000) / 10}%)</td>
+                <td class="px-2.5 py-1 text-right">${profit.toLocaleString()}원</td>
+                <td class="px-2.5 py-1 text-right text-slate-500">${Math.round(profit / py).toLocaleString()}원</td>
+                <td class="px-2.5 py-1 text-right text-slate-400">-</td>
+              </tr>`}
+              ${erpState.includeVat ? `<tr class="bg-white text-slate-700 font-semibold border-t border-slate-100">
+                <td class="px-2.5 py-1">부가가치세 (VAT 10%)</td>
+                <td class="px-2.5 py-1 text-right">${vatAmtSum.toLocaleString()}원</td>
+                <td class="px-2.5 py-1 text-right text-slate-500">${Math.round(vatAmtSum / py).toLocaleString()}원</td>
+                <td class="px-2.5 py-1 text-right text-slate-400">-</td>
+              </tr>` : ''}
+              <tr class="bg-amber-50 font-black text-amber-950 border-t-2 border-amber-400 text-[12px]">
+                <td class="px-2.5 py-2">최종 견적 합계 (${erpState.includeVat ? 'VAT 포함' : 'VAT 별도'})</td>
+                <td class="px-2.5 py-2 text-right">${finalSumDisp.toLocaleString()}원</td>
+                <td class="px-2.5 py-2 text-right">${Math.round(finalSumDisp / py).toLocaleString()}원/평</td>
+                <td class="px-2.5 py-2 text-right">-</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </div>`;
+        }
+      })()}
 
       <!-- 14개 공종 상위 폴더 → 하위 개별 항목 → 공종별 소계 -->
       <div class="rounded-xl border border-slate-200 bg-white overflow-hidden">
@@ -11465,19 +11568,37 @@
                   ${mode === 'exec' ? `<td class="px-2 py-1.5 text-right text-slate-700">${b.sm.toLocaleString()}</td><td class="px-2 py-1.5 text-right text-slate-700">${b.sl.toLocaleString()}</td><td class="px-2 py-1.5 text-right text-amber-800">${b.se.toLocaleString()}</td>` : ''}
                   <td class="px-2 py-1.5 text-right text-blue-900">${b.stot.toLocaleString()}원</td>
                 </tr>
-                ${b.rows.map(({ it, qty, p, ma, la, ea, itemTot, customTradeCode, customRowKey }) => `
+                ${(() => {
+                  let lastSub = '';
+                  return b.rows.map(({ it, qty, p, ma, la, ea, itemTot, customTradeCode, customRowKey, subGroup, bomTag, bomNote }) => {
+                    let subHdr = '';
+                    if (subGroup && subGroup !== lastSub) {
+                      lastSub = subGroup;
+                      subHdr = `<tr class="bg-slate-50/90 border-t border-slate-200"><td colspan="${mode === 'exec' ? 8 : 6}" class="px-2.5 py-1 text-[10.5px] font-extrabold text-slate-700">↳ ${esc(subGroup)}</td></tr>`;
+                    }
+                    const tagBadge = (mode === 'exec' && customRowKey)
+                      ? (bomTag === '주자재' ? '<span class="inline-block rounded bg-blue-100 px-1.5 py-0.5 text-[9.5px] font-extrabold text-blue-800 mr-1">주자재</span>'
+                        : bomTag === '부자재' ? '<span class="inline-block rounded bg-sky-100 px-1.5 py-0.5 text-[9.5px] font-extrabold text-sky-800 mr-1">부자재</span>'
+                        : bomTag === '경비' ? '<span class="inline-block rounded bg-amber-100 px-1.5 py-0.5 text-[9.5px] font-extrabold text-amber-800 mr-1">경비</span>'
+                        : '<span class="inline-block rounded bg-emerald-100 px-1.5 py-0.5 text-[9.5px] font-extrabold text-emerald-800 mr-1">시공노무</span>')
+                      : '';
+                    const bomPill = (mode === 'exec' && bomNote)
+                      ? `<div class="mt-0.5"><span class="inline-block rounded border border-sky-200 bg-sky-50 px-1.5 py-0.5 text-[9.5px] font-bold text-sky-800">📦 ${esc(bomNote)}</span></div>`
+                      : '';
+                    return subHdr + `
                   <tr class="${qty > 0 ? 'bg-white' : 'bg-slate-50/40 text-slate-400'} hover:bg-blue-50/30">
                     <td class="px-2 py-1 font-mono text-[10px]">${esc(it.c)}</td>
-                    <td class="px-2 py-1"><span class="font-semibold ${qty > 0 ? 'text-slate-900' : 'text-slate-400'}">${esc(it.n)}</span> <span class="text-[10px] text-slate-500">(${esc(p.brand || p.spec)})</span></td>
+                    <td class="px-2 py-1">${tagBadge}<span class="font-semibold ${qty > 0 ? 'text-slate-900' : 'text-slate-400'}">${esc(it.n)}</span> <span class="text-[10px] text-slate-500">(${esc(p.spec || p.brand)})</span>${bomPill}</td>
                     <td class="px-2 py-1 text-center">${esc(it.u)}</td>
                     <td class="px-2 py-1 text-right"><input type="number" step="0.1" min="0" ${customRowKey ? `data-cq-tr="${esc(customTradeCode)}" data-cq-key="${esc(customRowKey)}"` : `data-q-ov="${esc(it.c)}"`} value="${qty}" class="w-16 rounded border ${qty > 0 ? 'border-slate-300 bg-white font-bold text-slate-900' : 'border-slate-200 bg-slate-50 text-slate-400'} px-1.5 py-0.5 text-right text-[11px]"></td>
                     ${mode === 'exec'
                       ? (customRowKey
-                        ? `<td class="px-2 py-1 text-right">${ma ? `<input type="number" step="10000" min="0" data-cu-tr="${esc(customTradeCode)}" data-cu-key="${esc(customRowKey)}" value="${p.mat}" class="w-24 rounded border border-slate-300 bg-white px-1.5 py-0.5 text-right text-[11px] font-semibold text-slate-800 tabular-nums" title="단가 수정">` : '<span class="text-slate-300">—</span>'}</td><td class="px-2 py-1 text-right">${la ? `<input type="number" step="10000" min="0" data-cu-tr="${esc(customTradeCode)}" data-cu-key="${esc(customRowKey)}" value="${p.lab}" class="w-24 rounded border border-slate-300 bg-white px-1.5 py-0.5 text-right text-[11px] font-semibold text-slate-800 tabular-nums" title="단가 수정">` : '<span class="text-slate-300">—</span>'}</td><td class="px-2 py-1 text-right">${ea ? `<input type="number" step="10000" min="0" data-cu-tr="${esc(customTradeCode)}" data-cu-key="${esc(customRowKey)}" value="${p.exp}" class="w-24 rounded border border-amber-300 bg-white px-1.5 py-0.5 text-right text-[11px] font-semibold text-amber-800 tabular-nums" title="단가 수정">` : '<span class="text-slate-300">—</span>'}</td><td class="px-2 py-1 text-right font-bold">${itemTot.toLocaleString()}</td>`
+                        ? `<td class="px-2 py-1 text-right">${ma ? `<input type="number" step="1000" min="0" data-cu-tr="${esc(customTradeCode)}" data-cu-key="${esc(customRowKey)}" value="${p.mat}" class="w-24 rounded border border-blue-200 bg-white px-1.5 py-0.5 text-right text-[11px] font-semibold text-blue-800 tabular-nums" title="재료 단가 수정"><div class="text-[9.5px] text-slate-400">계 ${ma.toLocaleString()}</div>` : '<span class="text-slate-300">—</span>'}</td><td class="px-2 py-1 text-right">${la ? `<input type="number" step="1000" min="0" data-cu-tr="${esc(customTradeCode)}" data-cu-key="${esc(customRowKey)}" value="${p.lab}" class="w-24 rounded border border-emerald-200 bg-white px-1.5 py-0.5 text-right text-[11px] font-semibold text-emerald-800 tabular-nums" title="노무 단가 수정"><div class="text-[9.5px] text-slate-400">계 ${la.toLocaleString()}</div>` : '<span class="text-slate-300">—</span>'}</td><td class="px-2 py-1 text-right">${ea ? `<input type="number" step="1000" min="0" data-cu-tr="${esc(customTradeCode)}" data-cu-key="${esc(customRowKey)}" value="${p.exp}" class="w-24 rounded border border-amber-300 bg-white px-1.5 py-0.5 text-right text-[11px] font-semibold text-amber-800 tabular-nums" title="경비 단가 수정"><div class="text-[9.5px] text-slate-400">계 ${ea.toLocaleString()}</div>` : '<span class="text-slate-300">—</span>'}</td><td class="px-2 py-1 text-right font-bold">${itemTot.toLocaleString()}</td>`
                         : `<td class="px-2 py-1 text-right">${ma ? ma.toLocaleString() : '<span class="text-slate-300">—</span>'}</td><td class="px-2 py-1 text-right">${la ? la.toLocaleString() : '<span class="text-slate-300">—</span>'}</td><td class="px-2 py-1 text-right ${ea ? 'text-amber-700 font-semibold' : 'text-slate-300'}">${ea ? ea.toLocaleString() : '—'}</td><td class="px-2 py-1 text-right font-bold">${itemTot.toLocaleString()}</td>`)
                       : `<td class="px-2 py-1 text-right">${(p.mat + p.lab + (p.exp || 0)).toLocaleString()}</td><td class="px-2 py-1 text-right font-bold">${itemTot.toLocaleString()}</td>`}
-                  </tr>
-                `).join('')}
+                  </tr>`;
+                  }).join('');
+                })()}
                 ${!b.isCustom && (b.activeCnt > 0 || b.se > 0) ? `
                   <tr class="bg-amber-50/40 hover:bg-amber-50/80">
                     <td class="px-2 py-1 font-mono text-[10px] font-bold text-amber-800">${esc(b.tr.code)}-EXP</td>
@@ -11490,6 +11611,52 @@
                   </tr>` : ''}
               `).join('')}
             </tbody>
+            <tfoot class="tabular-nums border-t-2 border-slate-300">
+              ${(() => {
+                const vatDet = erpState.includeVat ? Math.round(grandTot * 0.1) : 0;
+                const finalDet = grandTot + vatDet;
+                if (mode === 'exec') {
+                  return `
+                    <tr class="bg-slate-100 font-extrabold text-slate-900">
+                      <td colspan="4" class="px-2.5 py-1.5">상세 내역 직접공사비 합계</td>
+                      <td class="px-2 py-1.5 text-right text-blue-800">${totalMat.toLocaleString()}</td>
+                      <td class="px-2 py-1.5 text-right text-emerald-800">${totalLab.toLocaleString()}</td>
+                      <td class="px-2 py-1.5 text-right text-amber-800">${totalExp.toLocaleString()}</td>
+                      <td class="px-2 py-1.5 text-right">${directTot.toLocaleString()}원</td>
+                    </tr>
+                    <tr class="bg-white text-slate-700 font-semibold border-t border-slate-200">
+                      <td colspan="7" class="px-2.5 py-1">현장 관리비 · 감리 · 기업이윤 (${Math.round(effMarginRate * 1000) / 10}%)</td>
+                      <td class="px-2 py-1 text-right">${profit.toLocaleString()}원</td>
+                    </tr>
+                    ${erpState.includeVat ? `<tr class="bg-white text-slate-700 font-semibold border-t border-slate-100">
+                      <td colspan="7" class="px-2.5 py-1">부가가치세 (VAT 10%)</td>
+                      <td class="px-2 py-1 text-right">${vatDet.toLocaleString()}원</td>
+                    </tr>` : ''}
+                    <tr class="bg-amber-50 font-black text-amber-950 border-t-2 border-amber-400 text-[12px]">
+                      <td colspan="7" class="px-2.5 py-2">최종 견적 합계 (${erpState.includeVat ? 'VAT 포함' : 'VAT 별도'})</td>
+                      <td class="px-2 py-2 text-right">${finalDet.toLocaleString()}원</td>
+                    </tr>`;
+                } else {
+                  return `
+                    <tr class="bg-slate-100 font-extrabold text-slate-900">
+                      <td colspan="5" class="px-2.5 py-1.5">${isCustomSite ? '공급가액 소계 (순공사비 + 관리비)' : '순공사비 소계'}</td>
+                      <td class="px-2 py-1.5 text-right">${(isCustomSite ? grandTot : directTot).toLocaleString()}원</td>
+                    </tr>
+                    ${!isCustomSite ? `<tr class="bg-white text-slate-700 font-semibold border-t border-slate-200">
+                      <td colspan="5" class="px-2.5 py-1">현장 관리비 (${Math.round(effMarginRate * 1000) / 10}%)</td>
+                      <td class="px-2 py-1 text-right">${profit.toLocaleString()}원</td>
+                    </tr>` : ''}
+                    ${erpState.includeVat ? `<tr class="bg-white text-slate-700 font-semibold border-t border-slate-100">
+                      <td colspan="5" class="px-2.5 py-1">부가가치세 (VAT 10%)</td>
+                      <td class="px-2 py-1 text-right">${vatDet.toLocaleString()}원</td>
+                    </tr>` : ''}
+                    <tr class="bg-amber-50 font-black text-amber-950 border-t-2 border-amber-400 text-[12px]">
+                      <td colspan="5" class="px-2.5 py-2">최종 견적 합계 (${erpState.includeVat ? 'VAT 포함' : 'VAT 별도'})</td>
+                      <td class="px-2 py-2 text-right">${finalDet.toLocaleString()}원</td>
+                    </tr>`;
+                }
+              })()}
+            </tfoot>
           </table>
         </div>
       </div>
@@ -11605,6 +11772,11 @@
     el.querySelector('#v119-btn-open-item-picker')?.addEventListener('click', () => {
       if (typeof window.__openErpTab3ItemPickerV119 === 'function') {
         window.__openErpTab3ItemPickerV119(sv, marginRate, tradeBlocks, recalcCustomSiteTotalsV119);
+      }
+    });
+    el.querySelector('#v122-btn-expand-bom')?.addEventListener('click', () => {
+      if (typeof window.__expandCustomTradesToBomV122 === 'function') {
+        window.__expandCustomTradesToBomV122(sv, marginRate, recalcCustomSiteTotalsV119);
       }
     });
     el.querySelectorAll('[data-q-ov]').forEach(inp => {
@@ -15389,6 +15561,212 @@
   </script>
 
 
+
+<script>
+(function() {
+  window.__V122_NEW_TRADES_AND_ITEMS = [
+    { code: '150', name: '방수·코킹공사', isNew: true, items: [
+      { name: '시멘트 액체방수액 (방수원액 18L)', spec: '욕실 1차 액체방수용 [참고용.xls]', unit: '말', defQty: 1, unitPrice: 38000, rowType: 'mat', bomTag: '주자재', subGroup: '150-1) 방수 자재 (투입량)' },
+      { name: '2차 도막방수재 (고뫄스/아덱스 WPM)', spec: '욕실 바닥·벽 하부 2회 도포 [참고용.xls]', unit: '통', defQty: 2, unitPrice: 72000, rowType: 'mat', bomTag: '주자재', subGroup: '150-1) 방수 자재 (투입량)' },
+      { name: '바이오 항균 실리콘 (욕실·주방 코킹)', spec: '300ml 백색·투명 [참고용.xls]', unit: '개', defQty: 12, unitPrice: 5500, rowType: 'mat', bomTag: '부자재', subGroup: '150-1) 방수 자재 (투입량)' },
+      { name: '욕실 1차 액체 + 2차 도막방수 시공', spec: '드레인 보강 + 담수 테스트 [참고용.xls]', unit: '개소', defQty: 2, unitPrice: 185000, rowType: 'item', bomTag: '시공노무', subGroup: '150-2) 방수·코킹 시공 노무' },
+      { name: '욕실·주방 위생 실리콘 코킹 시공', spec: '마스킹 마감 코킹 [참고용.xls]', unit: 'M', defQty: 38, unitPrice: 3200, rowType: 'item', bomTag: '시공노무', subGroup: '150-2) 방수·코킹 시공 노무' },
+      { name: '발코니 바닥 액체방수 보수', spec: '시멘트 액체방수 + 몰탈 보호 [참고용.xls]', unit: '㎡', defQty: 8, unitPrice: 38000, rowType: 'item', bomTag: '시공노무', subGroup: '150-2) 방수·코킹 시공 노무' }
+    ]},
+    { code: '250', name: '조적·미장·견출공사', isNew: true, items: [
+      { name: '시멘트벽돌 0.5B 젠다이·파티션 조적', spec: '190×57×90 벽돌 + 몰탈 [참고용.xls]', unit: 'M', defQty: 1.6, unitPrice: 135000, rowType: 'item', bomTag: '시공노무', subGroup: '250-1) 조적공사' },
+      { name: '드라이몰탈 바닥 미장·구배 보수', spec: '욕실·배관부 바닥 미장 [참고용.xls]', unit: '㎡', defQty: 8, unitPrice: 42000, rowType: 'item', bomTag: '시공노무', subGroup: '250-2) 미장공사' },
+      { name: '확장부 온돌바닥 미장 (기포+몰탈)', spec: '층간소음재 + 경량기포 + 마감미장 [참고용.xls]', unit: '㎡', defQty: 10, unitPrice: 85000, rowType: 'item', bomTag: '시공노무', subGroup: '250-2) 미장공사' },
+      { name: '콘크리트 벽체 견출 (면처리)', spec: '도장·도배 전 벽면 단차 미장 보수 [참고용.xls]', unit: '㎡', defQty: 25, unitPrice: 17500, rowType: 'item', bomTag: '시공노무', subGroup: '250-3) 견출공사' }
+    ]},
+    { code: '550', name: '경량·단열·수장공사', isNew: true, items: [
+      { name: '경량철골 천정틀 (M-BAR 1P)', spec: '아연도 경량철골 + 행거볼트 [참고용.xls]', unit: '㎡', defQty: 25, unitPrice: 43000, rowType: 'item', bomTag: '시공노무', subGroup: '550-1) 경량·천정공사' },
+      { name: '결로방지 합지 단열판 (이보드 50T)', spec: '단열재 50T + 석고 일체형 [참고용.xls]', unit: '㎡', defQty: 12, unitPrice: 58000, rowType: 'mat', bomTag: '주자재', subGroup: '550-2) 단열·점검구' },
+      { name: '욕실·천정 점검구 설치 (450×450)', spec: 'ABS 점검구 자재+시공 [참고용.xls]', unit: 'EA', defQty: 2, unitPrice: 45000, rowType: 'mat', bomTag: '주자재', subGroup: '550-2) 단열·점검구' },
+      { name: '알루미늄(AL) 마이너스 몰딩', spec: '무몰딩 천정 라인 마감 [참고용.xls]', unit: 'M', defQty: 35, unitPrice: 21500, rowType: 'mat', bomTag: '주자재', subGroup: '550-2) 단열·점검구' }
+    ]},
+    { code: '850', name: '석공사(대리석·씰)', isNew: true, items: [
+      { name: '욕실문 인조대리석 문지방 (마블씰)', spec: '폭 150mm 공용·안방욕실 [참고용.xls]', unit: 'EA', defQty: 2, unitPrice: 110000, rowType: 'mat', bomTag: '주자재', subGroup: '850-1) 대리석·마블씰' },
+      { name: '욕실 젠다이 인조대리석 상판', spec: '12T 화이트 인조대리석 [참고용.xls]', unit: 'EA', defQty: 1, unitPrice: 190000, rowType: 'mat', bomTag: '주자재', subGroup: '850-1) 대리석·마블씰' },
+      { name: '현관 디딤석 (천연대리석/화강석)', spec: '30T 천연석 가공·시공 [참고용.xls]', unit: 'EA', defQty: 1, unitPrice: 300000, rowType: 'mat', bomTag: '주자재', subGroup: '850-1) 대리석·마블씰' },
+      { name: '발코니·샤워부스 인조대리석 씰(SILL)', spec: '물막이 씰 가공·부착 [참고용.xls]', unit: 'M', defQty: 2.4, unitPrice: 88000, rowType: 'mat', bomTag: '주자재', subGroup: '850-1) 대리석·마블씰' }
+    ]},
+    { code: '1050', name: '유리·거울·샤워부스', isNew: true, items: [
+      { name: '욕실 강화유리 샤워 파티션', spec: '10T 투명/브론즈 + 스텐 브라켓 [참고용.xls]', unit: 'EA', defQty: 1, unitPrice: 320000, rowType: 'mat', bomTag: '주자재', subGroup: '1050-1) 샤워부스·유리' },
+      { name: '욕실 강화유리 샤워부스 (도어형)', spec: '10T 강화유리 + 스텐 힌지·손잡이 [참고용.xls]', unit: 'EA', defQty: 1, unitPrice: 550000, rowType: 'mat', bomTag: '주자재', subGroup: '1050-1) 샤워부스·유리' },
+      { name: '욕실 LED 방습거울 (은경)', spec: '5T 방습거울 + 후면 LED [참고용.xls]', unit: 'EA', defQty: 1, unitPrice: 180000, rowType: 'mat', bomTag: '주자재', subGroup: '1050-2) 거울·유리' },
+      { name: '현관 브론즈 전신거울 (은경)', spec: '5T 안전거울 · 신발장 측면 [참고용.xls]', unit: 'EA', defQty: 1, unitPrice: 140000, rowType: 'mat', bomTag: '주자재', subGroup: '1050-2) 거울·유리' }
+    ]},
+    { code: '1550', name: '가전·빌트인 설치', isNew: true, items: [
+      { name: '주방 침니/하츠 빌트인 후드 설치', spec: '배기 자바라·전원 결선 포함 [참고용.xls]', unit: 'EA', defQty: 1, unitPrice: 325000, rowType: 'mat', bomTag: '주자재', subGroup: '1550-1) 빌트인 가전' },
+      { name: '3구 인덕션 쿡탑 설치', spec: '상판 타공 마감·전원 직결 [참고용.xls]', unit: 'EA', defQty: 1, unitPrice: 750000, rowType: 'mat', bomTag: '주자재', subGroup: '1550-1) 빌트인 가전' },
+      { name: '시스템에어컨 배관·실내기 설치 (1WAY)', spec: '실내기 + 드레인 배관 [참고용.xls]', unit: '대', defQty: 2, unitPrice: 1250000, rowType: 'mat', bomTag: '주자재', subGroup: '1550-1) 빌트인 가전' },
+      { name: '욕실 방수 비데 설치', spec: '스테인리스 노즐·전용 T밸브 [참고용.xls]', unit: 'EA', defQty: 1, unitPrice: 280000, rowType: 'mat', bomTag: '주자재', subGroup: '1550-1) 빌트인 가전' }
+    ]}
+  ];
+
+  window.__V122_EXTRA_ITEMS_BY_TRADE = {
+    '500': [
+      { name: '먹메김 (기준선·레벨 먹줄)', spec: '전 세대 수평·수직 기준선 [참고용.xls]', unit: '㎡', defQty: 60, unitPrice: 2800, rowType: 'item', bomTag: '시공노무' },
+      { name: '일반석고보드 9.5T (900×1800)', spec: 'KCC 일반석고 1.62㎡/장 [참고용.xls]', unit: '장', defQty: 20, unitPrice: 4800, rowType: 'mat', bomTag: '주자재' },
+      { name: '방수석고보드 9.5T (900×1800)', spec: '욕실·습기부 방수석고 [참고용.xls]', unit: '장', defQty: 10, unitPrice: 8200, rowType: 'mat', bomTag: '주자재' },
+      { name: '미송 각재 30×30×3600 (한치각)', spec: '12개/단 · 천정틀·보강용 [참고용.xls]', unit: '단', defQty: 4, unitPrice: 32000, rowType: 'mat', bomTag: '주자재' }
+    ],
+    '800': [
+      { name: '시멘트 [타일·바닥 사모래용 40kg]', spec: '포틀랜드 시멘트 [참고용.xls]', unit: '포', defQty: 12, unitPrice: 6800, rowType: 'mat', bomTag: '부자재' },
+      { name: '세척 모래 [타일 바닥용 40kg]', spec: '사모래 소포장 [참고용.xls]', unit: '포', defQty: 30, unitPrice: 4500, rowType: 'mat', bomTag: '부자재' },
+      { name: '압착 타일시멘트 (드라이픽스 25kg)', spec: '포세린 압착용 · 4㎡당 1포 [참고용.xls]', unit: '포', defQty: 15, unitPrice: 13500, rowType: 'mat', bomTag: '부자재' },
+      { name: '세라픽스 타일 본드 (20kg)', spec: '주방 벽 압착용 [참고용.xls]', unit: '통', defQty: 1, unitPrice: 36000, rowType: 'mat', bomTag: '부자재' },
+      { name: '백시멘트 / 아덱스 비둘기 줄눈재 (20kg)', spec: '벽체·발코니 줄눈 [참고용.xls]', unit: '포', defQty: 3, unitPrice: 18000, rowType: 'mat', bomTag: '부자재' },
+      { name: 'PVC 재료분리대 · 코너비드 · 평탄클립', spec: '코너 마감 + 평탄클립 [참고용.xls]', unit: '식', defQty: 1, unitPrice: 65000, rowType: 'mat', bomTag: '부자재' }
+    ],
+    '1500': [
+      { name: '안방 화장대 (거울·상판 일체형)', spec: 'E0 PET 무광 + 인조대리석 [참고용.xls]', unit: 'SET', defQty: 1, unitPrice: 560000, rowType: 'mat', bomTag: '주자재' },
+      { name: '팬트리 도어 + 시스템 수납장', spec: 'AL 프레임 선반 + 여닫이 도어 [참고용.xls]', unit: 'SET', defQty: 1, unitPrice: 770000, rowType: 'mat', bomTag: '주자재' },
+      { name: '욕실 거울일체형 슬라이드장 (1200×800)', spec: '댐핑 슬라이드 [참고용.xls]', unit: 'SET', defQty: 2, unitPrice: 265000, rowType: 'mat', bomTag: '주자재' }
+    ],
+    '1600': [
+      { name: '현관 디지털 도어록 교체 설치', spec: '푸시풀 지문인식 [참고용.xls]', unit: 'EA', defQty: 1, unitPrice: 280000, rowType: 'mat', bomTag: '주자재' }
+    ]
+  };
+
+  window.__expandCustomTradesToBomV122 = function(sv, marginRate, recalcCb) {
+    if (!sv) return;
+    const py = Math.max(10, Number(sv.pyeong) || 24);
+    const bathCnt = Math.max(1, Number(sv.bathCount || (py >= 24 ? 2 : 1)));
+    const roomCnt = Math.max(1, Number(sv.roomCount || (py >= 30 ? 3 : 2)));
+    const doorCnt = roomCnt + bathCnt;
+    const wallPaperRolls = Math.max(6, Math.ceil(py * 0.55));
+    const maruBoxes = Math.max(10, Math.ceil(py * 0.95));
+    const maruBond = Math.max(3, Math.ceil(maruBoxes / 3.8));
+    const bathFloorM2 = Math.round(bathCnt * 3.8 * 10) / 10;
+    const bathWallM2 = Math.round(bathCnt * 17.0 * 10) / 10;
+    const kitTileM2 = Math.round((py >= 30 ? 5.5 : 4.5) * 10) / 10;
+    const entTileM2 = Math.round((py >= 30 ? 4.0 : 3.2) * 10) / 10;
+    const balTileM2 = Math.round((py >= 30 ? 10.5 : 8.0) * 10) / 10;
+    const totFloorTileM2 = Math.round((bathFloorM2 + entTileM2 + balTileM2) * 10) / 10;
+    const totTileM2 = Math.round((bathFloorM2 + bathWallM2 + kitTileM2 + entTileM2 + balTileM2) * 10) / 10;
+    const cementBags = Math.max(6, Math.ceil(totFloorTileM2 * 0.75));
+    const sandBags = Math.max(15, Math.ceil(cementBags * 2.5));
+    const adhBags = Math.max(8, Math.ceil(totTileM2 / 4));
+    const moldPcs = Math.max(20, Math.ceil((py * 4.4) / 2.4));
+    const gypsPcs = Math.max(12, Math.ceil(py * 1.0));
+    const kitM = py >= 32 ? 4.2 : py >= 24 ? 3.8 : 3.4;
+    const shoeJa = py >= 32 ? 7 : py >= 24 ? 6 : 5;
+    const ts = Date.now();
+    const mk = (code, rowType, bomTag, subGroup, name, spec, unit, execQty, execUnit, bomNote, vendor) => ({
+      key: `v122_${code}_${ts}_${Math.random().toString(36).slice(2,5)}`,
+      code, rowType, bomTag, subGroup, name, spec, unit, execQty, execUnit, bomNote, vendor: vendor || (bomTag + ' · 분개')
+    });
+
+    const bomTemplates = {
+      '100': [
+        mk('DM-01','item','시공노무','100-1) 기본 내부 철거','기존 주방가구·신발장·붙박이 철거','분해 철거 (폐기물 반출 별도)','식',1,580000,'내부 가구 철거','철거팀'),
+        mk('DM-02','item','시공노무','100-1) 기본 내부 철거','기존 목문·문틀·몰딩·걸레받이 철거',`방문 ${doorCnt}조 + 전체 몰딩·걸레받이`,'식',1,460000,'목공 철거','철거팀'),
+        mk('DM-04','item','시공노무','100-2) 욕실 올철거','욕실 기존 타일·도기·천정 올철거',`욕실 ${bathCnt}개소 바닥·벽 컷팅 철거`,'개소',bathCnt,480000,`욕실 ${bathCnt}개소 기준`,'철거팀'),
+        mk('DM-06','item','시공노무','100-3) 바닥 철거·샌딩','마루 철거 후 바닥 샌딩·평탄화(DM-06)','기존 마루 철거 + 본드 기계 연삭','평',py,30000,`${py}평 × 30,000원`,'바닥철거팀'),
+        mk('DM-E1','exp','경비','100-4) 철거 폐기물·운반','철거 폐기물 상차·반출 (1톤 기준)','혼합 건축폐기물 처리비','대',Math.max(2, Math.ceil(py / 10)),320000,'1톤 트럭 기준','폐기물')
+      ],
+      '150': [
+        mk('WP-M01','mat','주자재','150-1) 방수 자재 (투입량)','시멘트 액체방수액 (방수원액 18L)',`욕실 ${bathCnt}개소 1차 액체방수용`,'말',1,38000,`욕실 ${bathCnt}개소 기준 1말 · 5번 발주서 연동`,'건재상'),
+        mk('WP-M02','mat','주자재','150-1) 방수 자재 (투입량)','2차 도막방수재 (고뫄스/아덱스 WPM)','바닥·벽 하부 2회 도포 (20kg)','통',bathCnt,72000,`발주 ${bathCnt}통 · 5번 발주서 연동`,'건재상'),
+        mk('WP-S01','mat','부자재','150-1) 방수 자재 (투입량)','바이오 항균 실리콘 (욕실·주방 코킹)','백색·투명 항균 300ml','개',bathCnt * 4 + 4,5500,`발주 ${bathCnt * 4 + 4}개 · 5번 발주서 연동`,'건재상'),
+        mk('WP-L01','item','시공노무','150-2) 방수·코킹 시공 노무','욕실 1차 액체 + 2차 도막방수 시공','드레인 보강 + 담수 테스트','개소',bathCnt,185000,'방수공 시공','방수팀'),
+        mk('WP-L02','item','시공노무','150-2) 방수·코킹 시공 노무','욕실·주방 위생 실리콘 코킹 시공','마스킹 테이프 마감 코킹','M',bathCnt * 14 + 10,3200,'위생 코킹','코킹팀')
+      ],
+      '500': [
+        mk('WD-M01','mat','주자재','500-1) 주자재 — 도어·석고·각재·몰딩','ABS 도어 + 9mm 문틀 + 손잡이 세트',`영림·예림 (방·욕실 ${doorCnt}조)`,'조',doorCnt,245000,`발주 ${doorCnt}조 · 5번 발주서 연동`,'도어자재'),
+        mk('WD-M02','mat','주자재','500-1) 주자재 — 도어·석고·각재·몰딩','일반석고보드 9.5T (900×1800)','천정·가벽 보수용 (1.62㎡/장)','장',gypsPcs,4800,`발주 ${gypsPcs}장 (로스 10%)`,'목재상'),
+        mk('WD-M03','mat','주자재','500-1) 주자재 — 도어·석고·각재·몰딩','미송 각재 30×30×3600 (한치각)','천정틀·문틀 보강 (12개/단)','단',Math.max(3, Math.ceil(py / 5)),32000,`발주 ${Math.max(3, Math.ceil(py / 5))}단`,'목재상'),
+        mk('WD-M04','mat','주자재','500-1) 주자재 — 도어·석고·각재·몰딩','미니 평몰딩 + 슬림 걸레받이 (2.4M/개)','거실·방 전체 둘레 (로스 15%)','개',moldPcs,6800,`발주 ${moldPcs}개 (평몰딩+걸레받이)`,'몰딩자재'),
+        mk('WD-S01','mat','부자재','500-2) 투입 부자재','목공 부자재 일체 (우레탄폼·본드·타카핀·피스)','문틀 고정폼 + 422/F30핀 + 목공본드','식',1,95000,'목공 소모 부자재','철물·부자재'),
+        mk('WD-L01','item','시공노무','500-3) 목공 시공 노무비','내장 목수 시공 인건비 (먹메김·문틀·몰딩)',`목수 ${Math.max(3, Math.ceil(py / 5))}품 기준`,'품',Math.max(3, Math.ceil(py / 5)),290000,'내장 목수 시공','목공팀'),
+        mk('WD-E01','exp','경비','500-4) 운반·양중 경비','목자재·도어 화물 배송 및 세대 양중비','목재상 직배송 + 양중','식',1,160000,'배송·양중','운반·양중')
+      ],
+      '800': [
+        mk('TL-M01','mat','주자재','800-1) 주자재 — 공간별 타일 (로스 10% 포함)','포세린 타일 — 욕실 바닥',`600×600 무광 논슬립 (정미 ${bathFloorM2}㎡ × 1.1)`,'㎡',Math.round(bathFloorM2 * 1.1 * 10) / 10,38000,`발주 ${Math.ceil(bathFloorM2 * 1.1 / 1.44)}박스 (1.44㎡/box)`,'타일자재'),
+        mk('TL-M02','mat','주자재','800-1) 주자재 — 공간별 타일 (로스 10% 포함)','포세린 타일 — 욕실 벽체',`600×600 무광 포세린 (정미 ${bathWallM2}㎡ × 1.1)`,'㎡',Math.round(bathWallM2 * 1.1 * 10) / 10,38000,`발주 ${Math.ceil(bathWallM2 * 1.1 / 1.44)}박스 (1.44㎡/box)`,'타일자재'),
+        mk('TL-M03','mat','주자재','800-1) 주자재 — 공간별 타일 (로스 10% 포함)','자기질 타일 — 주방 벽(미드웨이)',`300×600 (정미 ${kitTileM2}㎡ × 1.1)`,'㎡',Math.round(kitTileM2 * 1.1 * 10) / 10,32000,`발주 ${Math.ceil(kitTileM2 * 1.1 / 1.44)}박스`,'타일자재'),
+        mk('TL-M04','mat','주자재','800-1) 주자재 — 공간별 타일 (로스 10% 포함)','포세린 타일 — 현관 바닥',`600×600 포세린 (정미 ${entTileM2}㎡ × 1.1)`,'㎡',Math.round(entTileM2 * 1.1 * 10) / 10,42000,`발주 ${Math.ceil(entTileM2 * 1.1 / 1.44)}박스`,'타일자재'),
+        mk('TL-M05','mat','주자재','800-1) 주자재 — 공간별 타일 (로스 10% 포함)','자기질 타일 — 발코니·다용도실 바닥',`300×300 논슬립 (정미 ${balTileM2}㎡ × 1.1)`,'㎡',Math.round(balTileM2 * 1.1 * 10) / 10,24000,`발주 ${Math.ceil(balTileM2 * 1.1 / 1.44)}박스`,'타일자재'),
+        mk('TL-S01','mat','부자재','800-2) 투입 부자재 — 시멘트·모래·압착·본드·줄눈','시멘트 [타일·바닥 사모래용 40kg]',`바닥 ${totFloorTileM2}㎡ 기준`,'포',cementBags,6800,`품셈 0.75포/㎡ → 발주 ${cementBags}포`,'건재상'),
+        mk('TL-S02','mat','부자재','800-2) 투입 부자재 — 시멘트·모래·압착·본드·줄눈','세척 모래 [타일 바닥용 40kg]','바닥 구배 사모래 소포장','포',sandBags,4500,`시멘트1:모래2.5 → 발주 ${sandBags}포`,'건재상'),
+        mk('TL-S03','mat','부자재','800-2) 투입 부자재 — 시멘트·모래·압착·본드·줄눈','압착 타일시멘트 (드라이픽스 25kg)',`벽·바닥 ${totTileM2}㎡ 압착용`,'포',adhBags,13500,`품셈 4㎡당 1포 → 발주 ${adhBags}포`,'건재상'),
+        mk('TL-S04','mat','부자재','800-2) 투입 부자재 — 시멘트·모래·압착·본드·줄눈','세라픽스 타일 본드 (주방 벽용 20kg)','친환경 아크릴 본드','통',1,36000,'주방 기준 1통','건재상'),
+        mk('TL-S05','mat','부자재','800-2) 투입 부자재 — 시멘트·모래·압착·본드·줄눈','백시멘트 / 아덱스 비둘기 줄눈재 (20kg)','욕실 벽·발코니 줄눈용','포',Math.max(2, bathCnt + 1),18000,`발주 ${Math.max(2, bathCnt + 1)}포`,'건재상'),
+        mk('TL-S06','mat','부자재','800-2) 투입 부자재 — 시멘트·모래·압착·본드·줄눈','PVC 재료분리대 · 코너비드 · 평탄클립','코너 마감 + 포세린 평탄클립','식',1,65000,'코너비드+클립 일체','건재상'),
+        mk('TL-L01','item','시공노무','800-3) 시공 노무비 — 바닥·벽 타일 붙이기','타일 붙이기 / 바닥 (욕실·현관·발코니)','사모래 구배 + 포세린 바닥 시공','㎡',totFloorTileM2,48000,'바닥 타일 시공','타일팀'),
+        mk('TL-L02','item','시공노무','800-3) 시공 노무비 — 바닥·벽 타일 붙이기','타일 붙이기 / 벽 (욕실 압착·졸리컷)','600각 포세린 벽체 압착 시공','㎡',bathWallM2,46000,'벽 타일 시공','타일팀'),
+        mk('TL-L03','item','시공노무','800-3) 시공 노무비 — 바닥·벽 타일 붙이기','타일 붙이기 / 벽 (주방 미드웨이)','본드 압착 + 콘센트 타공','㎡',kitTileM2,45000,'주방 타일 시공','타일팀'),
+        mk('TL-L04','item','시공노무','800-3) 시공 노무비 — 바닥·벽 타일 붙이기','프리미엄 케라폭시 줄눈 시공 (자재 포함)',`욕실 ${bathCnt}곳 + 현관 바닥`,'개소',bathCnt + 1,220000,'줄눈 전문팀','줄눈팀'),
+        mk('TL-E01','exp','경비','800-4) 운반·양중·공과잡비','타일·부자재 화물 운반 및 세대 양중비','타일 박스 + 시멘트·모래 양중','식',1,420000,'1톤 화물 + 양중팀','운반·양중')
+      ],
+      '1300': [
+        mk('WP-M01','mat','주자재','1300-1) 주자재 — 실크벽지 (롤 단위)','LX 베스띠/신한 스케치 실크벽지',`폭 106cm×15.6M (${py}평 기준)`,'롤',wallPaperRolls,42000,`발주 ${wallPaperRolls}롤 · 5번 발주서 연동`,'도배자재'),
+        mk('WP-S01','mat','부자재','1300-2) 투입 부자재','초배용 부직포 + 친환경 도배풀·본드','부직포 + 오공풀 + 바인더','식',1,Math.round(py * 9000),'초배·접착 부자재','도배자재'),
+        mk('WP-L01','item','시공노무','1300-3) 도배 시공 노무비','실크 도배 전문 시공 (밑작업·초배·정배)',`${py}평 벽·천정 전체 시공`,'품',Math.max(3, Math.ceil(py / 6)),275000,`도배사 ${Math.max(3, Math.ceil(py / 6))}품`,'도배팀'),
+        mk('WP-E01','exp','경비','1300-4) 경비','벽지 배송·식대·소모 경비','자재 배송 및 현장 잡비','식',1,85000,'배송·경비','도배팀')
+      ],
+      '1400': [
+        mk('FL-M01','mat','주자재','1400-1) 주자재 — 강마루 (박스 단위)','동화 나투스진 / 구정 광폭 강마루','정미 면적 + 로스 10% (1평/박스)','박스',maruBoxes,54000,`발주 ${maruBoxes}박스 · 5번 발주서 연동`,'마루자재'),
+        mk('FL-S01','mat','부자재','1400-2) 투입 부자재','친환경 황토/수성 마루 전용 본드 (10kg)','3.5~4평당 1통 소요','통',maruBond,22000,`발주 ${maruBond}통 · 5번 발주서 연동`,'마루자재'),
+        mk('FL-L01','item','시공노무','1400-3) 마루 시공 노무비','강마루 전문 시공 인건비','접착식 시공 + 문틀 하부 컷팅','평',py,32000,`${py}평 × 32,000원`,'마루팀'),
+        mk('FL-E01','exp','경비','1400-4) 경비','마루 화물 배송·양중비',`${maruBoxes}박스 + 본드 ${maruBond}통 양중`,'식',1,120000,'배송·양중','운반·양중')
+      ],
+      '1500': [
+        mk('GG-M01','mat','주자재','1500-1) 주방가구·상판 분리','주방 싱크대 상·하부장 (몸통·도어)',`E0 PET 무광 · 댐핑 경첩·레일 (${kitM}M)`,'M',kitM,480000,`주방 ${kitM}M 제작 발주`,'가구공장'),
+        mk('GG-M02','mat','주자재','1500-1) 주방가구·상판 분리','주방 인조대리석 상판 + 뒷턱',`LX 하이막스 12T (${kitM}M)`,'M',kitM,230000,`상판 ${kitM}M 가공 발주`,'인조대리석'),
+        mk('GG-M03','mat','주자재','1500-2) 현관·욕실 가구','현관 신발장 (하부 띄움시공)',`E0 PET 무광 (${shoeJa}자)`,'자',shoeJa,145000,`신발장 ${shoeJa}자 발주`,'가구공장'),
+        mk('GG-M04','mat','주자재','1500-2) 현관·욕실 가구','욕실 거울일체형 슬라이드장',`1200×800 댐핑 (${bathCnt}개소)`,'SET',bathCnt,210000,`욕실장 ${bathCnt}SET 발주`,'욕실가구'),
+        mk('GG-L01','item','시공노무','1500-3) 가구 설치 시공비','주방·신발장·욕실장 현장 시공 설치','수평 레벨링·타공·실리콘 마감','식',1,780000,'가구 시공팀','가구시공팀'),
+        mk('GG-E01','exp','경비','1500-4) 운반·양중 경비','맞춤가구 화물 배송·양중비','공장 직배송 + 양중','식',1,220000,'배송·양중','운반·양중')
+      ]
+    };
+
+    if (!Array.isArray(sv.customTrades)) sv.customTrades = [];
+    let expandedCount = 0;
+
+    sv.customTrades.forEach(tr => {
+      const code = String(tr.code || '');
+      const tpl = bomTemplates[code];
+      if (!tpl) return;
+      const alreadyBom = (tr.rows || []).some(r => r && r.bomTag);
+      if (alreadyBom) return;
+      tr.rows = tpl;
+      expandedCount++;
+    });
+
+    const has150 = sv.customTrades.some(t => String(t.code) === '150');
+    const has800 = sv.customTrades.some(t => String(t.code) === '800');
+    if (!has150 && has800) {
+      sv.customTrades.push({
+        code: '150',
+        name: '150 방수·코킹공사',
+        contractAmt: 0,
+        days: 2,
+        memo: '엑셀 B.아파트 분개 자동 추가',
+        rows: bomTemplates['150']
+      });
+      expandedCount++;
+    }
+
+    sv.customTrades.sort((a, b) => (parseInt(a.code, 10) || 9999) - (parseInt(b.code, 10) || 9999));
+    sv.manualMeasurementMode = true;
+
+    if (typeof recalcCb === 'function') recalcCb();
+    if (typeof erpState === 'object' && erpState) erpState.quoteMode = 'exec';
+    if (typeof saveErpLocal === 'function') saveErpLocal();
+    if (typeof saveErpToServer === 'function') saveErpToServer(`v122 엑셀형 자재·노무 분개 펼치기 (${expandedCount}개 공종)`);
+    if (typeof renderAllErpTabs === 'function') renderAllErpTabs();
+    if (typeof showToast === 'function') {
+      showToast(expandedCount > 0
+        ? `✅ ${expandedCount}개 공종을 주자재·부자재·시공노무로 분개했습니다! 5번 자재 발주서 수량도 자동 반영되었습니다.`
+        : '이미 자재·노무 분개가 적용되어 있습니다. (+ 공종별 항목 추가에서 22개 공종 항목을 더 넣을 수 있습니다.)');
+    }
+  };
+})();
+</script>
+
 <script>
 (function() {
   const V119_ERP_CATALOG = [
@@ -15510,6 +15888,25 @@
 
   function escH(s) {
     return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  if (!V119_ERP_CATALOG.__v122Merged && Array.isArray(window.__V122_NEW_TRADES_AND_ITEMS)) {
+    window.__V122_NEW_TRADES_AND_ITEMS.forEach(nt => {
+      if (!V119_ERP_CATALOG.some(t => String(t.code) === String(nt.code))) {
+        V119_ERP_CATALOG.push(nt);
+      }
+    });
+    const extraMap = window.__V122_EXTRA_ITEMS_BY_TRADE || {};
+    Object.keys(extraMap).forEach(code => {
+      const tr = V119_ERP_CATALOG.find(t => String(t.code) === String(code));
+      if (tr) {
+        extraMap[code].forEach(it => {
+          if (!tr.items.some(x => x.name === it.name)) tr.items.push(it);
+        });
+      }
+    });
+    V119_ERP_CATALOG.sort((a, b) => (parseInt(a.code, 10) || 9999) - (parseInt(b.code, 10) || 9999));
+    V119_ERP_CATALOG.__v122Merged = true;
   }
 
   window.__openErpTab3ItemPickerV119 = function(sv, marginRate, tradeBlocks, recalcCb) {
@@ -15703,14 +16100,18 @@
         }
         tr.rows = tr.rows || [];
         tr.rows.push({
-          key: `v119_${item.catCode}_${Date.now()}_${idx}`,
+          key: `v122_${item.catCode}_${Date.now()}_${idx}`,
           rowType: item.rowType,
+          bomTag: item.bomTag || (item.rowType === 'mat' ? '주자재' : item.rowType === 'exp' ? '경비' : '시공노무'),
+          subGroup: item.subGroup || '',
+          bomNote: item.rowType === 'mat' ? '5번 자재 발주서 자동 연동' : '',
           code: `${item.catCode}-ADD`,
           name: item.name,
+          spec: item.spec || '',
           unit: item.unit,
           execQty: item.qty,
           execUnit: item.unitPrice,
-          vendor: `${item.catName} (${item.rowType === 'mat' ? '자재' : item.rowType === 'exp' ? '경비' : '시공'})`
+          vendor: `${item.catName} (${item.bomTag || (item.rowType === 'mat' ? '자재' : item.rowType === 'exp' ? '경비' : '시공')})`
         });
       });
 
